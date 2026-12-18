@@ -404,6 +404,45 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .fx-intro .hbadge{animation:fxUp .6s cubic-bezier(.2,.7,.2,1) both}
 @media(max-width:760px){.big{justify-self:start}.hero .top{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.hbg path{animation:none;stroke-dasharray:none}.hero .fase.on{animation:none}}
+
+/* treino, modo prova e metas */
+.trf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;background:var(--paper);border-radius:var(--r);padding:clamp(16px,2.4vw,24px);margin-top:14px}
+.trf label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.trf select,.trf input{min-height:46px;font-size:16px;padding:0 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+.trf .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.trf .acts span{font-size:14px;color:var(--mute)}
+.pvbar{position:sticky;top:61px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:14px;padding:12px 18px;border-radius:var(--rs);background:var(--ink);color:var(--bg);box-shadow:var(--shadow)}
+.pvbar b{font:800 26px "Plus Jakarta Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pvbar.pouco b{color:#ff8a96;animation:fxBump 1s infinite}
+.pvbar .btn{border-color:var(--bg);color:var(--bg)}
+.pvbar .btn:hover{background:var(--bg);color:var(--ink)}
+.pvbar .bar{flex:1 1 160px;height:6px;background:rgb(127 127 127/.35)}
+.pvbar .bar i{background:var(--bg)}
+.pvnum{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pvnum a{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:10px;background:var(--paper);color:var(--mute);font-size:13px;font-weight:700;text-decoration:none}
+.pvnum a.r{background:var(--ink);color:var(--bg)}
+.pvres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
+.pvpos{margin-top:12px;padding:16px 20px;border-radius:var(--rs);font-weight:700;background:var(--c);color:#fff}
+.pvpos small{display:block;font-weight:500;opacity:.9}
+.pvhist{margin-top:14px}
+.mt{margin-top:16px;background:var(--paper);border-radius:var(--r);padding:clamp(16px,2.4vw,24px)}
+.mt .mth{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.mt .mth h3{margin:0;font-size:18px}
+.mtg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 24px;margin-top:12px}
+.mtg .it{display:grid;gap:6px}
+.mtg .it div{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.mtg .it div span{color:var(--mute);font-weight:500}
+.mtg .bar i{transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.mtg .it.ok .bar i{background:var(--cok,#2f55d4)}
+.mt .corte{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.mt .corte b{color:var(--ink)}
+.mt .corte .up{color:var(--cok,#2f55d4)}.mt .corte .dn{color:var(--der,#e0283c)}
+.mtform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-top:12px}
+.mtform label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.mtform input{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink)}
+.mtform .acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.lemb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px;padding:14px 18px;border-radius:var(--rs);background:color-mix(in srgb,var(--cnow,#d97706) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--cnow,#d97706) 40%,transparent);animation:fxUp .5s both}
+.lemb b{flex:1 1 260px}
 @keyframes fxUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fxFade{from{opacity:0}to{opacity:1}}
 @keyframes fxPop{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -542,6 +581,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <button class="tab" type="button" role="tab" id="t_cal" data-aba="cal" aria-controls="p_cal">Calendário</button>
   <button class="tab" type="button" role="tab" id="t_erros" data-aba="erros" aria-controls="p_erros">Erros e acerto</button>
   <button class="tab" type="button" role="tab" id="t_des" data-aba="des" aria-controls="p_des">Desempenho</button>
+  <button class="tab" type="button" role="tab" id="t_tr" data-aba="tr" aria-controls="p_tr">Treino</button>
   <button class="tab" type="button" role="tab" id="t_rev" data-aba="rev" aria-controls="p_rev">Revisão</button>
   <button class="tab" type="button" role="tab" id="t_plano" data-aba="plano" aria-controls="p_plano">Plano</button>
   <button class="tab" type="button" role="tab" id="t_bk" data-aba="bk" aria-controls="p_bk">Backup</button>
@@ -566,6 +606,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
     <div class="fig"><b id="fa">–</b><span>de acerto</span></div>
     <div class="fig"><b id="fd">0/6</b><span>dias cumpridos</span></div>
   </div>
+  <div id="metas"></div>
   <div id="prep"></div>
   <div class="grid" id="grid"></div>
   <section id="qd">
@@ -614,6 +655,15 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <div class="cleg"><span><i style="--c:var(--cok)"></i>Concluído</span><span><i style="--c:var(--cno)"></i>Não concluído</span><span><i style="--c:var(--cnow)"></i>Hoje, em andamento</span><span><i class="o"></i>Planejado</span></div>
   <div class="cmes"><h3 id="cmes"></h3><div class="nav"><button class="btn" id="cprev" type="button" aria-label="Mês anterior">‹</button><button class="btn" id="choje" type="button">Hoje</button><button class="btn" id="cnext" type="button" aria-label="Próximo mês">›</button></div></div>
   <div class="cwrap"><div class="cgrid" id="cgrid"></div><aside class="cdet" id="cdet" aria-live="polite"></aside></div>
+</div></section>
+
+<section class="band pane" id="p_tr" role="tabpanel" aria-labelledby="t_tr" hidden><div class="wrap">
+  <div class="qh"><h2>Treinar por assunto</h2><span id="trres"></span></div>
+  <div id="trbox"><p class="qmsg">Carregando o banco de questões…</p></div>
+  <div id="trlist"></div>
+  <div class="qh"><h2>Modo prova</h2><span id="pvres"></span></div>
+  <div id="pvbox"><p class="qmsg">Carregando…</p></div>
+  <div id="pvlist"></div>
 </div></section>
 
 <section class="band pane" id="p_des" role="tabpanel" aria-labelledby="t_des" hidden><div class="wrap">
@@ -713,9 +763,85 @@ function localDb(){
   try{localStorage.setItem(LS+"_t","1");localStorage.removeItem(LS+"_t")}catch(e){return null}
   const snap=p=>{const v=localStorage.getItem(LS+p);return{exists:v!=null,data:()=>v==null?undefined:JSON.parse(v)}};
   return{
-    doc:p=>({get:async()=>snap(p),set:async o=>localStorage.setItem(LS+p,JSON.stringify(o)),delete:async()=>localStorage.removeItem(LS+p)}),
+    doc:p=>({get:async()=>snap(p),set:async o=>{localStorage.setItem(LS+p,JSON.stringify(o));nvMudou(p)},delete:async()=>{localStorage.removeItem(LS+p);nvMudou(p)}}),
     collection:c=>({get:async()=>{const docs=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS+c+"/"))docs.push(snap(k.slice(LS.length)))}return{docs}}})
   };
+}
+/* ---- Nuvem: login com Google (Firebase) e sincronização entre aparelhos ----
+   Os dados continuam no localStorage. Com login, cada gravação vai também para o Firestore em
+   users/<uid>/d/<caminho codificado> = {p:caminho, v:JSON, del:true se apagado, t:hora do servidor}.
+   Chaves que começam com "_" (aba aberta, perfil em uso, prova em andamento) ficam só neste aparelho. */
+const FB_CFG={apiKey:"AIzaSyBpl50LQKkgXpiQIJeRfHq-R3COFqRlqQI",authDomain:"rumo-ao-r1-c6f02.firebaseapp.com",projectId:"rumo-ao-r1-c6f02",storageBucket:"rumo-ao-r1-c6f02.firebasestorage.app",messagingSenderId:"770835062857",appId:"1:770835062857:web:0328428129e3d1b8e2df98"};
+const FBV="13.4.0";
+const NV={u:null,f:null,mud:0};
+const nvJ=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const nvS=(k,v)=>lsSet(LS+k,JSON.stringify(v));
+const nvDados=()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS)&&k.length>LS.length&&k[LS.length]!=="_")r.push(k.slice(LS.length))}return r};
+function nvPend(p,on){const s=new Set(nvJ("_nvpend",[]));if(on)s.add(p);else s.delete(p);nvS("_nvpend",[...s])}
+let nvFila=null;
+function nvMudou(p){
+  if(!FB_CFG||p[0]==="_"||!nvJ("_nvdono",null))return;
+  nvPend(p,true);if(!NV.u)return;
+  clearTimeout(nvFila);nvFila=setTimeout(()=>nvEnviar().catch(()=>st("Sem internet: as mudanças sobem para a nuvem quando a conexão voltar.")),800);
+}
+async function nvEnviar(){ /* sobe para a nuvem o estado local de tudo que está pendente */
+  if(!NV.u)return;const {db:F,m}=NV.f,uid=NV.u.uid,paths=nvJ("_nvpend",[]);
+  for(let i=0;i<paths.length;i+=400){
+    const b=m.writeBatch(F),parte=paths.slice(i,i+400);
+    for(const p of parte){const v=localStorage.getItem(LS+p),ref=m.doc(F,"users",uid,"d",encodeURIComponent(p));
+      b.set(ref,v==null?{p,del:true,t:m.serverTimestamp()}:{p,v,t:m.serverTimestamp()})}
+    await b.commit();parte.forEach(p=>nvPend(p,false));
+  }
+}
+async function nvBaixar(){ /* traz da nuvem o que mudou desde a última vez; o que está pendente aqui vale mais */
+  const {db:F,m}=NV.f,uid=NV.u.uid,last=nvJ("_nvlast",0),pend=new Set(nvJ("_nvpend",[])),col=m.collection(F,"users",uid,"d");
+  const g=await m.getDocs(last?m.query(col,m.where("t",">=",m.Timestamp.fromMillis(last))):col);
+  let n=0,max=last;const vistos=new Set();
+  g.forEach(x=>{const d=x.data();if(!d||!d.p)return;const t=d.t&&d.t.toMillis?d.t.toMillis():0;if(t>max)max=t;vistos.add(d.p);if(pend.has(d.p))return;
+    const cur=localStorage.getItem(LS+d.p);
+    try{if(d.del){if(cur!=null){localStorage.removeItem(LS+d.p);n++}}else if(cur!==d.v){localStorage.setItem(LS+d.p,d.v);n++}}catch(e){}});
+  nvS("_nvlast",max);return{n,vistos,primeira:!last};
+}
+async function nvSync(){
+  const uid=NV.u.uid,dono=nvJ("_nvdono",null);
+  if(dono!==uid){ /* outra conta usou este navegador: os dados dela já estão na nuvem dela */
+    if(dono){nvDados().forEach(p=>localStorage.removeItem(LS+p));localStorage.removeItem(LS+"_perfil")}
+    ["_nvpend","_nvlast"].forEach(k=>localStorage.removeItem(LS+k));nvS("_nvdono",uid)}
+  const r=await nvBaixar();
+  if(r.primeira)nvDados().filter(p=>!r.vistos.has(p)).forEach(p=>nvPend(p,true)); /* primeira vez aqui: sobe o que só existe neste aparelho */
+  await nvEnviar();NV.mud=r.n;return r.n;
+}
+async function nvCarregar(){
+  if(NV.f)return NV.f;const B="https://www.gstatic.com/firebasejs/"+FBV+"/";
+  const [a,au,m]=await Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-firestore.js")]);
+  const app=a.initializeApp(FB_CFG);NV.f={app,au,m,auth:au.getAuth(app),db:m.getFirestore(app)};return NV.f;
+}
+async function nvIniciar(){ /* descobre se há login e, se houver, sincroniza antes de mostrar os dados */
+  if(!FB_CFG)return;const f=await nvCarregar();
+  try{await f.au.getRedirectResult(f.auth)}catch(e){}
+  NV.u=await new Promise(r=>{const off=f.au.onAuthStateChanged(f.auth,u=>{off();r(u)})});
+  if(NV.u){st("Sincronizando…");await nvSync()}
+}
+const nvRecarregar=()=>{try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}location.reload()};
+async function nvEntrar(){
+  const f=await nvCarregar(),pr=new f.au.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
+  try{await f.au.signInWithPopup(f.auth,pr)}
+  catch(e){const c=e.code||"";if(/popup-blocked|operation-not-supported/.test(c))return f.au.signInWithRedirect(f.auth,pr);if(/popup-closed|cancelled-popup/.test(c))return;throw e}
+  NV.u=f.auth.currentUser;st("Sincronizando…");await nvSync();nvRecarregar();
+}
+async function nvSair(){
+  try{await nvEnviar()}catch(e){}
+  if(nvJ("_nvpend",[]).length&&!confirm("Algumas mudanças ainda não chegaram à nuvem (sem internet?). Se sair agora, elas se perdem. Sair mesmo assim?"))return;
+  await NV.f.au.signOut(NV.f.auth);
+  nvDados().forEach(p=>localStorage.removeItem(LS+p));["_nvpend","_nvdono","_nvlast","_perfil"].forEach(k=>localStorage.removeItem(LS+k));
+  nvRecarregar();
+}
+document.addEventListener("visibilitychange",async()=>{if(!NV.u)return;
+  try{await nvEnviar();if(!document.hidden){const r=await nvBaixar();if(r.n)nvRecarregar()}}catch(e){}});
+function nvBloco(){
+  if(modo!=="local"||!FB_CFG)return"";
+  if(NV.u)return`<div class="note"><b>Sincronizado com ${esc(NV.u.email||"a sua conta Google")}.</b> Tudo o que você marca, em todos os perfis, fica igual no PC e no celular quando você entra com a mesma conta.<div class="nav"><button class="btn" type="button" id="nvsair">Sair da conta</button></div></div>`;
+  return`<div class="note"><b>Use no PC e no celular.</b> Entre com a sua conta Google para o progresso ficar igual em todos os aparelhos. Na primeira vez, o que já está salvo neste navegador sobe para a sua conta.<div class="nav"><button class="btn pri" type="button" id="nventrar">Entrar com Google</button></div></div>`;
 }
 const semIdx=m=>Math.round((m-ini)/6048e5);
 const semana=m=>PLANO.semanas[semIdx(m)]||null;
@@ -787,7 +913,7 @@ function renderAreas(){
   const t=contaAreas();
   $("areas").innerHTML=AREAS.map(([k,n])=>{const x=t[k],p=x.q?Math.round(x.ac/x.q*100):0;
     return `<div class="row"><span class="n">${esc(n)}</span><div class="bar"><i style="width:${p}%"></i></div><span class="v">${x.q?p+"%":"–"}<small>${x.q} q · ${x.e} erros</small></span></div>`}).join("");
-  renderRev();renderDes();if(rawDb)renderUser();if(!$("p_cal").hidden)renderCal();
+  renderRev();renderDes();if(rawDb)renderUser();renderMetas();if(!$("p_cal").hidden)renderCal();
 }
 
 const timers={};
@@ -921,6 +1047,15 @@ async function renderQ(){
   else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta?" Se quiser, faça mais.":" Esta era a última questão da semana."}<br>${mais}</p>`;
   L.innerHTML=h;
 }
+function registrar(id,L,conf,sim,extra){
+  const m=IDM[id],q=full(id),t=Date.now()+Math.floor(Math.random()*1000),ac=L===q.gabarito;
+  const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n,sim:!!sim,...(extra||{})};
+  if(!ac||conf==="chute")r.erro="e"+t;
+  if(r.erro){const e={id:r.erro,t,data:hoje,area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:"",card:false};erros[e.id]=e;save("erros/"+e.id,e)}
+  resp[id]=r;save("respostas/"+id,r);
+  const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
+  return r;
+}
 function responder(id,conf,sim){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
   const t=Date.now(),ac=L===q.gabarito;
@@ -933,7 +1068,7 @@ function responder(id,conf,sim){
   resp[id]=r;save("respostas/"+id,r);
   const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
   const qi=$("q_"+hoje),ai=$("a_"+hoje);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
-  figs();renderAreas();renderQ();if(sim)renderSim();
+  figs();renderAreas();renderQ();if(sim){renderSim();renderTreino()}
 }
 $("qlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
@@ -947,7 +1082,7 @@ $("qlist").addEventListener("click",ev=>{
 });
 async function initQ(){
   try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]))}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
-  renderQ();renderPlano();renderDes();renderSim();
+  renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
 }
 
 /* ---- Baixar um arquivo: no claude.ai pela capacidade downloads (ele confirma); fora dele, link comum ---- */
@@ -1414,7 +1549,7 @@ function renderUser(){
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
   const R=Object.values(resp),ac=R.filter(r=>r.acertou).length,E=Object.keys(erros).length,D=Object.values(dias).filter(v=>v.q||v.anki||v.erros||v.rev).length;
-  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} neste aparelho</span></div>
+  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}
   <div class="uhero" style="margin-top:16px"><span class="uav g" style="--uc:${esc(me.cor)}">${esc(me.av)}</span>
     <label class="unome">Seu nome<input id="unome" value="${esc(me.nome)}" maxlength="40" autocomplete="off"></label></div>
   <div class="ustats">
@@ -1426,7 +1561,7 @@ function renderUser(){
   <div class="upick" id="uavs">${AVS.map(a=>`<button type="button" data-av="${a}" aria-pressed="${a===me.av}" aria-label="Avatar ${a}">${a}</button>`).join("")}</div>
   <div class="upick" id="ucores">${CORES.map(k=>`<button type="button" class="cor" data-cor="${k}" style="--uc:${k}" aria-pressed="${k===me.cor}" aria-label="Cor ${k}"></button>`).join("")}</div>
   <div class="qh"><h2>Perfis</h2></div>
-  <p class="qmsg">Cada perfil tem a sua semana, questões, caderno de erros, desempenho, plano e backup, sem misturar com os outros. Os perfis ficam guardados neste navegador: para levar os dados para outro aparelho, use a aba Backup dentro do perfil.</p>
+  <p class="qmsg">Cada perfil tem a sua semana, questões, caderno de erros, desempenho, plano e backup, sem misturar com os outros. ${NV.u?"Os perfis ficam na sua conta Google e aparecem em todo aparelho em que você entrar com ela.":"Os perfis ficam guardados neste navegador: para usar em outro aparelho, entre com Google acima ou use a aba Backup."}</p>
   <div class="ulist">${PERFIS.map(p=>`<div class="ucard${p.id===PID?" on":""}"><span class="uav m" style="--uc:${esc(p.cor)}">${esc(p.av)}</span><span class="t">${esc(p.nome)}<small>${p.id===PID?"em uso agora":p.id==="p1"?"perfil principal":"outro perfil"}${p.modelo&&MODELOS[p.modelo]?" · plano "+esc(MODELOS[p.modelo].nome).toLowerCase()+(p.editado?" (editado)":""):""}${p.ate?" · prova "+fmtD(pd(p.ate)):""}</small></span>
     ${p.id===PID?"":`<button class="btn" type="button" data-entrar="${esc(p.id)}">Entrar</button>`}${p.id!==PID&&p.id!=="p1"?`<button class="x" type="button" data-apagar="${esc(p.id)}" aria-label="Apagar o perfil ${esc(p.nome)}">×</button>`:""}</div>`).join("")}</div>
   ${uApagar?`<div class="note"><b>Apagar o perfil ${esc((PERFIS.find(p=>p.id===uApagar)||{}).nome)}?</b> Some tudo dele: semana, questões, erros e plano. Não dá para desfazer; se quiser guardar, entre nele e baixe um backup antes.<div class="nav"><button class="btn pri" type="button" id="uapok">Apagar perfil</button><button class="btn" type="button" id="uapno">Cancelar</button></div></div>`:""}
@@ -1445,6 +1580,7 @@ async function apagarPerfil(id){
 $("uchip").addEventListener("click",()=>aba("user"));
 $("user").addEventListener("change",ev=>{if(ev.target.id!=="unome")return;const v=ev.target.value.trim();if(!v)return renderUser();perfil().nome=v;salvarPerfis();renderUser()});
 $("user").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const me=perfil();
+  if(b.id==="nventrar"||b.id==="nvsair"){b.disabled=true;try{await (b.id==="nventrar"?nvEntrar():nvSair())}catch(e){st("Não consegui "+(b.id==="nventrar"?"entrar":"sair")+": "+(e.code||e.message))}b.disabled=false;return}
   if(b.dataset.av){me.av=b.dataset.av;await salvarPerfis();renderUser();return}
   if(b.dataset.cor){me.cor=b.dataset.cor;await salvarPerfis();renderUser();return}
   if(b.dataset.entrar){trocarPerfil(b.dataset.entrar);return}
@@ -1593,12 +1729,190 @@ $("plmod").addEventListener("click",async ev=>{const b=ev.target.closest("button
   if(b.id==="plajuste"){plModSel=perfil().modelo&&MODELOS[perfil().modelo]?perfil().modelo:"padrao";renderPlMod();return}
   if(b.id==="plmodok"){const k=plModSel;plModSel=null;b.disabled=true;await usarModelo(k);renderPlMod()}
 });
+
+/* ---- utilidades comuns: abrir as edições de uma lista de questões ---- */
+async function abrirQs(ids){const ks=[...new Set(ids.filter(id=>IDM[id]).map(id=>IDM[id].p+"_"+IDM[id].e))];
+  await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
+const lsJ=k=>{try{return JSON.parse(lsGet(k)||"null")}catch(e){return null}};
+const comGrupo=(l,ok)=>{const out=[],vis=new Set();for(const q of l){(q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(ok(z)&&!vis.has(z.id)){vis.add(z.id);out.push(z.id)}})}return out};
+
+/* ---- Treino por assunto (área > tema > subtema) ---- */
+const TRK=LS+"_treino"+PS();
+let trA="CM",trT="",trS="",trN=10;
+const livreQ=q=>!q.x&&!q.r&&!resp[q.id];
+function renderTrBox(){
+  const B=$("trbox");if(!B||!IDX)return;
+  const doA=IDX.filter(q=>q.a===trA&&livreQ(q)),temas={};doA.forEach(q=>{if(q.t!==OUT)temas[q.t]=(temas[q.t]||0)+1});
+  if(trT&&!temas[trT])trT="";
+  const subs={};doA.filter(q=>trT&&q.t===trT).forEach(q=>{if(q.s&&q.s!==OUT)subs[q.s]=(subs[q.s]||0)+1});if(trS&&!subs[trS])trS="";
+  const disp=doA.filter(q=>(!trT||q.t===trT)&&(!trS||q.s===trS)).length;
+  const op=(o,v)=>Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],"pt")).map(([k,n])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(k)} (${n})</option>`).join("");
+  B.innerHTML=`<p class="qmsg">Escolha a área, o tema e, se quiser, o subtema (por exemplo, só insuficiência cardíaca ou só pré-natal). Entram só questões que você ainda não respondeu, com correção na hora; os erros vão para o caderno.</p>
+  <div class="trf"><label>Área<select id="trA">${AREAS.map(([k,n])=>`<option value="${k}"${k===trA?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
+  <label>Tema<select id="trT"><option value="">todos os temas</option>${op(temas,trT)}</select></label>
+  <label>Subtema<select id="trS"${trT?"":" disabled"}><option value="">${trT?"todos os subtemas":"escolha um tema antes"}</option>${op(subs,trS)}</select></label>
+  <label>Questões<select id="trN">${[5,10,20,30].map(n=>`<option${n===trN?" selected":""}>${n}</option>`).join("")}</select></label>
+  <div class="acts"><button class="btn pri" type="button" id="trgo"${disp?"":" disabled"}>Começar treino</button><span>${disp} ${disp===1?"questão disponível":"questões disponíveis"}</span></div></div>`;
+}
+let trCarregando=false;
+async function renderTreino(){
+  const L=$("trlist"),R=$("trres");if(!L)return;if(!IDX){return}
+  const st=lsJ(TRK);
+  if(!st||!st.ids||!st.ids.length){R.textContent="";L.innerHTML="";renderTrBox();return}
+  $("trbox").innerHTML=`<p class="qmsg">Treino de <b>${esc(st.rot)}</b>.</p><div class="simcfg"><button class="btn" type="button" id="trfim">Encerrar e escolher outro assunto</button></div>`;
+  const ids=st.ids.filter(id=>IDM[id]),feitas=ids.filter(id=>resp[id]),certas=feitas.filter(id=>resp[id].acertou).length;
+  R.textContent=`${feitas.length} de ${ids.length} respondidas · ${certas} certas`;
+  if(trCarregando)return;trCarregando=true;
+  try{await abrirQs(ids)}catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';trCarregando=false;return}
+  trCarregando=false;
+  let h=ids.map((id,i)=>card(id,resp[id],"Treino "+(i+1)+"/"+ids.length)).join("");
+  if(feitas.length===ids.length)h+=`<p class="qmsg"><b>Treino concluído: ${certas} de ${ids.length} certas (${pct(certas,ids.length)}).</b></p>`;
+  L.innerHTML=h;
+}
+$("trbox").addEventListener("change",ev=>{const t=ev.target;
+  if(t.id==="trA"){trA=t.value;trT="";trS=""}else if(t.id==="trT"){trT=t.value;trS=""}else if(t.id==="trS")trS=t.value;else if(t.id==="trN")trN=+t.value;else return;renderTrBox()});
+$("trbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="trfim"){lsSet(TRK,"null");renderTreino();return}
+  if(b.id==="trgo"){const l=IDX.filter(q=>q.a===trA&&livreQ(q)&&(!trT||q.t===trT)&&(!trS||q.s===trS)).sort((x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n);
+    const ids=comGrupo(l,livreQ).slice(0,trN);if(!ids.length)return;
+    lsSet(TRK,JSON.stringify({ids,rot:[nome(trA),trT,trS].filter(Boolean).join(" › ")}));renderTreino()}
+});
+$("trlist").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const id=b.dataset.q;if(!id)return;
+  if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");c.querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});c.querySelectorAll("[data-conf]").forEach(x=>x.disabled=false);return}
+  if(b.dataset.conf)responder(id,b.dataset.conf,true)});
+
+/* ---- Modo prova: cronometrado, sem correção até entregar ---- */
+const PVK=LS+"_prova"+PS(),PVH=LS+"_provas"+PS();
+let pvTick=0,pvN=50,pvA="",pvMin=2.4;
+function pvCorte(){return +metas.corte||0}
+function renderPvBox(){
+  const B=$("pvbox");if(!B||!IDX)return;
+  const H=lsJ(PVH)||[];
+  B.innerHTML=`<p class="qmsg">Simule a prova de verdade: tempo correndo, sem ver o gabarito, nota só no final. Usa primeiro as questões guardadas para simulado e depois as que você ainda não respondeu.</p>
+  <div class="trf"><label>Questões<select id="pvN">${[20,50,100].map(n=>`<option${n===pvN?" selected":""}>${n}</option>`).join("")}</select></label>
+  <label>Áreas<select id="pvA"><option value="">as 5 áreas, misturadas</option>${AREAS.map(([k,n])=>`<option value="${k}"${k===pvA?" selected":""}>só ${esc(n)}</option>`).join("")}</select></label>
+  <label>Minutos por questão<input id="pvMin" type="number" min="1" max="6" step="0.1" value="${pvMin}" inputmode="decimal"></label>
+  <div class="acts"><button class="btn pri" type="button" id="pvgo">Começar prova</button><span>Tempo total: ${Math.round(pvN*pvMin)} min · nota de corte: ${pvCorte()?pvCorte()+"%":"defina nas metas, na aba Semana"}</span></div></div>
+  ${H.length?`<div class="pvhist"><h3>Provas feitas</h3><table class="tb"><tr><th>Data</th><th>Questões</th><th>Nota</th><th>Corte</th><th>Tempo</th></tr>${H.slice().reverse().map(x=>`<tr><td>${esc(x.data.split("-").reverse().join("/"))}</td><td>${x.n}</td><td><b>${x.nota}%</b></td><td>${x.corte?x.corte+"%":"–"}</td><td>${x.min} min</td></tr>`).join("")}</table></div>`:""}`;
+}
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+async function renderProva(){
+  const L=$("pvlist"),R=$("pvres");if(!L||!IDX)return;clearInterval(pvTick);
+  const st=lsJ(PVK);
+  if(!st){R.textContent="";L.innerHTML="";renderPvBox();return}
+  if(st.fim){renderPvResultado(st);return}
+  $("pvbox").innerHTML="";
+  try{await abrirQs(st.ids)}catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
+  const ids=st.ids;
+  L.innerHTML=`<div class="pvbar" id="pvbar"><span>Tempo restante <b id="pvt">–</b></span><div class="bar"><i id="pvbi" style="width:0"></i></div><span id="pvc"></span><button class="btn" type="button" id="pvent">Entregar prova</button></div>
+  <div class="pvnum" id="pvnum">${ids.map((id,i)=>`<a href="#pv_${i}" data-i="${i}" class="${st.m[id]?"r":""}">${i+1}</a>`).join("")}</div>
+  <div id="pvconf"></div>
+  ${ids.map((id,i)=>{const m=IDM[id],q=full(id);return `<article class="qc" id="pv_${i}"><div class="qm">Questão ${i+1} de ${ids.length} · ${esc(nome(m.a))}</div>
+    <p class="qt">${esc(q.enunciado)}</p>${q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão" loading="lazy">`).join("")}
+    <div class="alts">${Object.entries(q.alternativas).map(([Lt,t])=>`<button class="alt${st.m[id]===Lt?" sel":""}" type="button" data-pq="${esc(id)}" data-l="${esc(Lt)}" aria-pressed="${st.m[id]===Lt}"><b>${esc(Lt)}</b><span>${esc(t)}</span></button>`).join("")}</div></article>`}).join("")}`;
+  const conta=()=>{const n=Object.keys(st.m).length;$("pvc").textContent=n+" de "+ids.length+" marcadas";$("pvbi").style.width=n/ids.length*100+"%";R.textContent="em andamento"};
+  conta();
+  const tick=()=>{const rest=(st.ini+st.dur*1000-Date.now())/1000;const t=$("pvt");if(!t){clearInterval(pvTick);return}
+    t.textContent=mmss(rest);$("pvbar").classList.toggle("pouco",rest<300);if(rest<=0){clearInterval(pvTick);entregar(true)}};
+  tick();pvTick=setInterval(tick,1000);
+  L.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
+    if(b.dataset.pq){const id=b.dataset.pq;st.m[id]=b.dataset.l;lsSet(PVK,JSON.stringify(st));
+      b.closest(".alts").querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});
+      const a=$("pvnum").querySelector(`[data-i="${ids.indexOf(id)}"]`);if(a)a.classList.add("r");conta();return}
+    if(b.id==="pvent"){const f=ids.length-Object.keys(st.m).length;
+      if(f){$("pvconf").innerHTML=`<div class="note"><b>Faltam ${f} ${f===1?"questão":"questões"} sem marcar.</b> Elas contam como erro. Entregar mesmo assim?<div class="nav"><button class="btn pri" type="button" id="pvok">Entregar</button><button class="btn" type="button" id="pvno">Continuar a prova</button></div></div>`;$("pvconf").scrollIntoView({block:"center"});return}
+      entregar();return}
+    if(b.id==="pvok"){entregar();return}
+    if(b.id==="pvno"){$("pvconf").innerHTML="";return}
+  };
+}
+function entregar(porTempo){
+  const st=lsJ(PVK);if(!st||st.fim)return;clearInterval(pvTick);
+  let ac=0;const ar={};
+  st.ids.forEach(id=>{const m=IDM[id],q=full(id),L=st.m[id],x=ar[m.a]||(ar[m.a]={q:0,ac:0});x.q++;
+    if(L){const r=registrar(id,L,"certeza",true,{modo:"prova"});if(r.acertou){ac++;x.ac++}}});
+  const n=st.ids.length,nota=Math.round(ac/n*100),min=Math.round(Math.min(st.dur,(Date.now()-st.ini)/1000)/60);
+  st.fim=Date.now();st.res={ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte()};lsSet(PVK,JSON.stringify(st));
+  const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSet(PVH,JSON.stringify(H.slice(-30)));
+  window.FX_last=null;figs();renderAreas();renderErros();renderProva();
+  if(window.FX&&nota>=(pvCorte()||70)){const r=$("pvlist").getBoundingClientRect();FX.confete(innerWidth/2,Math.max(80,r.top),90,1.6)}
+}
+function posicao(nota,corte){
+  if(!corte)return["var(--mute)","Defina a nota de corte nas metas (aba Semana) para ver sua posição.",""];
+  const d=nota-corte;
+  if(d>=5)return["var(--cok,#2f55d4)","Acima do corte com folga",`${d} pontos acima da nota de corte de ${corte}%. Nesse ritmo, você estaria entre os aprovados.`];
+  if(d>=0)return["var(--cok,#2f55d4)","Na nota de corte",`${d} ${d===1?"ponto":"pontos"} acima do corte de ${corte}%. Passa, mas por pouco: qualquer escorregão tira a vaga.`];
+  if(d>-5)return["var(--cnow,#d97706)","Na briga pela vaga",`${-d} ${d===-1?"ponto":"pontos"} abaixo do corte de ${corte}%. Falta pouco: foque nas áreas mais fracas abaixo.`];
+  return["var(--der,#e0283c)","Abaixo do corte",`${-d} pontos abaixo do corte de ${corte}%. Use o simulado extra e o treino por assunto nas áreas mais fracas.`];
+}
+async function renderPvResultado(st){
+  const L=$("pvlist"),R=$("pvres"),x=st.res;R.textContent=`nota ${x.nota}%`;
+  const [cor,tit,txt]=posicao(x.nota,x.corte);
+  $("pvbox").innerHTML=`<div class="simcfg"><button class="btn pri" type="button" id="pvnova">Fazer outra prova</button></div>`;
+  try{await abrirQs(st.ids)}catch(e){}
+  L.innerHTML=`<div class="pvres"><div class="fig"><b>${x.nota}%</b><span>sua nota</span></div><div class="fig"><b>${x.ac}/${x.n}</b><span>acertos</span></div><div class="fig"><b>${x.min} min</b><span>tempo usado${x.porTempo?" (acabou o tempo)":""}</span></div><div class="fig"><b>${x.corte?x.corte+"%":"–"}</b><span>nota de corte</span></div></div>
+  <div class="pvpos" style="--c:${cor}">${esc(tit)}<small>${esc(txt)}</small></div>
+  <table class="tb" style="margin-top:14px"><tr><th>Área</th><th>Questões</th><th>Acertos</th><th>Nota</th></tr>${Object.entries(x.ar).map(([k,v])=>`<tr><td>${esc(nome(k))}</td><td>${v.q}</td><td>${v.ac}</td><td>${pct(v.ac,v.q)}</td></tr>`).join("")}</table>
+  <div class="qh"><h3>Correção</h3><span>os erros já foram para o caderno</span></div>
+  ${st.ids.map((id,i)=>resp[id]&&st.m[id]?card(id,resp[id],"Prova "+(i+1)+"/"+st.ids.length):`<article class="qc"><div class="qm">Prova ${i+1}/${st.ids.length} · sem resposta</div><p class="qt">${esc(full(id).enunciado)}</p><p class="res nao">Não marcada: a resposta é ${esc(full(id).gabarito)}</p></article>`).join("")}`;
+  L.onclick=null;
+}
+$("pvbox").addEventListener("change",ev=>{const t=ev.target;if(t.id==="pvN")pvN=+t.value;else if(t.id==="pvA")pvA=t.value;else if(t.id==="pvMin"){const v=parseFloat(String(t.value).replace(",","."));pvMin=isNaN(v)?2.4:Math.max(1,Math.min(6,v))}else return;renderPvBox()});
+$("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="pvnova"){lsSet(PVK,"null");renderProva();return}
+  if(b.id!=="pvgo")return;
+  const ok=q=>!q.x&&!resp[q.id]&&(!pvA||q.a===pvA);
+  const sorteia=l=>l.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  let ids=[];const porArea=pvA?[[pvA,pvN]]:AREAS.map(([k],i)=>[k,Math.floor(pvN/5)+(i<pvN%5?1:0)]);
+  for(const [a,n] of porArea){const res=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&q.r)),liv=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&!q.r));
+    ids=ids.concat(comGrupo([...res,...liv],ok).filter(id=>!ids.includes(id)).slice(0,n))}
+  if(!ids.length)return;
+  lsSet(PVK,JSON.stringify({ids,m:{},ini:Date.now(),dur:Math.round(ids.length*pvMin*60)}));renderProva();
+  $("p_tr").scrollIntoView({behavior:"smooth"});
+});
+
+/* ---- Metas da semana, lembrete e nota de corte ---- */
+let metas={qSem:100,dias:6,acerto:70,corte:75,hora:"20:00",notif:false},mtEdit=false;
+function renderMetas(){
+  const B=$("metas");if(!B)return;const s=semana(cur);
+  let q=0,ac=0,ok=0;for(let i=0;i<7;i++){const d=ds(add(cur,i)),v=dias[d]||{};q+=+v.q||0;ac+=+v.ac||0;if(feito(i,v,s))ok++}
+  const pa=q?Math.round(ac/q*100):0,R=Object.values(resp),ger=R.length?Math.round(R.filter(r=>r.acertou).length/R.length*100):null;
+  const it=(t,v,m,suf,txt)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<div class="it${v>=m&&m?" ok":""}"><div>${t}<span>${txt||v+suf+" de "+m+suf}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`};
+  const dif=ger===null||!metas.corte?"":ger-metas.corte;
+  B.innerHTML=`<div class="mt"><div class="mth"><h3>Metas da semana</h3><button class="btn" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div>
+  ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
+    <div class="acts"><button class="btn pri" type="button" id="mtsave">Salvar metas</button><button class="btn" type="button" id="mtnot">${metas.notif?"Desligar avisos do navegador":"Ligar avisos do navegador"}</button></div></div>`:""}
+  <div class="mtg">${it("Questões",q,metas.qSem,"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
+  ${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:""}</div>`;
+}
+async function salvarMetas(){if(!db)return;try{await db.doc("metas/atual").set(metas);st("Metas salvas")}catch(e){st("Não consegui salvar as metas.")}}
+$("metas").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="mted"){mtEdit=!mtEdit;renderMetas();return}
+  if(b.id==="mtsave"){const n=(id,d,mx)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.max(0,Math.min(mx,v))};
+    metas={...metas,qSem:n("mq",100,2000),dias:n("md",6,6),acerto:n("ma",70,100),corte:n("mc",75,100),hora:$("mh").value||""};mtEdit=false;await salvarMetas();renderMetas();lembrete();renderPvBox();return}
+  if(b.id==="mtnot"){if(!metas.notif&&"Notification" in window){try{const p=await Notification.requestPermission();metas.notif=p==="granted"}catch(e){metas.notif=false}}else metas.notif=false;await salvarMetas();renderMetas();lembrete()}
+});
+let lembT=0;
+function lembrete(){
+  clearTimeout(lembT);const old=$("lemb");if(old)old.remove();
+  if(!metas.hora||!/^\d{2}:\d{2}$/.test(metas.hora)||hoje<PLANO.inicio)return;
+  const [h,m]=metas.hora.split(":").map(Number),alvo=new Date();alvo.setHours(h,m,0,0);
+  const d=pd(hoje),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||dow===6)return;
+  const falta=()=>!feito(dow,dias[hoje]||{},s);
+  const mostra=()=>{if(!falta()||$("lemb"))return;
+    const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(!(+v.q>0))f.push("questões");if(!v.erros)f.push("caderno de erros")}else{if(!v.rev)f.push("revisão dos erros")}
+    const txt="Lembrete: hoje ainda falta "+f.join(", ")+".";
+    $("metas").insertAdjacentHTML("beforebegin",`<div class="lemb" id="lemb"><b>⏰ ${esc(txt)}</b><button class="btn" type="button" onclick="this.parentNode.remove()">Ok</button></div>`);
+    if(metas.notif&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("Rumo ao R1",{body:txt})}catch(e){}}};
+  const ms=alvo-Date.now();if(ms<=0)mostra();else lembT=setTimeout(mostra,ms);
+}
+document.addEventListener("click",ev=>{if(ev.target.closest("#t_tr")){renderTreino();renderProva()}});
 /* ---- Abas: a última aberta fica lembrada neste navegador ---- */
-const ABAS=["hoje","cal","erros","des","rev","plano","bk","user"];
+const ABAS=["hoje","cal","erros","des","tr","rev","plano","bk","user"];
 function aba(n,foco){
   if(!ABAS.includes(n))n="hoje";
   ABAS.forEach(a=>{$("p_"+a).hidden=a!==n;const t=$("t_"+a);t.setAttribute("aria-selected",a===n);t.tabIndex=a===n?0:-1});
-  $("wkbar").hidden=["plano","bk","des","user","cal"].includes(n);
+  $("wkbar").hidden=["plano","bk","des","user","cal","tr"].includes(n);
   if(foco)$("t_"+n).focus();
   lsSet(LS+"_aba",n);
 }
@@ -1615,7 +1929,9 @@ render();
   const to=setTimeout(()=>st("Sem resposta do servidor: o que marcar agora pode não ser salvo."),10000);
   try{
     if(window.claude&&window.claude.use){db=await window.claude.use("db");modo=db?"claude":""}
-    else{db=localDb();modo=db?"local":""}
+    else{db=localDb();modo=db?"local":"";
+      if(db&&FB_CFG){const nvP=nvIniciar().then(()=>1,e=>{st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
+        if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
     if(db){rawDb=db;await carregarPerfis();if(PID!=="p1"){const pre="u/"+PID+"/",d=rawDb;db={doc:p=>d.doc(pre+p),collection:c=>d.collection(pre+c)}}}
     renderUser();
     if(!db){clearTimeout(to);st("Só leitura: este navegador não está deixando a página guardar dados. Abra no Chrome ou no Edge.");initQ();bkInfo();return}
@@ -1626,7 +1942,9 @@ render();
     b.docs.forEach(x=>{const v=x.data();if(v&&v.id)erros[v.id]={...v}});
     r.docs.forEach(x=>{const v=x.data();if(v&&v.id)resp[v.id]={...v}});
     if(c.exists)prep={...c.data()};
-    st(modo==="local"?"Tudo salvo automaticamente neste navegador":"Tudo salvo automaticamente");render();initQ();bkInfo();
+    try{const mt=await db.doc("metas/atual").get();if(mt.exists)metas={...metas,...mt.data()}}catch(e){}
+    renderMetas();lembrete();
+    st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
 })();
 }
@@ -1719,7 +2037,7 @@ const FXq=new MutationObserver(()=>{
     const fim=[...document.querySelectorAll("#qlist .qmsg b")].find(b=>/Questões de hoje feitas/.test(b.textContent));
     if(fim){fim.classList.add("fx-allset");setTimeout(()=>{const q=fim.getBoundingClientRect();confete(innerWidth*.25,q.top,70,1.3);confete(innerWidth*.75,q.top,70,1.3)},350)}
   });
-});[$("qlist"),$("simlist")].forEach(el=>el&&FXq.observe(el,{childList:true}));
+});[$("qlist"),$("simlist"),$("trlist")].forEach(el=>el&&FXq.observe(el,{childList:true}));
 })();
 </script>
 </body>
