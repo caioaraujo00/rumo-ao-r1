@@ -896,7 +896,7 @@ let nvFila=null;
 const lsSetS=(k,v)=>{lsSet(k,v);nvMudou(k.slice(LS.length))}; /* grava neste aparelho e manda para a nuvem */
 function nvMudou(p){
   if(!FB_CFG||!nvSincK(p)||!nvJ("_nvdono",null))return;
-  nvPend(p,true);if(!NV.u)return;
+  nvPend(p,true);if(!NV.u||!navigator.onLine)return; /* sem internet: fica pendente e sobe no evento "online" */
   clearTimeout(nvFila);nvFila=setTimeout(()=>nvEnviar().catch(()=>st("Sem internet: as mudanças sobem para a nuvem quando a conexão voltar.")),800);
 }
 async function nvEnviar(){ /* sobe para a nuvem o estado local de tudo que está pendente */
@@ -937,8 +937,12 @@ async function nvIniciar(){ /* descobre se há login e, se houver, sincroniza an
   if(!FB_CFG)return;const f=await nvCarregar();
   try{await f.au.getRedirectResult(f.auth)}catch(e){}
   NV.u=await new Promise(r=>{const off=f.au.onAuthStateChanged(f.auth,u=>{off();r(u)})});
-  if(NV.u){st("Sincronizando…");await nvSync()}
+  if(NV.u){if(!navigator.onLine){NV.off=true;return}st("Sincronizando…");await nvSync()}
 }
+/* internet voltou (plantão, metrô): sobe o que foi marcado sem conexão e traz o que mudou no outro aparelho */
+addEventListener("online",async()=>{if(!NV.u)return;
+  try{const n=await nvSync();NV.off=false;NV.falhou=false;st("Conexão de volta: tudo sincronizado com a sua conta");if(n)nvRecarregar()}catch(e){}});
+addEventListener("offline",()=>{if(NV.u)st("Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.")});
 const nvRecarregar=()=>{try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}location.reload()};
 async function nvEntrar(){
   const f=await nvCarregar(),pr=new f.au.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
@@ -956,12 +960,34 @@ async function nvSair(){
 /* página aberta de um dia para o outro (aba do celular, PC ligado): ao voltar a ela, ou a cada minuto, troca para o dia novo */
 const diaVirou=()=>{if(!document.hidden&&ds(new Date())!==hoje){nvRecarregar();return true}return false};
 setInterval(diaVirou,60000);
-document.addEventListener("visibilitychange",async()=>{if(diaVirou()||!NV.u)return;
+document.addEventListener("visibilitychange",async()=>{if(diaVirou()||!NV.u||!navigator.onLine)return;
   try{await nvEnviar();if(!document.hidden){const r=await nvBaixar();if(r.n)nvRecarregar()}}catch(e){}});
 function nvBloco(){
   if(modo!=="local"||!FB_CFG)return"";
   if(NV.u)return`<div class="note"><b>Sincronizado com ${esc(NV.u.email||"a sua conta Google")}.</b> Tudo o que você marca, em todos os perfis, fica igual no PC e no celular quando você entra com a mesma conta.<div class="nav"><button class="btn" type="button" id="nvsair">Sair da conta</button></div></div>`;
   return`<div class="note"><b>Use no PC e no celular.</b> Entre com a sua conta Google para o progresso ficar igual em todos os aparelhos. Na primeira vez, o que já está salvo neste navegador sobe para a sua conta.<div class="nav"><button class="btn pri" type="button" id="nventrar">Entrar com Google</button></div></div>`;
+}
+/* ---- Sem internet: sw.js guarda o site e, uma vez, todas as provas do banco com os comentários (≈ 20 MB) ---- */
+const OFF={ok:"serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use),feitos:0,total:0,erro:false,rod:false};
+if(OFF.ok)navigator.serviceWorker.register("sw.js").catch(()=>{OFF.ok=false});
+function offTexto(){
+  if(!OFF.total)return"<b>Usar sem internet.</b> Preparando o site para funcionar sem conexão…";
+  if(OFF.feitos>=OFF.total)return`<b>Pronto para usar sem internet.</b> O site e as ${OFF.total} provas do banco, com os comentários, estão guardados neste aparelho. Sem conexão, o que você responde e marca fica salvo aqui${NV.u?" e sobe para a sua conta quando a internet voltar":""}.`;
+  return`<b>Guardando as questões para usar sem internet:</b> ${OFF.feitos} de ${OFF.total} provas. ${OFF.erro?"Parou por falta de conexão; continua sozinho quando a internet voltar.":"Pode seguir usando o site enquanto isso."}`;
+}
+const offBloco=()=>OFF.ok?`<div class="note" id="offl" style="margin-top:16px">${offTexto()}</div>`:"";
+const offPinta=()=>{const e=$("offl");if(e)e.innerHTML=offTexto()};
+async function offGuardar(){ /* pede ao sw.js para guardar o que ainda falta; o que já está guardado ele só confere */
+  if(!OFF.ok||OFF.rod||!IDX)return;OFF.rod=true;
+  try{const reg=await navigator.serviceWorker.ready,ks=[...new Set(IDX.map(m=>m.p+"_"+m.e))];
+    OFF.total=ks.length;OFF.erro=false;offPinta();
+    reg.active.postMessage({tipo:"guardar",grupos:ks.map(k=>["q","c"].map(t=>new URL("banco/"+t+"/"+encodeURIComponent(k)+".json",location.href).href))});
+  }catch(e){OFF.rod=false}
+}
+if(OFF.ok){
+  navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.tipo!=="guardar")return;
+    OFF.feitos=d.feitos;OFF.total=d.total;OFF.erro=!!d.erro;if(d.fim)OFF.rod=false;offPinta()});
+  addEventListener("online",()=>{if(OFF.feitos<OFF.total||!OFF.total)offGuardar()});
 }
 const semIdx=m=>Math.round((m-ini)/6048e5);
 const semana=m=>PLANO.semanas[semIdx(m)]||null;
@@ -1354,7 +1380,7 @@ function responderRef(id,conf){
   figs();renderAreas();renderQ();
 }
 async function initQ(){
-  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas()}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
+  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas();setTimeout(offGuardar,1500)}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
   if(IDX)rotAuto();
 }
@@ -1980,7 +2006,7 @@ function renderUser(){
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
   const R=Object.values(resp),ac=R.filter(r=>r.acertou).length,E=Object.keys(erros).length,D=Object.values(dias).filter(v=>v.q||v.anki||v.erros||v.rev).length;
-  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}
+  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}
   <div class="uhero" style="margin-top:16px"><span class="uav g" style="--uc:${esc(me.cor)}">${esc(me.av)}</span>
     <label class="unome">Seu nome<input id="unome" value="${esc(me.nome)}" maxlength="40" autocomplete="off"></label></div>
   <div class="ustats">
@@ -2584,7 +2610,7 @@ render();
     try{const ro=await db.doc("rotina/atual").get();if(ro.exists)rot=limpaRot(ro.data())}catch(e){}
     try{const rf=await db.collection("refeitas").get();rf.docs.forEach(x=>{const v=x.data();if(v&&v.id)ref[v.id]={...v}})}catch(e){}
     renderMetas();lembrete();
-    st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
+    st(modo==="local"?(NV.u&&NV.off?"Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.":NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
 })();
 }
