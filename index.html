@@ -85,6 +85,46 @@ form input:focus,form select:focus,.ef2 select:focus,.ef2 input:focus,.err selec
 .wkbar .sub{margin:0;font-size:20px;color:var(--ink);font-weight:600;font-family:"Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
 .wkbar .nav{margin:0}
 .pane{padding-top:28px}
+/* abas: as do dia a dia à esquerda; separador; as de consulta e ajustes à direita, menores */
+.tabsep{flex:none;width:1px;height:24px;margin:0 6px 0 auto;background:var(--rule)}
+.tab.sec{font-size:14px;font-weight:600}
+.tab.sec:not([aria-selected=true]){color:color-mix(in srgb,var(--mute) 85%,var(--bg))}
+.tabs .wrap:has(.uchip:not([hidden])) #t_user{display:none}
+.uchip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tab.sec{padding:0 clamp(8px,.8vw,12px)}
+.tab.sec::after{left:clamp(8px,.8vw,12px);right:clamp(8px,.8vw,12px)}
+#st{margin-left:14px;max-width:11em;font-size:12px}
+/* aba Hoje: os passos do dia */
+.hj{background:var(--paper);border-radius:var(--r);padding:clamp(20px,3vw,36px)}
+.hjh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
+.hjd{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.hjs{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.hjpr{flex:none;min-width:180px;text-align:right}
+.hjpr b{display:block;font:700 clamp(30px,4vw,40px)/1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hjpr span{display:block;margin-top:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.hjbar{height:8px;margin-top:10px;border-radius:999px;background:color-mix(in srgb,var(--mute) 18%,transparent);overflow:hidden}
+.hjbar i{display:block;height:100%;border-radius:999px;background:var(--blue);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.hjl{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px}
+.hjp{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 20px;background:var(--card);border-radius:var(--rs);transition:opacity .2s}
+.hjn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--rule);font:700 17px "Plus Jakarta Sans",sans-serif;color:var(--mute)}
+.hjp.fz .hjn{border-color:var(--blue);background:var(--blue);color:#fff}
+.hjp.fz .hjt b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
+.hjp.fz{opacity:.72}
+.hjlink{border:0;background:none;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hjt b{display:block;font:600 17px/1.3 "Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
+.hjt small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.4}
+.hja{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 12px}
+.hja .btn{min-height:40px;padding:0 18px;font-size:14px}
+.hja .chk{min-height:40px;align-items:center;padding:0 16px 0 10px;border:1.5px solid var(--rule);border-radius:999px;font-weight:700;font-size:14px}
+.hja .chk:hover{border-color:var(--ink)}
+.hjq{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.hjlivre{margin:20px 0 0;font-size:17px}
+#hjsem{margin-top:8px}
+#hjsem,#qd{scroll-margin-top:72px}
+#wkslot .wkb{padding:0;margin:10px 0 16px}
+#wkslot .wkbar>.wrap,#wkslot .wkb>.wrap{max-width:none}
+#wkslot .wkbar .sub{font-size:16px}
+@media(max-width:600px){.hjp{grid-template-columns:36px minmax(0,1fr);padding:14px 16px;gap:12px}.hjn{width:34px;height:34px;font-size:15px}.hja{grid-column:1/-1;justify-content:flex-start}.hjpr{text-align:left;min-width:0;width:100%}}
 /* semana */
 .wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
@@ -593,15 +633,16 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 </div></header>
 
 <nav class="band tabs"><div class="wrap" id="tabs" role="tablist" aria-label="Seções">
-  <button class="tab" type="button" role="tab" id="t_hoje" data-aba="hoje" aria-controls="p_hoje">Semana</button>
-  <button class="tab" type="button" role="tab" id="t_cal" data-aba="cal" aria-controls="p_cal">Calendário</button>
-  <button class="tab" type="button" role="tab" id="t_erros" data-aba="erros" aria-controls="p_erros">Erros e acerto</button>
-  <button class="tab" type="button" role="tab" id="t_des" data-aba="des" aria-controls="p_des">Desempenho</button>
+  <button class="tab" type="button" role="tab" id="t_hoje" data-aba="hoje" aria-controls="p_hoje">Hoje</button>
+  <button class="tab" type="button" role="tab" id="t_erros" data-aba="erros" aria-controls="p_erros">Caderno de erros</button>
   <button class="tab" type="button" role="tab" id="t_tr" data-aba="tr" aria-controls="p_tr">Treino</button>
-  <button class="tab" type="button" role="tab" id="t_rev" data-aba="rev" aria-controls="p_rev">Revisão</button>
-  <button class="tab" type="button" role="tab" id="t_plano" data-aba="plano" aria-controls="p_plano">Plano</button>
-  <button class="tab" type="button" role="tab" id="t_bk" data-aba="bk" aria-controls="p_bk">Backup</button>
-  <button class="tab" type="button" role="tab" id="t_user" data-aba="user" aria-controls="p_user">Usuário</button>
+  <button class="tab" type="button" role="tab" id="t_rev" data-aba="rev" aria-controls="p_rev">Revisão da semana</button>
+  <span class="tabsep" aria-hidden="true"></span>
+  <button class="tab sec" type="button" role="tab" id="t_des" data-aba="des" aria-controls="p_des">Desempenho</button>
+  <button class="tab sec" type="button" role="tab" id="t_cal" data-aba="cal" aria-controls="p_cal">Calendário</button>
+  <button class="tab sec" type="button" role="tab" id="t_plano" data-aba="plano" aria-controls="p_plano">Plano</button>
+  <button class="tab sec" type="button" role="tab" id="t_bk" data-aba="bk" aria-controls="p_bk">Backup</button>
+  <button class="tab sec" type="button" role="tab" id="t_user" data-aba="user" aria-controls="p_user">Usuário</button>
   <span id="st">Carregando…</span>
   <button class="uchip" type="button" id="uchip" aria-label="Abrir a aba Usuário" hidden><span class="uav" id="uchipav"></span><span class="n" id="uchipn"></span></button>
 </div></nav>
@@ -617,18 +658,23 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 
 <main>
 <section class="band pane" id="p_hoje" role="tabpanel" aria-labelledby="t_hoje"><div class="wrap">
-  <div class="figs">
-    <div class="fig"><b id="fq">0</b><span id="fqm">questões</span></div>
-    <div class="fig"><b id="fa">–</b><span>de acerto</span></div>
-    <div class="fig"><b id="fd">0/6</b><span>dias cumpridos</span></div>
-  </div>
-  <div id="metas"></div>
+  <div id="hj"></div>
   <div id="prep"></div>
   <div id="ankifila"></div>
-  <div class="grid" id="grid"></div>
   <section id="qd">
     <div class="qh"><h2>Questões de hoje</h2><span id="qres"></span></div>
     <div id="qlist"><p class="qmsg">Carregando questões…</p></div>
+  </section>
+  <section id="hjsem">
+    <div class="qh"><h2>Sua semana</h2><span>marque aqui também os dias anteriores</span></div>
+    <div id="wkslot"></div>
+    <div class="figs">
+      <div class="fig"><b id="fq">0</b><span id="fqm">questões</span></div>
+      <div class="fig"><b id="fa">–</b><span>de acerto</span></div>
+      <div class="fig"><b id="fd">0/6</b><span>dias cumpridos</span></div>
+    </div>
+    <div id="metas"></div>
+    <div class="grid" id="grid"></div>
   </section>
 </div></section>
 
@@ -915,8 +961,46 @@ function figs(){
   $("fq").textContent=q;$("fqm").textContent="questões"+(metaSem(s)?" · meta "+metaSem(s):"");
   $("fa").textContent=q?Math.round(ac/q*100)+"%":"–";
   $("fd").textContent=ok+"/6";
-  renderTL();
+  renderTL();renderHoje();
 }
+/* ---- Aba Hoje: o que fazer hoje, em passos numerados (sempre o dia de hoje, qualquer que seja a semana aberta abaixo) ---- */
+const DNL=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
+function renderHoje(){
+  const B=$("hj");if(!B)return;
+  const ae=document.activeElement,foco=ae&&B.contains(ae)?(ae.dataset.k?'[data-k="'+ae.dataset.k+'"]':ae.dataset.hj?'[data-hj="'+ae.dataset.hj+'"]':null):null;
+  const dt=pd(hoje),dow=(dt.getDay()+6)%7,v=dias[hoje]||{},data=DNL[dow]+", "+dt.getDate()+" de "+MESL[dt.getMonth()];
+  if(hoje<PLANO.inicio){
+    const d0=pd(PLANO.inicio),n=Math.round((d0-dt)/864e5);
+    B.innerHTML=`<div class="hj"><p class="hjd">Hoje · ${esc(data)}</p><h2>Seu plano começa ${DNL[(d0.getDay()+6)%7]}, ${d0.getDate()} de ${MESL[d0.getMonth()]}</h2><p class="hjs">Falta${n>1?"m":""} ${n} dia${n>1?"s":""}. A partir daí, esta aba mostra em ordem o que fazer em cada dia: Anki, questões e caderno de erros. Até lá, deixe pronto o preparo abaixo.</p></div>`;
+    return;
+  }
+  const s=semana(mon(dt)),chk=(k,t)=>`<label class="chk"><input type="checkbox" data-d="${hoje}" data-k="${k}"${v[k]?" checked":""}><span>${t}</span></label>`;
+  const P=[];
+  const passoQ=(meta,area)=>{
+    const R=Object.values(resp).filter(r=>!r.sim&&r.data===hoje).length,q=Math.max(+v.q||0,R),o=IDX?doDia():null,m=o&&o.c?Math.max(o.lista.length,meta):meta;
+    P.push({ok:m?q>=m:q>0,t:"Questões"+(area?" de "+nome(area):""),
+      sub:m?"Responda aqui embaixo: a correção vem na hora e o que errar ou chutar vai sozinho para o caderno.":"Hoje sem meta de questões. Se fizer em outro lugar, anote no quadro da semana.",
+      a:`<span class="hjq">${q} de ${m||"–"}</span><button class="btn${m&&q<m?" pri":""}" type="button" data-hj="q">${q&&m&&q>=m?"Ver respostas":"Responder"}</button>`});
+  };
+  if(dow<5){
+    P.push({ok:!!v.anki,t:"Revisões do Anki",sub:s&&s.av?"Semana de AV: só as revisões do dia, sem cards novos.":"As revisões do dia e "+novosDe(s)+" cards novos do Osler.",a:chk("anki","Feito")});
+    if(!(s&&s.av)&&!diaZero(s,dow))passoQ(porDe(s,dow));
+    if(!(s&&s.av))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Os erros e chutes já entram sozinhos. Abra o caderno e escreva o que levar de cada um.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
+  }else if(dow===5){
+    P.push({ok:!!v.rev,t:"Revisar os erros da semana",sub:"30 minutos relendo o caderno de erros da semana.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("rev","Feito")});
+    if(s&&s.sabado&&!s.av)passoQ(s.sabado.porDia||5,s.sabado.area);
+  }
+  const ok=P.filter(p=>p.ok).length,tot=P.length;
+  const cab=`<div class="hjh"><div><p class="hjd">Hoje · ${esc(data)}</p><h2>${!tot?"Domingo livre":ok===tot?"Tudo feito hoje":"O que fazer hoje"}</h2>${s?`<p class="hjs">Semana de <b>${esc(nome(s.area))}</b>. ${tot&&ok<tot?"Siga os passos em ordem e marque cada um quando terminar. ":""}<button class="hjlink" type="button" data-hj="sem">Ver a semana</button></p>`:""}</div>${tot?`<div class="hjpr" aria-label="${ok} de ${tot} passos feitos"><b>${ok}/${tot}</b><span>passos feitos</span><div class="hjbar"><i style="width:${Math.round(ok/tot*100)}%"></i></div></div>`:""}</div>`;
+  B.innerHTML=`<div class="hj">${cab}${tot?`<ol class="hjl">${P.map((p,i)=>`<li class="hjp${p.ok?" fz":""}"><span class="hjn" aria-hidden="true">${p.ok?"✓":i+1}</span><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}</ol>`:`<p class="hjlivre">Descanse. Amanhã a semana recomeça.</p>`}</div>`;
+  if(foco){const x=B.querySelector(foco);if(x)x.focus()}
+}
+$("hj").addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-hj]");if(!b)return;
+  if(b.dataset.hj==="q")$("qd").scrollIntoView({behavior:"smooth",block:"start"});
+  else if(b.dataset.hj==="sem")$("hjsem").scrollIntoView({behavior:"smooth",block:"start"});
+  else if(b.dataset.hj==="erros"){aba("erros");const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})}
+});
 function renderPrep(){
   if(hoje>=PLANO.inicio&&PREP.every(p=>prep[p[0]])){$("prep").innerHTML="";return}
   $("prep").innerHTML=`<div class="note"><b>Antes de ${pd(PLANO.inicio).getDate()} de janeiro</b><ul>${PREP.map(p=>`<li><label class="chk"><input type="checkbox" data-p="${p[0]}"${prep[p[0]]?" checked":""}><span>${esc(p[1])}</span></label></li>`).join("")}</ul></div>`;
@@ -966,6 +1050,7 @@ document.addEventListener("change",ev=>{
   if(el.type==="checkbox")v[k]=el.checked;else{const n=parseInt(el.value,10);v[k]=isNaN(n)||n<0?0:n}
   if((k==="ac"||k==="q")&&(v.ac||0)>(v.q||0)){v.ac=v.q||0;const a=$("a_"+d);if(a)a.value=v.ac}
   dias[d]=v;save("dias/"+d,v);
+  if(el.type==="checkbox")document.querySelectorAll(`input[type=checkbox][data-d="${d}"][data-k="${k}"]`).forEach(x=>{if(x!==el)x.checked=el.checked});
   figs();renderAreas();
 });
 $("ef").addEventListener("submit",ev=>{
@@ -1059,7 +1144,7 @@ function card(id,r,n){
   <div class="alts">${alts}</div>${fim}</article>`;
 }
 async function renderQ(){
-  const L=$("qlist"),R=$("qres");
+  const L=$("qlist"),R=$("qres");renderHoje();
   if(qErro){L.innerHTML=`<p class="qmsg">${esc(qErro)}</p>`;return}
   if(!IDX)return;
   if(hoje<PLANO.inicio){
@@ -2252,22 +2337,27 @@ function lembrete(){
   const ms=alvo-Date.now();if(ms<=0)mostra();else lembT=setTimeout(mostra,ms);
 }
 document.addEventListener("click",ev=>{if(ev.target.closest("#t_tr")){renderTreino();renderProva()}});
-/* ---- Abas: a última aberta fica lembrada neste navegador ---- */
-const ABAS=["hoje","cal","erros","des","tr","rev","plano","bk","user"];
+/* ---- Abas: na ordem da barra (do mais usado ao menos usado). Ao abrir o site vem sempre "Hoje";
+   ao recarregar a página (trocar de perfil, entrar com Google), volta para a aba que estava aberta ---- */
+const ABAS=["hoje","erros","tr","rev","des","cal","plano","bk","user"];
+const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 function aba(n,foco){
   if(!ABAS.includes(n))n="hoje";
   ABAS.forEach(a=>{$("p_"+a).hidden=a!==n;const t=$("t_"+a);t.setAttribute("aria-selected",a===n);t.tabIndex=a===n?0:-1});
-  $("wkbar").hidden=["plano","bk","des","user","cal","tr"].includes(n);
+  /* a barra da semana fica dentro de "Sua semana" na aba Hoje e no topo das abas Caderno de erros e Revisão da semana */
+  const W=$("wkbar");W.hidden=["plano","bk","des","user","cal","tr"].includes(n);
+  if(n==="hoje"){if(W.parentNode!==$("wkslot"))$("wkslot").appendChild(W)}else if(W.parentNode!==document.querySelector("main").parentNode)document.querySelector("main").before(W);
+  $("uchip").classList.toggle("on",n==="user");
   if(foco)$("t_"+n).focus();
-  lsSet(LS+"_aba",n);
+  lsSet(LS+"_aba",n);try{sessionStorage.setItem(LS+"_aba",n)}catch(e){}
 }
 $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-aba]");if(b)aba(b.dataset.aba)});
 $("tabs").addEventListener("keydown",ev=>{
-  const i=ABAS.indexOf((ev.target.dataset||{}).aba);if(i<0)return;
-  const j=ev.key==="ArrowRight"?(i+1)%ABAS.length:ev.key==="ArrowLeft"?(i+ABAS.length-1)%ABAS.length:-1;
-  if(j>=0){ev.preventDefault();$("t_"+ABAS[j]).click();$("t_"+ABAS[j]).focus()}
+  const V=ABAS.filter(a=>$("t_"+a).offsetParent!==null),i=V.indexOf((ev.target.dataset||{}).aba);if(i<0)return; /* Usuário some da barra quando há o botão do perfil */
+  const j=ev.key==="ArrowRight"?(i+1)%V.length:ev.key==="ArrowLeft"?(i+V.length-1)%V.length:-1;
+  if(j>=0){ev.preventDefault();$("t_"+V[j]).click();$("t_"+V[j]).focus()}
 });
-aba(lsGet(LS+"_aba")||"hoje");if(lsGet(LS+"_aba")==="des")setTimeout(tocarDes,0);addEventListener("introfim",()=>{if(!$("p_des").hidden)tocarDes()});
+aba(ssGet(LS+"_aba")||"hoje");if(ssGet(LS+"_aba")==="des")setTimeout(tocarDes,0);addEventListener("introfim",()=>{if(!$("p_des").hidden)tocarDes()});
 
 render();
 (async()=>{
