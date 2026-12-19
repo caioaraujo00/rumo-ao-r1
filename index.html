@@ -115,6 +115,8 @@ form input:focus,form select:focus,.ef2 select:focus,.ef2 input:focus,.err selec
 .hjp.fz .hjn{border-color:var(--blue);background:var(--blue);color:#fff}
 .hjp.fz .hjt b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
 .hjp.fz{opacity:.72}
+.hjopt:not(.fz){background:transparent;border:1.5px dashed var(--rule)}
+.hjopt:not(.fz) .hjn{border-style:dashed}
 .hjlink{border:0;background:none;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .hjt b{display:block;font:600 17px/1.3 "Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
 .hjt small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.4}
@@ -916,7 +918,10 @@ async function nvSair(){
   nvDados().forEach(p=>localStorage.removeItem(LS+p));["_nvpend","_nvdono","_nvlast","_perfil"].forEach(k=>localStorage.removeItem(LS+k));
   nvRecarregar();
 }
-document.addEventListener("visibilitychange",async()=>{if(!NV.u)return;
+/* página aberta de um dia para o outro (aba do celular, PC ligado): ao voltar a ela, ou a cada minuto, troca para o dia novo */
+const diaVirou=()=>{if(!document.hidden&&ds(new Date())!==hoje){nvRecarregar();return true}return false};
+setInterval(diaVirou,60000);
+document.addEventListener("visibilitychange",async()=>{if(diaVirou()||!NV.u)return;
   try{await nvEnviar();if(!document.hidden){const r=await nvBaixar();if(r.n)nvRecarregar()}}catch(e){}});
 function nvBloco(){
   if(modo!=="local"||!FB_CFG)return"";
@@ -952,7 +957,7 @@ function render(){
 const porDe=(s,i)=>!s||!s.banco||s.av?0:Array.isArray(s.banco.dia)&&s.banco.dia.length===5?(+s.banco.dia[i]||0):(s.banco.porDia||5);
 const novosDe=s=>s&&s.novos!=null?s.novos:PLANO.novos;
 const diaZero=(s,i)=>!!(s&&s.banco&&Array.isArray(s.banco.dia)&&!porDe(s,i));
-const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(+v.q>0||diaZero(s,i))&&v.erros):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)):false;
+const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros)):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
 const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0):0;
 function figs(){
@@ -990,14 +995,16 @@ function renderHoje(){
   if(dow<5){
     P.push({ok:!!v.anki,t:"Revisões do Anki",sub:s&&s.av?"Semana de AV: só as revisões do dia, sem cards novos.":"As revisões do dia e "+novosDe(s)+" cards novos do Osler.",a:chk("anki","Feito")});
     if(!(s&&s.av)&&!diaZero(s,dow))passoQ(porDe(s,dow));
-    if(!(s&&s.av))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Os erros e chutes já entram sozinhos. Abra o caderno e escreva o que levar de cada um.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
+    if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Os erros e chutes já entram sozinhos. Abra o caderno e escreva o que levar de cada um.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
   }else if(dow===5){
     P.push({ok:!!v.rev,t:"Revisar os erros da semana",sub:"30 minutos relendo o caderno de erros da semana.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("rev","Feito")});
     if(s&&s.sabado&&!s.av)passoQ(s.sabado.porDia||5,s.sabado.area);
   }
   const ok=P.filter(p=>p.ok).length,tot=P.length;
+  /* sábado e domingo: Anki opcional; aparece, mas não conta nos passos nem como falta */
+  const opt=dow>=5&&s?`<li class="hjp hjopt${v.anki?" fz":""}"><span class="hjn" aria-hidden="true">${v.anki?"✓":"+"}</span><div class="hjt"><b>Revisões do Anki (opcional)</b><small>Fazer as revisões hoje deixa a segunda mais leve. Se não der, elas ficam para segunda e o dia não conta como falta.</small></div><div class="hja">${chk("anki","Feito")}</div></li>`:"";
   const cab=`<div class="hjh"><div><p class="hjd">Hoje · ${esc(data)}</p><h2>${!tot?"Domingo livre":ok===tot?"Tudo feito hoje":"O que fazer hoje"}</h2>${s?`<p class="hjs">Semana de <b>${esc(nome(s.area))}</b>. ${tot&&ok<tot?"Siga os passos em ordem e marque cada um quando terminar. ":""}<button class="hjlink" type="button" data-hj="sem">Ver a semana</button></p>`:""}</div>${tot?`<div class="hjpr" aria-label="${ok} de ${tot} passos feitos"><b>${ok}/${tot}</b><span>passos feitos</span><div class="hjbar"><i style="width:${Math.round(ok/tot*100)}%"></i></div></div>`:""}</div>`;
-  B.innerHTML=`<div class="hj">${cab}${tot?`<ol class="hjl">${P.map((p,i)=>`<li class="hjp${p.ok?" fz":""}"><span class="hjn" aria-hidden="true">${p.ok?"✓":i+1}</span><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}</ol>`:`<p class="hjlivre">Descanse. Amanhã a semana recomeça.</p>`}</div>`;
+  B.innerHTML=`<div class="hj">${cab}${tot?`<ol class="hjl">${P.map((p,i)=>`<li class="hjp${p.ok?" fz":""}"><span class="hjn" aria-hidden="true">${p.ok?"✓":i+1}</span><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}${opt}</ol>`:`<p class="hjlivre">Descanse. Amanhã a semana recomeça.</p>${opt?`<ol class="hjl">${opt}</ol>`:""}`}</div>`;
   if(foco){const x=B.querySelector(foco);if(x)x.focus()}
 }
 $("hj").addEventListener("click",ev=>{
@@ -1115,8 +1122,9 @@ function doDia(){
   const por=c.banco.porDia||5,seg=ds(mon(pd(hoje)));
   const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&r.data>=seg&&r.data<hoje&&(pd(r.data).getDay()+6)%7<5).length:0;
   let prev=0;for(let j=0;j<dow&&dow<5;j++)prev+=porDe(s,j);
-  const atr=dow<5?Math.max(0,prev-antes):0;
-  const meta=(dow<5?porDe(s,dow):c.sab?por:0)+atr+extra*por;
+  /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
+  const hj=dow<5?porDe(s,dow):c.sab?por:0,atr=dow<5?Math.min(hj,Math.max(0,prev-antes)):0;
+  const meta=hj+atr+extra*por;
   const lista=Object.values(resp).filter(r=>!r.sim&&r.data===hoje&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
   for(const q of P){
@@ -1169,7 +1177,7 @@ async function renderQ(){
   catch(e){L.innerHTML=`<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>`;return}
   let h=o.lista.map((id,i)=>card(id,resp[id],(i+1)+"/"+o.lista.length)).join("");
   const mais=o.resta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
-  if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros.":o.dow===6?"Domingo livre.":""} Sem questões programadas para hoje.<br>${mais}</p>`;
+  if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":"Sem questões programadas para hoje."}<br>${mais}</p>`;
   else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta?" Se quiser, faça mais.":" Esta era a última questão da semana."}<br>${mais}</p>`;
   L.innerHTML=h;
 }
@@ -1424,7 +1432,7 @@ function calcRev(m){
 }
 function sugestoes(o){
   const L=[];
-  if(o.meta){if(o.q>=o.meta)L.push(`Meta da semana cumprida: ${o.q} de ${o.meta} questões.`);else L.push(`Você fez ${o.q} de ${o.meta} questões. Não empilhe o que faltou na semana que vem: siga a meta normal.`)}
+  if(o.meta){if(o.q>=o.meta)L.push(`Meta da semana cumprida: ${o.q} de ${o.meta} questões.`);else L.push(`Você fez ${o.q} de ${o.meta} questões. ${perfil().adapt&&rot.rec?"O que faltou volta aos poucos nas próximas semanas, até o dobro do dia, quando o plano for reajustado.":"Não empilhe o que faltou na semana que vem: siga a meta normal."}`)}
   if(o.q&&o.q<15)L.push("Amostra pequena (menos de 15 questões): as porcentagens ainda mudam muito de uma semana para outra.");
   const ce=o.calS[0],du=o.calS[1];
   if(ce.q>=5&&ce.ac/ce.q<0.8)L.push(`Falsa segurança: das questões marcadas com certeza, você acertou só ${pct(ce.ac,ce.q)}. Releia o comentário dessas questões primeiro.`);
@@ -1884,6 +1892,7 @@ function tarefasDia(k){
   const R=Object.values(resp).filter(r=>r.data===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>x.data===k).length;
   const q=+v.q||0,ac=+v.ac||0;
   if(s.av){if(dow<5)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);else if(dow===5)T.push([!!v.rev,"Revisar os erros","30 min"]);}
+  else if(dow<5&&diaZero(s,dow))T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos · dia sem questões na sua rotina"]);
   else if(dow<5){const meta=porDe(s,dow);
     T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos"]);
     T.push([q>0,"Questões",q?`${q} feitas${meta?" de "+meta:""} · ${ac} certas (${Math.round(ac/q*100)}%)`:(meta?"meta "+meta+", nenhuma feita":"nenhuma feita")]);
@@ -1939,7 +1948,7 @@ function renderCalDet(){
     <p>${e.s.av?"Semana de AV":"Semana de <b>"+esc(nome(e.s.area))+"</b>"}${e.s.fonte&&!e.s.av?" · "+esc(e.s.fonte):""}</p>
     <ul>${T.map(([ok,t,sub])=>`<li><i style="--c:${ok?"var(--cok)":fut?"var(--mute)":"var(--cno)"}">${ok?"✓":fut?"·":"✕"}</i><span>${esc(t)}<small>${esc(sub)}</small></span></li>`).join("")}</ul>
     ${R&&R.length?`<p>${R.length} ${R.length===1?"questão respondida":"questões respondidas"} aqui no site: ${ra} certas · ${R.length-ra} erradas.</p>`:""}
-    ${fut?"<p>Dia ainda não chegou.</p>":e.st==="now"?'<p>Marque as tarefas na aba <b>Semana</b>.</p>':""}`;
+    ${fut?"<p>Dia ainda não chegou.</p>":e.st==="now"?'<p>Marque as tarefas na aba <b>Hoje</b>.</p>':""}`;
 }
 $("cgrid").addEventListener("click",ev=>{const b=ev.target.closest("[data-cd]");if(!b||b.classList.contains("c-livre")&&!b.classList.contains("hj"))return;cSel=b.dataset.cd;
   $("cgrid").querySelectorAll(".cd.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderCalDet()});
@@ -2017,12 +2026,14 @@ function pesosAreas(){
 }
 /* questões planejadas e não feitas entre duas datas [de, ate): dias úteis e sábado com questões */
 function atrasoQs(de,ate){
-  let f=0;
+  /* por semana: previsto menos feito; o que foi recuperado em outro dia da mesma semana não conta de novo */
+  const W={};
   for(let d=pd(de);ds(d)<ate;d=add(d,1)){
-    if(d<ini)continue;const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||s.av||dow===6)continue;
-    const m=dow<5?porDe(s,dow):s.sabado?(s.sabado.porDia||5):0;f+=Math.max(0,m-(+(dias[k]||{}).q||0));
+    if(d<ini)continue;const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||s.av)continue;
+    const m=dow<5?porDe(s,dow):dow===5&&s.sabado?(s.sabado.porDia||5):0,w=W[ds(mon(d))]||(W[ds(mon(d))]={m:0,q:0});
+    w.m+=m;w.q+=+(dias[k]||{}).q||0;
   }
-  return f;
+  return Object.values(W).reduce((f,w)=>f+Math.max(0,w.m-w.q),0);
 }
 const rotSeg=()=>{const m=mon(pd(hoje));return m<ini?new Date(ini):m};
 function rotAtraso(){
@@ -2227,7 +2238,7 @@ function renderPvBox(){
   <div class="trf"><label>Questões<select id="pvN">${[20,50,100].map(n=>`<option${n===pvN?" selected":""}>${n}</option>`).join("")}</select></label>
   <label>Áreas<select id="pvA"><option value="">as 5 áreas, misturadas</option>${AREAS.map(([k,n])=>`<option value="${k}"${k===pvA?" selected":""}>só ${esc(n)}</option>`).join("")}</select></label>
   <label>Minutos por questão<input id="pvMin" type="number" min="1" max="6" step="0.1" value="${pvMin}" inputmode="decimal"></label>
-  <div class="acts"><button class="btn pri" type="button" id="pvgo">Começar prova</button><span>Tempo total: ${Math.round(pvN*pvMin)} min · nota de corte: ${pvCorte()?pvCorte()+"%":"defina nas metas, na aba Semana"}</span></div></div>
+  <div class="acts"><button class="btn pri" type="button" id="pvgo">Começar prova</button><span>Tempo total: ${Math.round(pvN*pvMin)} min · nota de corte: ${pvCorte()?pvCorte()+"%":"defina nas metas, na aba Hoje"}</span></div></div>
   ${H.length?`<div class="pvhist"><h3>Provas feitas</h3><table class="tb"><tr><th>Data</th><th>Questões</th><th>Nota</th><th>Corte</th><th>Tempo</th></tr>${H.slice().reverse().map(x=>`<tr><td>${esc(x.data.split("-").reverse().join("/"))}</td><td>${x.n}</td><td><b>${x.nota}%</b></td><td>${x.corte?x.corte+"%":"–"}</td><td>${x.min} min</td></tr>`).join("")}</table></div>`:""}`;
 }
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
@@ -2273,7 +2284,7 @@ function entregar(porTempo){
   if(window.FX&&nota>=(pvCorte()||70)){const r=$("pvlist").getBoundingClientRect();FX.confete(innerWidth/2,Math.max(80,r.top),90,1.6)}
 }
 function posicao(nota,corte){
-  if(!corte)return["var(--mute)","Defina a nota de corte nas metas (aba Semana) para ver sua posição.",""];
+  if(!corte)return["var(--mute)","Defina a nota de corte nas metas (aba Hoje) para ver sua posição.",""];
   const d=nota-corte;
   if(d>=5)return["var(--cok,#2f55d4)","Acima do corte com folga",`${d} pontos acima da nota de corte de ${corte}%. Nesse ritmo, você estaria entre os aprovados.`];
   if(d>=0)return["var(--cok,#2f55d4)","Na nota de corte",`${d} ${d===1?"ponto":"pontos"} acima do corte de ${corte}%. Passa, mas por pouco: qualquer escorregão tira a vaga.`];
