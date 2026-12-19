@@ -257,6 +257,22 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .ftemas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .ftema{display:inline-flex;flex-direction:column;padding:10px 16px;border-radius:var(--rs);background:var(--redbg);font-weight:600;font-size:14px;line-height:1.3}
 .ftema small{font-weight:400;color:var(--mute);font-size:12px}
+.rot{border:2px solid var(--blue)}
+.rot .rth{margin:20px 0 6px;font-size:15px}
+.rtp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;align-items:end;background:var(--card);border-radius:var(--rs,14px);padding:14px;margin-top:10px}
+.rtp label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.rtp select,.rtp input{min-height:46px;font-size:16px;padding:0 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);width:100%;min-width:0}
+.rtp select:focus,.rtp input:focus{border-color:var(--ink);outline:none}
+.rtp .x{justify-self:end}
+.rth6{grid-template-columns:repeat(auto-fill,minmax(min(100%,92px),1fr))!important}
+.rtst{display:inline-block;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--bluebg);color:var(--blue);margin-bottom:6px}
+.rtst.off{background:var(--paper);color:var(--mute);border:1px solid var(--rule)}
+.rtprev{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.rtprev li{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;background:var(--card);border-radius:12px}
+.rtprev li>b{min-width:120px}
+.rtag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bluebg);color:var(--blue);white-space:nowrap}
+.rtag.d{background:var(--redbg);color:var(--red)}
+.rtag.f{background:var(--paper);color:var(--ink);border:1px solid var(--rule)}
 .simcfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
 .simcfg select{min-height:44px;font-size:16px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink)}
 @media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr) 5.5em}.drow .dbar{grid-column:1/-1;grid-row:2}}
@@ -693,6 +709,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 <section class="band pane" id="p_plano" role="tabpanel" aria-labelledby="t_plano" hidden><div class="wrap">
   <div class="qh"><h2>Plano das semanas</h2><span id="plini"></span></div>
   <p class="qmsg">Cada semana tem uma área e as provas de onde saem as questões. Dá para escolher um tema e a quantidade por dia. As questões vêm sozinhas: nunca repetem, nunca vêm anuladas nem as guardadas para simulado. Mudou algo? Clique em <b>Salvar plano</b>.</p>
+  <div class="wk rot" id="plrot"></div>
   <div class="wk" id="plmod" style="margin-bottom:20px"></div>
   <div id="plano"><p class="qmsg">Carregando…</p></div>
   <div class="nav">
@@ -752,6 +769,13 @@ const hoje=ds(new Date());
 const ini=pd(PLANO.inicio);
 let cur=mon(new Date());if(cur<ini)cur=new Date(ini);
 let dias={},erros={},prep={},db=null,modo="";
+/* etapa do perfil (rotina): define quando começa cada fase. b = fim do Hábito, c = fim da Base, r = parte final do tempo para a Reta final (mínimo 13 semanas) */
+const ETAPAS={fac:{n:"Faculdade, antes do internato (até o P8)",b:.15,c:.6,r:.15,d:"Ainda nas disciplinas: começa pelo Hábito, depois Base e um período de Consolidação antes da Reta final."},
+  int1:{n:"Internato, 1º ano",b:0,c:.5,r:.2,d:"Já no internato: sem fase de Hábito, a Base começa agora seguindo o rodízio."},
+  int2:{n:"Internato, 2º ano (último)",b:0,c:.3,r:.3,d:"Fim do internato: a Base já vem de antes, então ela é curta e a Consolidação e a Reta final ganham mais tempo."},
+  form:{n:"Já formado(a)",b:0,c:.35,r:.3,d:"Formado: Base curta, depois Consolidação e Reta final."}};
+let rot={per:[],h:[2,2,2,2,2,3],qh:10,des:true,rec:true,auto:false,ult:"",etapa:"",etapaDe:""};
+
 /* fora do claude.ai (cópia do PC, aberta com dois cliques): salva no localStorage do navegador, com a mesma interface do db */
 const LS="residencia2029:";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -859,8 +883,8 @@ function render(){
     const d=ds(add(cur,i)),v=dias[d]||{};
     let body="";
     if(i<5){
-      body=`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="anki"${v.anki?" checked":""}><span>Anki Osler<small>${s&&s.av?"só revisões (AV)":"revisões + "+PLANO.novos+" novos"}</small></span></label></div>
-      <div class="task qrow"><b>Questões</b><small>${s&&s.banco&&!s.av?"meta "+(s.banco.porDia||5)+" · contam sozinhas":"contam sozinhas"}</small><div class="qin"><label><input id="q_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="q" value="${v.q??""}">feitas</label><label><input id="a_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="ac" value="${v.ac??""}">certas</label></div></div>
+      body=`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="anki"${v.anki?" checked":""}><span>Anki Osler<small>${s&&s.av?"só revisões (AV)":"revisões + "+novosDe(s)+" novos"}</small></span></label></div>
+      <div class="task qrow"><b>Questões</b><small>${s&&s.banco&&!s.av?(porDe(s,i)?"meta "+porDe(s,i)+" · contam sozinhas":"dia sem questões na sua rotina"):"contam sozinhas"}</small><div class="qin"><label><input id="q_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="q" value="${v.q??""}">feitas</label><label><input id="a_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="ac" value="${v.ac??""}">certas</label></div></div>
       <div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="erros"${v.erros?" checked":""}><span>Erros anotados<small>no caderno</small></span></label></div>`;
     }else if(i===5){
       body=`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="rev"${v.rev?" checked":""}><span>Revisar os erros<small>30 min · os da semana</small></span></label></div>`;
@@ -871,9 +895,13 @@ function render(){
   $("grid").innerHTML=h;
   figs();renderPrep();renderErros();renderAreas();
 }
-const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(+v.q>0)&&v.erros):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)):false;
+/* questões de um dia útil (i = 0 seg ... 4 sex): banco.dia, quando a rotina define por dia, ou porDia */
+const porDe=(s,i)=>!s||!s.banco||s.av?0:Array.isArray(s.banco.dia)&&s.banco.dia.length===5?(+s.banco.dia[i]||0):(s.banco.porDia||5);
+const novosDe=s=>s&&s.novos!=null?s.novos:PLANO.novos;
+const diaZero=(s,i)=>!!(s&&s.banco&&Array.isArray(s.banco.dia)&&!porDe(s,i));
+const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(+v.q>0||diaZero(s,i))&&v.erros):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
-const metaSem=s=>s&&!s.av?(s.banco?(s.banco.porDia||5)*5:0)+(s.sabado?(s.sabado.porDia||5):0):0;
+const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0):0;
 function figs(){
   let q=0,ac=0,ok=0;const s=semana(cur);
   for(let i=0;i<7;i++){
@@ -992,8 +1020,9 @@ function doDia(){
   /* atrasadas: de segunda a sexta, o que faltou nos dias úteis anteriores da semana vem junto hoje */
   const por=c.banco.porDia||5,seg=ds(mon(pd(hoje)));
   const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&r.data>=seg&&r.data<hoje&&(pd(r.data).getDay()+6)%7<5).length:0;
-  const atr=dow<5?Math.max(0,dow*por-antes):0;
-  const meta=(dow<5||c.sab?por:0)+atr+extra*por;
+  let prev=0;for(let j=0;j<dow&&dow<5;j++)prev+=porDe(s,j);
+  const atr=dow<5?Math.max(0,prev-antes):0;
+  const meta=(dow<5?porDe(s,dow):c.sab?por:0)+atr+extra*por;
   const lista=Object.values(resp).filter(r=>!r.sim&&r.data===hoje&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
   for(const q of P){
@@ -1087,6 +1116,7 @@ $("qlist").addEventListener("click",ev=>{
 async function initQ(){
   try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]))}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
+  if(IDX)rotAuto();
 }
 
 /* ---- Baixar um arquivo: no claude.ai pela capacidade downloads (ele confirma); fora dele, link comum ---- */
@@ -1232,9 +1262,11 @@ function limpaPlano(p){
   const T=x=>typeof x==="string"&&x?x.slice(0,80):"";
   return{novos:n(p.novos,PLANO.novos,0,100),semanas:p.semanas.slice(0,260).map(s=>{
     s=s&&typeof s==="object"?s:{};const o={area:AK.includes(s.area)?s.area:"CM",fonte:String(s.fonte||"").slice(0,200)};
-    if(s.banco&&L(s.banco.de).length){o.banco={de:L(s.banco.de),porDia:n(s.banco.porDia,5,1,50)};if(T(s.banco.tema))o.banco.tema=T(s.banco.tema);if(AK.includes(s.banco.area))o.banco.area=s.banco.area}
+    if(s.banco&&L(s.banco.de).length){o.banco={de:L(s.banco.de),porDia:n(s.banco.porDia,5,1,50)};if(T(s.banco.tema))o.banco.tema=T(s.banco.tema);if(AK.includes(s.banco.area))o.banco.area=s.banco.area;if(Array.isArray(s.banco.dia)&&s.banco.dia.length===5)o.banco.dia=s.banco.dia.map(v=>n(v,0,0,50))}
     if(s.sabado&&AK.includes(s.sabado.area)&&L(s.sabado.de).length){o.sabado={area:s.sabado.area,de:L(s.sabado.de),porDia:n(s.sabado.porDia,5,1,50)};if(T(s.sabado.tema))o.sabado.tema=T(s.sabado.tema)}
     if(s.av===true)o.av=true;
+    if(+s.rec>0)o.rec=n(s.rec,0,0,500);
+    if(s.novos!=null&&!isNaN(parseInt(s.novos,10)))o.novos=n(s.novos,0,0,100);
     return o})};
 }
 function aplicarPlano(p){const x=limpaPlano(p);if(!x)return false;PLANO.novos=x.novos;PLANO.semanas=x.semanas;return true}
@@ -1246,10 +1278,11 @@ function parseDe(txt){
   return{de,bad};
 }
 const paraRasc=s=>({area:s.area,fonte:s.fonte||"",de:(s.banco?s.banco.de:[]).join(", "),tema:s.banco&&s.banco.tema||"",barea:s.banco&&s.banco.area||"",
-  por:s.banco?(s.banco.porDia||5):4,sa:s.sabado?s.sabado.area:"",sde:(s.sabado?s.sabado.de:[]).join(", "),stema:s.sabado&&s.sabado.tema||"",spor:s.sabado?(s.sabado.porDia||5):5,av:!!s.av});
+  por:s.banco?(s.banco.porDia||5):4,sa:s.sabado?s.sabado.area:"",sde:(s.sabado?s.sabado.de:[]).join(", "),stema:s.sabado&&s.sabado.tema||"",spor:s.sabado?(s.sabado.porDia||5):5,av:!!s.av,dia:s.banco&&Array.isArray(s.banco.dia)?s.banco.dia:null,por0:s.banco?(s.banco.porDia||5):4,rec:s.rec||0,novos:s.novos!=null?s.novos:null});
 function deRasc(r){
   const s={area:r.area,fonte:r.fonte.trim()},b=parseDe(r.de),sb=parseDe(r.sde);
-  if(b.de.length){s.banco={de:b.de,porDia:r.por};if(r.tema)s.banco.tema=r.tema;if(r.barea&&r.barea!==r.area)s.banco.area=r.barea}
+  if(b.de.length){s.banco={de:b.de,porDia:r.por};if(r.tema)s.banco.tema=r.tema;if(r.barea&&r.barea!==r.area)s.banco.area=r.barea;if(r.dia&&r.por===r.por0){s.banco.dia=r.dia;if(r.rec)s.rec=r.rec}}
+  if(r.novos!=null)s.novos=r.novos;
   if(r.sa&&sb.de.length){s.sabado={area:r.sa,de:sb.de,porDia:r.spor};if(r.stema)s.sabado.tema=r.stema}
   if(r.av)s.av=true;
   if(!s.fonte)s.fonte=r.av?"Semana de AV: só revisões do Anki":b.de.length?"Questões de "+b.de.join(", ")+(r.tema?": "+r.tema:""):"Sem questões do banco";
@@ -1263,7 +1296,7 @@ function pcInfo(i){
   if(r.av)msg.push("Semana de AV: sem questões e sem cards novos.");
   else{
     if(b.bad.length){msg.push("Não conheço: "+b.bad.join(", ")+". Escreva o nome da prova (SES-PE, ENARE, REVALIDA, ENAMED) e, se quiser, a edição, como SES-PE 2023.2.");bloq=true}
-    if(b.de.length){const s=deRasc(r),liv=livres(pool(s)),prec=r.por*5;msg.push(`${liv} questões disponíveis para as ${prec} da semana`+(liv<prec?": não dá. Acrescente provas ou tire o tema.":"."));if(liv<prec)aviso=true}
+    if(b.de.length){const s=deRasc(r),liv=livres(pool(s)),prec=r.dia&&r.por===r.por0?r.dia.reduce((a,b)=>a+b,0):r.por*5;if(r.dia&&r.por===r.por0)msg.push("Pela sua rotina: "+DN.slice(0,5).map((d,j)=>d+" "+r.dia[j]).join(", ")+".");msg.push(`${liv} questões disponíveis para as ${prec} da semana`+(liv<prec?": não dá. Acrescente provas ou tire o tema.":"."));if(liv<prec)aviso=true}
     else if(!b.bad.length)msg.push("Sem questões do banco nesta semana: dá para digitar à mão as que fizer fora da página.");
     if(r.sa){if(sb.bad.length){msg.push("Sábado, não conheço: "+sb.bad.join(", ")+".");bloq=true}else if(!sb.de.length){msg.push("Sábado: escreva de quais provas.");bloq=true}else{const liv=livres(pool({area:r.sa,banco:{de:sb.de,tema:r.stema||undefined}}));msg.push(`Sábado: ${liv} questões de ${nome(r.sa)} disponíveis.`);if(liv<r.spor)aviso=true}}
   }
@@ -1271,7 +1304,7 @@ function pcInfo(i){
   return bloq;
 }
 function renderPlano(){
-  renderPlMod();
+  renderPlMod();renderRot();
   if(!IDX){$("plano").innerHTML='<p class="qmsg">Carregando…</p>';return}
   const d0=ini;$("plini").textContent=(hoje<PLANO.inicio?"começa em ":"começou em ")+d0.getDate()+" "+MES[d0.getMonth()]+" "+d0.getFullYear();
   if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos}
@@ -1336,7 +1369,7 @@ $("plsave").onclick=async()=>{
   if(!db){$("plmsg").innerHTML='<p class="qmsg alerta">Não salvei: esta página não está conseguindo guardar dados neste navegador.</p>';return}
   const p={novos:rascN,semanas:rasc.map(deRasc),t:Date.now()};
   try{await db.doc("plano/atual").set(p)}catch(e){$("plmsg").innerHTML='<p class="qmsg alerta">Não consegui salvar o plano. Tente de novo.</p>';return}
-  aplicarPlano(p);rasc=null;rascN=null;extra=0;if(rawDb&&perfil().modelo){perfil().editado=true;salvarPerfis()}
+  aplicarPlano(p);rasc=null;rascN=null;extra=0;if(rawDb&&(perfil().modelo||perfil().adapt)){perfil().editado=true;salvarPerfis()}
   $("plmsg").innerHTML='<p class="qmsg"><b>Plano salvo.</b> As questões de hoje já seguem o plano novo.</p>';
   render();renderQ();renderPlano();
 };
@@ -1355,7 +1388,7 @@ function bkInfo(){
   $("bkinfo").innerHTML=esc(onde)+`<br><b${n&&(!u||dd>=7)?' class="alerta"':""}>${esc(ult)}</b>`;
 }
 $("bkout").onclick=async()=>{
-  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),preparo:prep,metas,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
+  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
@@ -1380,6 +1413,7 @@ $("bkmsg").addEventListener("click",async ev=>{
     ...(o.respostas||[]).filter(v=>v&&v.id).map(v=>["respostas/"+v.id,v,()=>{resp[v.id]=v}])];
   if(o.preparo&&typeof o.preparo==="object"){const p={...prep,...o.preparo};it.push(["preparo/itens",p,()=>{prep=p}])}
   if(o.metas&&typeof o.metas==="object"){const m={...metas,...o.metas};it.push(["metas/atual",m,()=>{metas=m}])}
+  if(o.rotina&&typeof o.rotina==="object"){const ro=limpaRot(o.rotina);it.push(["rotina/atual",ro,()=>{rot=ro}])}
   const pl=limpaPlano(o.plano);if(pl){pl.t=Date.now();it.push(["plano/atual",pl,()=>{aplicarPlano(pl);rasc=null;rascN=null}])}
   let n=0;
   try{for(const [p,v,f] of it){await db.doc(p).set(v);f();if(++n%25===0)$("bkmsg").innerHTML=`<p class="qmsg">Restaurando… ${n} de ${it.length}</p>`}
@@ -1399,8 +1433,13 @@ const fmtD=d=>d.getDate()+" "+MES[d.getMonth()]+" "+d.getFullYear();
 const fmtM=d=>MES[d.getMonth()]+" "+d.getFullYear();
 const provaOk=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>ds(add(ini,60));
 function datasTL(){
-  const end=pd(provaOk(prep.prova)?prep.prova:PROVA0),b3=add(end,-91);
-  let b2=pd("2029-01-01"),b1=pd("2027-07-01");
+  const end=pd(provaOk(prep.prova)?prep.prova:PROVA0);
+  /* com etapa escolhida na rotina (aba Plano), as fases vêm dela; sem etapa, as datas de sempre */
+  const E=typeof rot!=="undefined"&&ETAPAS[rot.etapa];
+  if(E){const S=new Date(Math.max(ini,pd(rot.etapaDe||ds(ini)))),T=Math.max(0,end-S),at=f=>new Date(+S+T*f);
+    let b3=new Date(Math.max(+S,Math.min(+add(end,-91),+end-T*E.r))),b2=at(E.c),b1=at(E.b);
+    if(b2>b3)b2=b3;if(b1>b2)b1=b2;return[ini,b1,b2,b3,end]}
+  const b3=add(end,-91);let b2=pd("2029-01-01"),b1=pd("2027-07-01");
   if(b2>b3)b2=b3;if(b1>b2)b1=b2;
   return[ini,b1,b2,b3,end];
 }
@@ -1416,7 +1455,7 @@ function renderTL(){
   $("ticks").innerHTML=tk.map(([d,t])=>`<span style="left:${(d-B[0])/T*100}%">${t}</span>`).join("");
   let fa=-1;
   $("fases").innerHTML=FASES.map((f,i)=>{const a=B[i],b=B[i+1];let s;
-    if(h<a)s="começa em "+fmtD(a);else if(h>=b)s="concluída";else{fa=i;s="em andamento · "+Math.floor((h-a)/(b-a)*100)+"%"}
+    if(b<=a)s="não se aplica à sua etapa";else if(h<a)s="começa em "+fmtD(a);else if(h>=b)s="concluída";else{fa=i;s="em andamento · "+Math.floor((h-a)/(b-a)*100)+"%"}
     return`<div class="fase${h>=a&&h<b?" on":""}" style="--c:${f[2]}"><span class="fn">Fase ${i+1}</span><b>${f[0]}</b><div class="dt">${i<3?fmtM(a)+" a "+fmtM(add(b,-1)):fmtM(a)+" até a prova"}</div><p>${f[1]}</p><div class="stt">${s}</div></div>`}).join("");
   $("tlsub").innerHTML=h<B[0]?`Começa em <b>${fmtD(B[0])}</b> · faltam ${dias1(Math.round((B[0]-h)/864e5))}`:
     h>B[4]?`Prova em ${fmtD(B[4])}`:`Fase <b>${FASES[fa<0?3:fa][0]}</b> · faltam ${dias1(falta)} para a prova${est?" (data estimada)":""}`;
@@ -1428,7 +1467,7 @@ function renderTL(){
       const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d)),v=dias[k]||{};qf+=+v.q||0;
       if(!s||dow===6)continue;
       const f=feito(dow,v,s);if(k<hoje||f){pl++;if(f)ok++}
-      if(!s.av){if(dow<5&&s.banco)qp+=s.banco.porDia||5;else if(dow===5&&s.sabado)qp+=s.sabado.porDia||5}
+      if(!s.av){if(dow<5)qp+=porDe(s,dow);else if(dow===5&&s.sabado)qp+=s.sabado.porDia||5}
     }
     $("tlad").innerHTML=`Desde o início: <b>${ok} de ${pl}</b> dias cumpridos${pl?" ("+Math.round(ok/pl*100)+"%)":""} · <b>${qf}</b> questões${qp?" de "+qp+" previstas":""}`;
   }
@@ -1439,7 +1478,8 @@ $("tlprova").addEventListener("change",ev=>{
   const v=ev.target.value;if(!provaOk(v)){renderTL();return}
   prep.prova=v;save("preparo/itens",{...prep});renderTL();
   const me=rawDb?perfil():null;
-  if(me&&me.ate&&me.modelo&&MODELOS[me.modelo]&&!me.editado&&me.ate!==v)usarModelo(me.modelo,null,v).then(()=>{st("Plano ajustado até a nova data da prova")});
+  if(me&&me.adapt&&!me.editado&&IDX&&me.ate!==v)adaptarPlano(v,true).then(()=>{st("Plano ajustado à rotina até a nova data da prova")});
+  else if(me&&me.ate&&me.modelo&&MODELOS[me.modelo]&&!me.editado&&me.ate!==v)usarModelo(me.modelo,null,v).then(()=>{st("Plano ajustado até a nova data da prova")});
   else renderPlMod();
 });
 
@@ -1577,7 +1617,7 @@ async function apagarPerfil(id){
   const pre="u/"+id+"/";
   try{for(const c of ["dias","erros","respostas"]){const g=await rawDb.collection(pre+c).get();
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
-    for(const d of ["preparo/itens","plano/atual","metas/atual"])await rawDb.doc(pre+d).delete();
+    for(const d of ["preparo/itens","plano/atual","metas/atual","rotina/atual"])await rawDb.doc(pre+d).delete();
   }catch(e){}
   try{["_simulado","_ultimoBackup","_treino","_prova","_provas"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
@@ -1627,8 +1667,8 @@ function tarefasDia(k){
   const R=Object.values(resp).filter(r=>r.data===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>x.data===k).length;
   const q=+v.q||0,ac=+v.ac||0;
   if(s.av){if(dow<5)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);else if(dow===5)T.push([!!v.rev,"Revisar os erros","30 min"]);}
-  else if(dow<5){const meta=s.banco?(s.banco.porDia||5):0;
-    T.push([!!v.anki,"Anki Osler","revisões + "+PLANO.novos+" novos"]);
+  else if(dow<5){const meta=porDe(s,dow);
+    T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos"]);
     T.push([q>0,"Questões",q?`${q} feitas${meta?" de "+meta:""} · ${ac} certas (${Math.round(ac/q*100)}%)`:(meta?"meta "+meta+", nenhuma feita":"nenhuma feita")]);
     T.push([!!v.erros,"Erros anotados",E?E+" no caderno neste dia":"no caderno"]);}
   else if(dow===5){T.push([!!v.rev,"Revisar os erros","30 min · os da semana"]);
@@ -1723,7 +1763,7 @@ async function usarModelo(k,alvo,prova){
   if(alvo){try{await alvo.doc("plano/atual").set(p)}catch(e){}return}
   if(!db){$("plmsg").innerHTML='<p class="qmsg alerta">Não salvei: esta página não está conseguindo guardar dados neste navegador.</p>';return}
   try{await db.doc("plano/atual").set(p)}catch(e){$("plmsg").innerHTML='<p class="qmsg alerta">Não consegui trocar o plano. Tente de novo.</p>';return}
-  aplicarPlano(p);rasc=null;rascN=null;extra=0;const me=perfil();me.modelo=k;me.editado=false;me.ate=prova;await salvarPerfis();
+  aplicarPlano(p);rasc=null;rascN=null;extra=0;const me=perfil();me.modelo=k;me.editado=false;me.adapt=false;me.ate=prova;await salvarPerfis();
   $("plmsg").innerHTML=`<p class="qmsg"><b>Plano trocado para ${esc(MODELOS[k].nome)}.</b></p>`;
   render();renderQ();renderPlano();
 }
@@ -1733,6 +1773,179 @@ $("plmod").addEventListener("click",async ev=>{const b=ev.target.closest("button
   if(b.id==="plmodno"){plModSel=null;renderPlMod();return}
   if(b.id==="plajuste"){plModSel=perfil().modelo&&MODELOS[perfil().modelo]?perfil().modelo:"padrao";renderPlMod();return}
   if(b.id==="plmodok"){const k=plModSel;plModSel=null;b.disabled=true;await usarModelo(k);renderPlMod()}
+});
+
+/* ---- Rotina do perfil: rodízio do internato ou disciplina da faculdade, horas livres e dias perdidos (rotina/atual).
+   Só muda o plano quando a pessoa clica em "Adaptar meu plano" (ou liga o reajuste automático de segunda-feira).
+   Semanas com rodízio/disciplina: questões dessa área. Semanas sem: a área com menos acerto entra mais vezes.
+   Questões por dia = horas livres do dia × questões por hora. Atrasadas de semanas anteriores voltam diluídas nas 4 semanas seguintes. ---- */
+const TIPOS={int:["Rodízio do internato","Rodízio"],fac:["Faculdade, disciplina do período","Faculdade"]};
+const BANCOS=["SES-PE","ENARE","REVALIDA","ENAMED"];
+let rotConf=false,rotMsg="";
+/* por fase: fração das questões que cabem nas horas e cards novos do Anki por dia */
+const FQ=[.6,1,1,1.2],FN=[10,15,10,0];
+function limpaRot(o){
+  o=o&&typeof o==="object"?o:{};const AK=AREAS.map(a=>a[0]),dt=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:"";
+  const num=(v,d,lo,hi)=>{v=parseFloat(v);return isNaN(v)?d:Math.max(lo,Math.min(hi,Math.round(v*2)/2))};
+  return{per:(Array.isArray(o.per)?o.per:[]).slice(0,40).filter(p=>p&&typeof p==="object").map(p=>({tipo:p.tipo==="fac"?"fac":"int",area:AK.includes(p.area)?p.area:"CM",de:dt(p.de),ate:dt(p.ate),tema:typeof p.tema==="string"?p.tema.slice(0,80):""})),
+    h:[0,1,2,3,4,5].map(i=>num(Array.isArray(o.h)?o.h[i]:undefined,i<5?2:3,0,16)),qh:Math.round(num(o.qh,10,2,40)),
+    des:o.des!==false,rec:o.rec!==false,auto:o.auto===true,ult:dt(o.ult),etapa:ETAPAS[o.etapa]?o.etapa:"",etapaDe:dt(o.etapaDe)};
+}
+function salvarRot(){save("rotina/atual",{...rot,per:rot.per.map(p=>({...p}))})}
+/* acerto por área; com menos de 10 questões a área fica neutra (60%) */
+function pesosAreas(){
+  const t=contaAreas(),P={};
+  AREAS.forEach(([k])=>{const x=t[k],ac=x.q>=10?x.ac/x.q:.6;P[k]={ac:x.q?x.ac/x.q:null,q:x.q,w:rot.des?1+2.5*(1-ac):1}});
+  return P;
+}
+/* questões planejadas e não feitas entre duas datas [de, ate): dias úteis e sábado com questões */
+function atrasoQs(de,ate){
+  let f=0;
+  for(let d=pd(de);ds(d)<ate;d=add(d,1)){
+    if(d<ini)continue;const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||s.av||dow===6)continue;
+    const m=dow<5?porDe(s,dow):s.sabado?(s.sabado.porDia||5):0;f+=Math.max(0,m-(+(dias[k]||{}).q||0));
+  }
+  return f;
+}
+const rotSeg=()=>{const m=mon(pd(hoje));return m<ini?new Date(ini):m};
+function rotAtraso(){
+  const seg=rotSeg(),atual=semIdx(seg),de=rot.ult&&rot.ult<=ds(seg)?rot.ult:ds(add(seg,-14));
+  const pend=PLANO.semanas.slice(Math.max(0,atual)).reduce((a,s)=>a+(+s.rec||0),0);
+  const novo=pd(hoje)<ini?0:atrasoQs(de,ds(seg));
+  return{novo,pend,tot:Math.min(500,novo+pend)};
+}
+/* períodos que cobrem a semana (3 dias ou mais entre segunda e sábado) */
+function cobre(a){
+  const b=ds(add(a,5)),a0=ds(a);
+  return rot.per.filter(p=>p.de&&p.ate&&p.de<=b&&p.ate>=a0).filter(p=>{let n=0;for(let i=0;i<6;i++){const k=ds(add(a,i));if(k>=p.de&&k<=p.ate)n++}return n>=3})
+    .sort((x,y)=>x.de.localeCompare(y.de));
+}
+function montarAdapt(prova){
+  prova=prova||(provaOk(prep.prova)?prep.prova:PROVA0);
+  const n=Math.min(250,semanasAte(prova)),seg=rotSeg(),atual=Math.max(0,semIdx(seg)),W=pesosAreas();
+  const dia=[0,1,2,3,4].map(i=>Math.min(50,Math.round(rot.h[i]*rot.qh))),sab=Math.min(50,Math.round(rot.h[5]*rot.qh));
+  const base=(CICLO[perfil().modelo]||CICLO.padrao).de.filter(p=>IDX.some(q=>q.p===p));
+  const todos=BANCOS.filter(p=>IDX.some(q=>q.p===p));
+  const livres=(a,de,tema)=>IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===a&&(!tema||q.t===tema)&&de.includes(q.p)).length;
+  const usoB={},usoT={},cont={};AREAS.forEach(([k])=>{cont[k]=0;usoB[k]=0});
+  const S=PLANO.semanas.slice(0,Math.min(atual,n-1)).map(s=>JSON.parse(JSON.stringify(s)));
+  while(S.length<Math.min(atual,n-1))S.push({area:"CM",fonte:"Sem plano"});
+  S.forEach(s=>{if(!s.av&&cont[s.area]!=null)cont[s.area]++});
+  const fraca=nao=>AREAS.map(a=>a[0]).filter(k=>k!==nao).sort((x,y)=>W[y].w/(cont[y]+1)-W[x].w/(cont[x]+1))[0];
+  const A=rot.rec?rotAtraso():{tot:0,novo:0,pend:0};let falta=A.tot;const alvo=Math.ceil(falta/4);
+  const R={rod:0,fac:0,des:0,rec:0,semQ:0,porArea:{}},B=datasTL(),fz=d=>{for(let j=0;j<4;j++)if(d<B[j+1])return j;return 3};
+  for(let i=S.length;i<n-1;i++){
+    const a=add(ini,7*i),cob=cobre(a),f=fz(add(a,3)),dq=dia.map(v=>Math.min(50,Math.round(v*FQ[f])));let area,txt,tipo="des",tema="",sa=null;
+    if(cob.length){const p=cob[i%cob.length];area=p.area;tipo=p.tipo;txt=TIPOS[p.tipo][1]+": "+nome(area);tema=p.tema;
+      const o=cob.find(x=>x.area!==area);sa=o?o.area:fraca(area)}
+    else{area=fraca();txt="Reforço: "+nome(area)+(W[area].ac!=null&&W[area].q>=10?" ("+Math.round(W[area].ac*100)+"% de acerto)":"");sa=fraca(area)}
+    cont[area]++;R[tipo==="int"?"rod":tipo==="fac"?"fac":"des"]++;R.porArea[area]=(R.porArea[area]||0)+1;
+    /* recuperação: a partir da semana seguinte à atual, no máximo o dobro do dia, só em dias com horas */
+    let rec=0;
+    if(falta>0&&(i>atual||pd(hoje)<ini)){let quer=Math.min(falta,alvo);const dd=[0,1,2,3,4].filter(j=>dq[j]>0);
+      while(quer>0&&dd.length){let deu=false;for(const j of dd){if(quer<=0)break;if(dq[j]<Math.min(50,Math.max(1,Math.round(dia[j]*FQ[f]))*2)){dq[j]++;quer--;rec++;deu=true}}if(!deu)break}
+      falta-=rec;R.rec+=rec}
+    const sem=dq.reduce((x,y)=>x+y,0),w={area,fonte:""};
+    if(sem){let de=base;if(usoB[area]+sem>livres(area,base))de=todos;usoB[area]+=sem;
+      w.banco={de:[...de],porDia:Math.max(1,Math.round(sem/dq.filter(v=>v>0).length)),dia:dq};
+      if(tema){const k=area+"|"+tema;usoT[k]=(usoT[k]||0)+sem;if(usoT[k]<=livres(area,de,tema))w.banco.tema=tema;else txt+=" (tema "+tema+" esgotado: área toda)"}
+    }else R.semQ++;
+    const sq=Math.min(50,Math.round(sab*(f>=2?1.5:FQ[f])));
+    if(sq&&sa){w.sabado={area:sa,de:[...todos],porDia:sq};usoB[sa]+=sq;cont[sa]+=.3}
+    w.novos=FN[f];
+    if(rec)w.rec=rec;
+    w.fonte=FASES[f][0]+" · "+txt+(sq&&f>=2?" · sábado de simulado":"")+(w.banco&&w.banco.tema?" · "+w.banco.tema:"")+(rec?" · +"+rec+" de recuperação":"");
+    S.push(w);
+  }
+  if(n>1)S.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
+  R.sobra=falta;R.atraso=A;R.atual=atual;R.n=n;R.prova=prova;
+  return{P:{novos:PLANO.novos,semanas:S},R};
+}
+async function adaptarPlano(prova,quieto){
+  if(!IDX||!db)return false;
+  const {P,R}=montarAdapt(prova),p={...P,t:Date.now()};
+  try{await db.doc("plano/atual").set(p)}catch(e){if(!quieto)rotMsg='<p class="qmsg alerta">Não consegui salvar o plano. Tente de novo.</p>';return false}
+  aplicarPlano(p);rasc=null;rascN=null;extra=0;
+  rot.ult=ds(rotSeg());salvarRot();
+  if(rawDb){const me=perfil();me.adapt=true;me.editado=false;me.ate=R.prova;await salvarPerfis()}
+  if(!quieto)rotMsg=`<p class="qmsg"><b>Plano adaptado à sua rotina.</b> ${R.n-R.atual-1>0?R.n-R.atual-1+" semanas até a prova foram refeitas":"Nada a refazer"}; as que já passaram ficaram como estavam.${R.rec?" "+R.rec+" questões atrasadas entraram nas próximas semanas.":""}</p>`;
+  render();renderQ();renderPlano();
+  return true;
+}
+/* reajuste automático: só se a pessoa ligou, o plano segue a rotina e não foi editado à mão; uma vez por semana */
+let rotAutoFeito=false;
+async function rotAuto(){
+  const me=rawDb?perfil():null;
+  if(rotAutoFeito||!db||!me||!me.adapt||me.editado||!rot.auto||hoje<PLANO.inicio)return;
+  if(rot.ult&&rot.ult>=ds(rotSeg()))return;
+  rotAutoFeito=true;
+  if(await adaptarPlano(null,true))st("Plano reajustado pela sua rotina desta semana");
+}
+function renderRot(){
+  const B=$("plrot");if(!B)return;const me=perfil(),fm=v=>String(v).replace(".",",");
+  const dia=[0,1,2,3,4].map(i=>Math.round(rot.h[i]*rot.qh)),sab=Math.round(rot.h[5]*rot.qh),tot=dia.reduce((a,b)=>a+b,0)+sab;
+  const opA=v=>AREAS.map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${esc(n)}</option>`).join("");
+  const tc={};if(IDX)IDX.forEach(q=>{if(q.t!==OUT&&!q.x){const k=q.a+"|"+q.t;tc[k]=(tc[k]||0)+1}});
+  const opT=(a,v)=>`<option value="">qualquer tema</option>`+Object.entries(tc).filter(([k])=>k.startsWith(a+"|")).sort((x,y)=>y[1]-x[1]).map(([k,n])=>{const t=k.slice(a.length+1);return`<option value="${esc(t)}"${t===v?" selected":""}>${esc(t)} (${n})</option>`}).join("");
+  let prev="",info="";
+  if(IDX){
+    const {P,R}=montarAdapt(),W=pesosAreas();
+    const fr=AREAS.filter(([k])=>W[k].q>=10).sort((x,y)=>W[x[0]].ac-W[y[0]].ac).slice(0,2).map(([k,n])=>n+" "+Math.round(W[k].ac*100)+"%");
+    const BB=datasTL(),hh=pd(hoje)<ini?new Date(ini):pd(hoje);let fa=3;for(let j=0;j<4;j++)if(hh<BB[j+1]){fa=j;break}
+    info=`Suas horas comportam cerca de <b>${tot} questões por semana</b> (${DN.slice(0,6).map((d,i)=>d+" "+(i<5?dia[i]:sab)).join(", ")}). Na fase atual, <b>${FASES[fa][0]}</b>, ${["entram 60% disso (o resto do tempo é teoria)","entra tudo isso","entra tudo isso, com sábado de simulado maior","entram 20% a mais, e o Anki fica só nas revisões"][fa]}.`+
+      (rot.des?(fr.length?` Áreas com menos acerto, que ganham mais semanas livres: ${esc(fr.join(", "))}.`:" Ainda há poucas questões por área para medir o desempenho: as semanas livres alternam as áreas."):"")+
+      (rot.rec?(R.atraso.tot?` <b>${R.atraso.tot} questões atrasadas</b> voltam nas próximas semanas${R.sobra?" ("+R.sobra+" não couberam nas suas horas)":""}.`:" Nenhuma questão atrasada até agora."):"");
+    const fut=P.semanas.slice(R.atual,R.atual+8);
+    prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?"":`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':'<span class="rtag d">reforço</span>');
+      return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?"Semana da prova: descanso":esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões":" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
+      ${P.semanas.length-R.atual>8?`<p class="pc">e mais ${P.semanas.length-R.atual-8} semanas até a prova (${fmtD(pd(R.prova))}).</p>`:""}`:"";
+  }
+  B.innerHTML=`<h3>Minha rotina${PERFIS.length>1?" · "+esc(me.nome):""}</h3>
+  <span class="rtst${me.adapt&&!me.editado?"":" off"}">${me.adapt?(me.editado?"Plano adaptado e depois editado à mão":"O plano segue esta rotina"+(rot.auto?" · reajuste toda segunda":"")):"O plano ainda não segue a rotina"}</span>
+  <p class="qmsg" style="margin-top:4px">Conte em que rodízio do internato ou disciplina da faculdade você está e quanto tempo livre tem. Ao adaptar, cada semana segue isso: no rodízio de Pediatria, as questões são de Pediatria. Nas semanas sem rodízio, entram mais vezes as áreas em que você mais erra, e o que ficou para trás volta diluído nas semanas seguintes. A rotina é salva sozinha; o plano só muda quando você clicar em <b>Adaptar meu plano</b>.</p>
+  <h4 class="rth">Em que etapa você está</h4>
+  <div class="wkf"><label class="w2">Etapa agora<select id="rtetapa"><option value="">não escolhi (fases com as datas padrão)</option>${Object.entries(ETAPAS).map(([k,e])=>`<option value="${k}"${k===rot.etapa?" selected":""}>${esc(e.n)}</option>`).join("")}</select></label></div>
+  <p class="pc">${(()=>{const B=datasTL();return FASES.map((f,i)=>B[i+1]>B[i]?`<b>${f[0]}</b> ${fmtM(B[i])}${i<3?" a "+fmtM(add(B[i+1],-1)):" até a prova"} (${["60% das horas em questões, 10 cards novos","questões do rodízio, 15 cards novos","questões e sábado de simulado, 10 cards novos","provas anteriores, só revisões no Anki"][i]})`:`<b>${f[0]}</b>: não se aplica`).join(" · ")})()}. ${rot.etapa?esc(ETAPAS[rot.etapa].d):"Escolha a etapa para as fases seguirem o seu momento."}</p>
+  <h4 class="rth">Rodízios e disciplinas</h4>
+  ${rot.per.length?rot.per.map((p,i)=>`<div class="rtp" data-rp="${i}">
+    <label>Tipo<select data-rf="tipo"><option value="int"${p.tipo==="int"?" selected":""}>${TIPOS.int[0]}</option><option value="fac"${p.tipo==="fac"?" selected":""}>${TIPOS.fac[0]}</option></select></label>
+    <label>Área<select data-rf="area">${opA(p.area)}</select></label>
+    <label>De<input type="date" data-rf="de" value="${esc(p.de)}"></label>
+    <label>Até<input type="date" data-rf="ate" value="${esc(p.ate)}"></label>
+    <label>Tema, se quiser<select data-rf="tema"${IDX?"":" disabled"}>${opT(p.area,p.tema)}</select></label>
+    <button class="x" type="button" data-rdel="${i}" aria-label="Tirar este período">×</button></div>`).join(""):'<p class="pc">Nenhum período ainda. Sem períodos, o plano usa só o seu desempenho para escolher a área de cada semana.</p>'}
+  <div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rtadd">+ Rodízio ou disciplina</button></div>
+  <h4 class="rth">Horas livres para estudar</h4>
+  <div class="wkf rth6">${DN.slice(0,6).map((d,i)=>`<label>${d}<input type="number" min="0" max="16" step="0.5" inputmode="decimal" data-rh="${i}" value="${rot.h[i]}"></label>`).join("")}<label>Questões por hora<input type="number" min="2" max="40" inputmode="numeric" id="rtqh" value="${rot.qh}"></label></div>
+  <p class="pc">Dia de plantão ou prova da faculdade: ponha 0 e as questões daquele dia somem (o Anki continua). Questões por hora já contam o tempo de ler o comentário.</p>
+  <div class="wkf" style="margin-top:12px">
+    <label class="chk"><input type="checkbox" id="rtdes"${rot.des?" checked":""}><span>Mais tempo às áreas com mais erros<small>nas semanas sem rodízio e no sábado</small></span></label>
+    <label class="chk"><input type="checkbox" id="rtrec"${rot.rec?" checked":""}><span>Recuperar dias perdidos<small>questões não feitas nas semanas anteriores voltam diluídas nas 4 seguintes, até o dobro do dia</small></span></label>
+    <label class="chk"><input type="checkbox" id="rtauto"${rot.auto?" checked":""}><span>Reajustar sozinho toda segunda-feira<small>refaz as semanas futuras com o desempenho e os atrasos da semana; para se você editar o plano à mão</small></span></label>
+  </div>
+  ${IDX?`<p class="pc" id="rtinfo">${info}</p><h4 class="rth">Prévia das próximas semanas</h4>${prev}`:'<p class="pc">Carregando o banco de questões…</p>'}
+  ${rotConf?`<div class="note"><b>Adaptar o plano${PERFIS.length>1?" de "+esc(me.nome):""} à rotina?</b> As semanas de agora até a prova são refeitas como na prévia${me.editado||!me.adapt?", e as mudanças que você fez à mão nelas se perdem":""}. As semanas que já passaram, as questões respondidas, os erros e os dias marcados continuam. Dá para voltar a um modelo pronto mais abaixo.<div class="nav"><button class="btn pri" type="button" id="rtok">Adaptar</button><button class="btn" type="button" id="rtno">Cancelar</button></div></div>`:
+    `<div class="nav" style="margin-top:14px"><button class="btn pri" type="button" id="rtgo"${IDX&&db?"":" disabled"}>Adaptar meu plano</button></div>`}
+  <div id="rtmsg">${rotMsg}</div>`;
+}
+$("plrot").addEventListener("change",ev=>{
+  const el=ev.target,w=el.closest("[data-rp]");
+  if(w){const p=rot.per[+w.dataset.rp],f=el.dataset.rf;if(!p||!f)return;p[f]=el.value;if(f==="area")p.tema="";
+    if((f==="de"||f==="ate")&&p.de&&p.ate&&p.ate<p.de){if(f==="de")p.ate=p.de;else p.de=p.ate}}
+  else if(el.dataset.rh!=null){const v=parseFloat(el.value);rot.h[+el.dataset.rh]=isNaN(v)?0:Math.max(0,Math.min(16,Math.round(v*2)/2))}
+  else if(el.id==="rtetapa"){rot.etapa=el.value;rot.etapaDe=el.value?ds(rotSeg()):"";renderTL()}
+  else if(el.id==="rtqh"){const v=parseInt(el.value,10);rot.qh=isNaN(v)?10:Math.max(2,Math.min(40,v))}
+  else if(el.id==="rtdes")rot.des=el.checked;else if(el.id==="rtrec")rot.rec=el.checked;else if(el.id==="rtauto")rot.auto=el.checked;
+  else return;
+  rotMsg="";salvarRot();const y=scrollY;renderRot();scrollTo(0,y);
+});
+$("plrot").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="rtadd"){const u=rot.per[rot.per.length-1],de=u&&u.ate?ds(add(pd(u.ate),1)):ds(rotSeg());
+    rot.per.push({tipo:u?u.tipo:"int",area:"CM",de,ate:ds(add(pd(de),7*8-1)),tema:""});salvarRot();renderRot();return}
+  if(b.dataset.rdel!=null){rot.per.splice(+b.dataset.rdel,1);salvarRot();renderRot();return}
+  if(b.id==="rtgo"){rotConf=true;rotMsg="";renderRot();return}
+  if(b.id==="rtno"){rotConf=false;renderRot();return}
+  if(b.id==="rtok"){rotConf=false;b.disabled=true;await adaptarPlano();renderRot()}
 });
 
 /* ---- utilidades comuns: abrir as edições de uma lista de questões ---- */
@@ -1948,6 +2161,7 @@ render();
     r.docs.forEach(x=>{const v=x.data();if(v&&v.id)resp[v.id]={...v}});
     if(c.exists)prep={...c.data()};
     try{const mt=await db.doc("metas/atual").get();if(mt.exists)metas={...metas,...mt.data()}}catch(e){}
+    try{const ro=await db.doc("rotina/atual").get();if(ro.exists)rot=limpaRot(ro.data())}catch(e){}
     renderMetas();lembrete();
     st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
