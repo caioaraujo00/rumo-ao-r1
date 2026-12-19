@@ -355,6 +355,8 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .upick button:hover{transform:scale(1.08)}
 .upick button[aria-pressed=true]{border-color:var(--ink)}
 .upick .cor{background:var(--uc)}
+.upg{margin:14px 0 0;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute,#6b7280)}
+.upg+.upick{margin-top:8px}
 .ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
 .ucard{display:flex;align-items:center;gap:14px;background:var(--paper);border-radius:var(--rs);padding:16px 18px}
 .ucard.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--ink),var(--shadow)}
@@ -2156,7 +2158,9 @@ $("simlist").addEventListener("click",ev=>{
 document.addEventListener("click",ev=>{if(ev.target.closest("#t_des")){renderSim();tocarDes()}});
 
 /* ---- Usuário: perfis neste aparelho ---- */
-const AVS=["🩺","🧠","🫀","🫁","🦴","👶","🧬","💊","🔬","📚","☕","⭐","🦉","🚀"];
+const AVG=[["Especialidades",[["🩺","Clínica médica"],["🩻","Radiologia"],["🫀","Cardiologia"],["🫁","Pneumologia"],["🧠","Neurologia"],["🦴","Ortopedia"],["👶","Pediatria"],["🤰","Ginecologia e obstetrícia"],["😷","Cirurgia"],["💉","Anestesiologia"],["🚑","Emergência"],["🏡","Medicina de família"],["🧩","Psiquiatria"],["🦠","Infectologia"],["🩸","Hematologia"],["🎗️","Oncologia"],["🫘","Nefrologia"],["👁️","Oftalmologia"],["👂","Otorrinolaringologia"],["🧴","Dermatologia"],["👵","Geriatria"],["🧬","Genética"],["🔬","Patologia"],["💊","Farmacologia"]]],
+  ["Outros",[["📚","Livros"],["☕","Café"],["⭐","Estrela"],["🦉","Coruja"],["🚀","Foguete"]]]];
+const AVS=AVG.flatMap(g=>g[1].map(a=>a[0])),AVN=Object.fromEntries(AVG.flatMap(g=>g[1]));
 const CORES=["#1428a0","#0a7d6f","#7a3fd1","#e0283c","#d97706","#111111"];
 async function carregarPerfis(){
   try{const x=await rawDb.doc("perfis/lista").get();PERFIS=x.exists&&Array.isArray((x.data()||{}).perfis)?x.data().perfis:[]}catch(e){PERFIS=[]}
@@ -2180,8 +2184,9 @@ function renderUser(){
     <div class="fig"><b>${R.length?Math.round(ac/R.length*100)+"%":"–"}</b><span>de acerto</span></div>
     <div class="fig"><b>${E}</b><span>erros no caderno</span></div>
     <div class="fig"><b>${D}</b><span>dias com estudo marcado</span></div></div>
-  <div class="qh"><h3>Avatar</h3></div>
-  <div class="upick" id="uavs">${AVS.map(a=>`<button type="button" data-av="${a}" aria-pressed="${a===me.av}" aria-label="Avatar ${a}">${a}</button>`).join("")}</div>
+  <div class="qh"><h3>Avatar</h3><span id="uavnome">${esc(AVN[me.av]||"")}</span></div>
+  <div id="uavs">${AVG.map(([g,L])=>`<p class="upg">${g}</p><div class="upick">${L.map(([a,n])=>`<button type="button" data-av="${a}" aria-pressed="${a===me.av}" aria-label="Avatar ${n}" title="${n}">${a}</button>`).join("")}</div>`).join("")}</div>
+  <p class="upg">Cor</p>
   <div class="upick" id="ucores">${CORES.map(k=>`<button type="button" class="cor" data-cor="${k}" style="--uc:${k}" aria-pressed="${k===me.cor}" aria-label="Cor ${k}"></button>`).join("")}</div>
   <div class="qh"><h2>Perfis</h2></div>
   <p class="qmsg">Cada perfil tem a sua semana, questões, caderno de erros, desempenho, plano e backup, sem misturar com os outros. ${NV.u?"Os perfis ficam na sua conta Google e aparecem em todo aparelho em que você entrar com ela.":"Os perfis ficam guardados neste navegador: para usar em outro aparelho, entre com Google acima ou use a aba Backup."}</p>
