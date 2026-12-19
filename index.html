@@ -209,6 +209,21 @@ form label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:6px
 .err .m{font-size:13px;color:var(--mute)}
 .err .lv,.err select{display:block;margin-top:8px}
 .err .lv{width:100%}
+/* questão de outro banco */
+.xb{margin-top:18px}
+.xb>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.xb .xi{font-size:14px;color:var(--mute);margin:4px 0 12px}
+form textarea{min-height:120px;font-size:16px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;transition:border-color .2s}
+form textarea:focus{border-color:var(--ink);outline:none}
+form input[type=file]{padding:10px 14px}
+.xprev{display:flex;align-items:center;gap:12px;margin-top:4px;font-size:13px;color:var(--mute)}
+.xprev img{max-height:90px;max-width:160px;border-radius:8px;border:1px solid var(--rule)}
+.err .xq{font-size:14px;margin-top:6px;white-space:pre-line}
+.err img.xp{display:block;max-width:100%;max-height:220px;margin-top:8px;border-radius:8px;border:1px solid var(--rule)}
+.tag.ext{color:var(--blue);background:var(--bluebg)}
+.dfil{display:inline-flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.dfil button{min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
+.dfil button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--red);background:var(--redbg);padding:2px 8px;border-radius:999px;margin-right:6px;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
 .x{min-width:44px;min-height:44px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;font-size:20px;transition:background .15s,color .15s}
 .x:hover{color:var(--red);background:var(--redbg)}
@@ -703,6 +718,23 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
       <label class="full">O que levar desta questão<input id="e_levar" placeholder="vira a resposta do card" autocomplete="off"></label>
       <div class="full"><button class="btn pri" type="submit">Anotar erro</button></div>
     </form>
+    <details class="xb" id="xbox">
+      <summary>Questão de outro banco (curso, app, apostila)</summary>
+      <p class="xi">Errou uma questão fora do site? Anote aqui: ela vira card no mesmo pacote do Anki e entra no Desempenho. Cole só o necessário para estudar.</p>
+      <form id="xf">
+        <label>Curso ou banco<input id="x_curso" list="x_cursos" placeholder="ex.: nome do curso" autocomplete="off"><datalist id="x_cursos"></datalist></label>
+        <label>Área<select id="x_area"></select></label>
+        <label>Tema<input id="x_tema" list="x_temas" placeholder="escolha da lista ou escreva" autocomplete="off"><datalist id="x_temas"></datalist></label>
+        <label>Tipo de erro<select id="x_tipo"></select></label>
+        <label class="full">Enunciado ou resumo da questão<textarea id="x_enun" placeholder="cole o enunciado ou escreva um resumo do caso e da pergunta"></textarea></label>
+        <label>Alternativa que você marcou<input id="x_marc" placeholder="ex.: C) Ceftriaxona" autocomplete="off"></label>
+        <label>Alternativa correta<input id="x_cert" placeholder="ex.: A) Amoxicilina" autocomplete="off"></label>
+        <label class="full">Print da questão (opcional)<input id="x_print" type="file" accept="image/*"><span class="xprev" id="x_prev"></span></label>
+        <label class="full">O que levar (opcional)<input id="x_levar" placeholder="a lição em uma frase; sem ela, o card usa a alternativa correta" autocomplete="off"></label>
+        <p class="full alerta" id="x_msg" role="status" style="margin:0;font-size:14px"></p>
+        <div class="full"><button class="btn pri" type="submit">Anotar questão</button></div>
+      </form>
+    </details>
     <ul class="err" id="elist"></ul>
     <div class="nav"><button class="btn pri" id="ankiout" type="button">Baixar pacote do Anki</button><button class="btn" id="ankitxt" type="button">Arquivo de texto (Anki no PC)</button></div>
     <p class="bkinfo" id="ankiinfo" style="margin-top:8px;font-size:14px;color:var(--mute)"></p>
@@ -711,7 +743,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <section>
     <h2>Acerto por área</h2>
     <div class="rows" id="areas"></div>
-    <p class="foot">Desde o início. Questões erradas e chutes viram cards no deck <b>Residência</b>; dos erros anotados à mão, só os de tipo a e b.</p>
+    <p class="foot">Desde o início. Questões erradas e chutes viram cards no deck <b>Residência</b>; dos erros anotados à mão, só os de tipo a e b. Questões de outros bancos sempre viram card e contam aqui, a não ser que você escolha “Só o banco do site” na aba Desempenho.</p>
   </section>
 </div></section>
 
@@ -741,12 +773,13 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <div id="dwrap">
   <p class="dbrand da" style="--d:0s">RUMO AO R1</p>
   <div class="qh dhd da" style="--d:.08s"><h2>Desempenho por matéria</h2><span id="destot"></span></div>
+  <div class="dfil" id="dfil" role="group" aria-label="Quais questões contar" hidden><button type="button" data-df="tudo">Tudo</button><button type="button" data-df="site">Só o banco do site</button></div>
   <div class="dsum" id="dsum"></div>
   <div class="dcard da" style="--d:.45s;--y:24px">
     <div class="dleg"><span><i style="--c:var(--dac)"></i>Acertos</span><span><i style="--c:var(--der)"></i>Erros</span></div>
     <div class="dchart" id="dchart"></div>
   </div>
-  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada matéria. Desde o início: questões respondidas aqui e as digitadas à mão na semana.</span></div>
+  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada matéria. Desde o início: questões respondidas aqui e as digitadas à mão na semana<span id="dfilt"></span>.</span></div>
   <div id="dtable" hidden></div>
   </div>
   <div class="qh"><h2>Simulado extra: pontos fracos</h2><span id="simres"></span></div>
@@ -868,8 +901,10 @@ function nvMudou(p){
 }
 async function nvEnviar(){ /* sobe para a nuvem o estado local de tudo que está pendente */
   if(!NV.u)return;const {db:F,m}=NV.f,uid=NV.u.uid,paths=nvJ("_nvpend",[]);
-  for(let i=0;i<paths.length;i+=400){
-    const b=m.writeBatch(F),parte=paths.slice(i,i+400);
+  /* lotes de até 400 documentos e ~6 milhões de caracteres (prints de questões de outros bancos pesam), abaixo do limite do Firestore */
+  for(let i=0,j;i<paths.length;i=j){
+    let tam=0;for(j=i;j<paths.length&&j-i<400;j++){const n=(localStorage.getItem(LS+paths[j])||"").length;if(j>i&&tam+n>6e6)break;tam+=n}
+    const b=m.writeBatch(F),parte=paths.slice(i,j);
     for(const p of parte){const v=localStorage.getItem(LS+p),ref=m.doc(F,"users",uid,"d",encodeURIComponent(p));
       b.set(ref,v==null?{p,del:true,t:m.serverTimestamp()}:{p,v,t:m.serverTimestamp()})}
     await b.commit();parte.forEach(p=>nvPend(p,false));
@@ -987,9 +1022,14 @@ function renderHoje(){
   const s=semana(mon(dt)),chk=(k,t)=>`<label class="chk"><input type="checkbox" data-d="${hoje}" data-k="${k}"${v[k]?" checked":""}><span>${t}</span></label>`;
   const P=[];
   const passoQ=(meta,area)=>{
-    const R=Object.values(resp).filter(r=>!r.sim&&r.data===hoje).length,q=Math.max(+v.q||0,R),o=IDX?doDia():null,m=o&&o.c?Math.max(o.lista.length,meta):meta;
+    const R=Object.values(resp).filter(r=>!r.sim&&r.data===hoje).length,q=Math.max(+v.q||0,R),o=IDX?doDia():null;
+    /* banco sem questões novas para hoje: a meta vira o que sobrou, e sem nenhuma o passo não fica pendente */
+    /* lista do dia menor que a meta: o banco da área acabou, ou as novas estão repartidas até a prova e faltam erradas para refazer */
+    const curta=!!(o&&o.c&&o.lista.length<meta),acabou=curta&&!o.resta,m=curta?o.lista.length:o&&o.c?Math.max(o.lista.length,meta):meta;
+    if(curta&&!m){P.push({ok:true,t:"Questões"+(area?" de "+nome(area):""),sub:(acabou?"Acabaram as questões novas desta área, e não há":"As questões novas estão repartidas para durar até a prova, e hoje não há")+" questões de mais de "+REFAZER+" dias para refazer. Use o tempo para a teoria"+(acabou?" ou faça questões de outra área na aba Treino.":"; se quiser questões, peça mais na lista abaixo."),a:""});return}
+    const nr=o&&o.redo?o.lista.filter(id=>o.redo.has(id)).length:0,nn=o&&o.lista?o.lista.length-nr:0;
     P.push({ok:m?q>=m:q>0,t:"Questões"+(area?" de "+nome(area):""),
-      sub:m?"Responda aqui embaixo: a correção vem na hora e o que errar ou chutar vai sozinho para o caderno.":"Hoje sem meta de questões. Se fizer em outro lugar, anote no quadro da semana.",
+      sub:m?(nr?`Hoje: ${nn} ${nn===1?"nova":"novas"} e ${nr} para refazer (erradas, chutadas ou com dúvida há mais de um mês). `:"")+(acabou?"São as últimas questões desta área no banco. ":curta?"Com o banco repartido até a prova, hoje são só estas; o resto do tempo vai para a teoria. ":"")+"Responda aqui embaixo: a correção vem na hora e o que errar ou chutar vai sozinho para o caderno.":"Hoje sem meta de questões. Se fizer em outro lugar, anote no quadro da semana.",
       a:`<span class="hjq">${q} de ${m||"–"}</span><button class="btn${m&&q<m?" pri":""}" type="button" data-hj="q">${q&&m&&q>=m?"Ver respostas":"Responder"}</button>`});
   };
   if(dow<5){
@@ -1019,7 +1059,10 @@ function renderPrep(){
 }
 /* erro que vira card (fila do Anki): questão do banco errada ou no chute, ou erro anotado à mão de conteúdo (a ou b); ainda não exportado */
 const doBanco=e=>/^[A-Z0-9]+-\S+-\d+$/.test(e.fonte||"");
-const paraCard=e=>!e.card&&(doBanco(e)||e.tipo==="a"||e.tipo==="b");
+const paraCard=e=>!e.card&&(doBanco(e)||e.ext||e.tipo==="a"||e.tipo==="b");
+/* questão de outro banco (curso de fora): e.ext=1, curso, enun, marc, cert, print (dataURL jpeg pequeno), levar opcional; sempre vira card */
+const cursosX=()=>[...new Set(Object.values(erros).filter(e=>e.ext&&e.curso).sort((a,b)=>b.t-a.t).map(e=>e.curso))];
+const soSite=()=>lsGet(LS+"_desfil")==="site";
 function renderErros(){
   const a=$("e_area");
   if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
@@ -1029,15 +1072,72 @@ function renderErros(){
   const pend=Object.values(erros).filter(paraCard).length;
   $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
   $("ankiout").disabled=$("ankitxt").disabled=!pend;
-  renderFilaHoje();
-  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
+  renderFilaHoje();renderXForm();
+  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
-function contaAreas(){
+/* resumo da questão de outro banco na lista do caderno */
+function xResumo(e){
+  const en=String(e.enun||""),cx=en.length>280?en.slice(0,280).trimEnd()+"…":en;
+  return `${cx?`<div class="xq">${esc(cx)}</div>`:""}<div class="m">${e.marc?"Você marcou: "+esc(e.marc)+" · ":""}Correta: ${esc(e.cert||"–")}</div>${e.print?`<img class="xp" src="${esc(e.print)}" alt="Print da questão" loading="lazy">`:""}`;
+}
+/* formulário "Questão de outro banco": listas de área, tipo, temas do banco do site e cursos já usados */
+function renderXForm(){
+  const a=$("x_area"),tp=$("x_tipo");
+  if(!a.options.length){a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");const s=semana(cur);if(s)a.value=s.area}
+  if(!tp.options.length)tp.innerHTML=$("e_tipo").innerHTML;
+  $("x_cursos").innerHTML=cursosX().map(c=>`<option value="${esc(c)}"></option>`).join("");
+  if(!$("x_curso").value&&document.activeElement!==$("x_curso"))$("x_curso").value=cursosX()[0]||"";
+  xTemas();
+}
+function xTemas(){
+  if(!IDX)return;const ar=$("x_area").value;
+  /* os subtemas do banco (mais específicos); sem subtema, o tema */
+  const T=[...new Set(IDX.filter(q=>q.a===ar).map(q=>q.s&&q.s!==OUT?q.s:q.t).filter(t=>t&&t!==OUT))].sort((x,y)=>x.localeCompare(y,"pt"));
+  $("x_temas").innerHTML=T.map(t=>`<option value="${esc(t)}"></option>`).join("");
+}
+let xPrint="";
+/* print: reduz para JPEG pequeno (até ~90 mil caracteres), para caber no navegador e na nuvem */
+function printDe(f){return new Promise((ok,no)=>{
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement("canvas"),g=c.getContext("2d");
+    let k=Math.min(1,1100/W,1600/H),s="";
+    for(let i=0;i<8;i++){c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      s=c.toDataURL("image/jpeg",.7);if(s.length<=90000)break;k*=.8}
+    s.length<=90000?ok(s):no(new Error("grande"))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("imagem"))};im.src=u})}
+$("x_area").addEventListener("change",xTemas);
+$("x_tema").addEventListener("focus",()=>{if(!$("x_temas").options.length)xTemas()});
+$("x_print").addEventListener("change",async()=>{
+  const f=$("x_print").files[0];xPrint="";$("x_prev").innerHTML="";$("x_msg").textContent="";if(!f)return;
+  try{xPrint=await printDe(f);$("x_prev").innerHTML=`<img src="${xPrint}" alt="Prévia do print"><button class="btn" type="button" id="x_tira">Tirar print</button>`}
+  catch(e){$("x_print").value="";$("x_msg").textContent="Não consegui usar essa imagem. Tente um print menor ou em PNG/JPG."}
+});
+$("x_prev").addEventListener("click",ev=>{if(ev.target.id!=="x_tira")return;xPrint="";$("x_print").value="";$("x_prev").innerHTML=""});
+$("xf").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const v=k=>$("x_"+k).value.trim(),M=$("x_msg");
+  if(!v("curso")){M.textContent="Escreva o nome do curso ou banco.";$("x_curso").focus();return}
+  if(!v("tema")){M.textContent="Escolha ou escreva o tema.";$("x_tema").focus();return}
+  if(!v("enun")&&!xPrint){M.textContent="Cole o enunciado (ou um resumo) ou anexe o print.";$("x_enun").focus();return}
+  if(!v("cert")){M.textContent="Escreva a alternativa correta: ela é a resposta do card.";$("x_cert").focus();return}
+  const t=Date.now(),id="x"+t;
+  const d=(hoje>=ds(cur)&&hoje<=ds(add(cur,6)))||hoje<PLANO.inicio?hoje:ds(cur);
+  const e={id,t,data:d,ext:1,curso:v("curso"),area:$("x_area").value,tipo:$("x_tipo").value,tema:v("tema"),enun:v("enun"),marc:v("marc"),cert:v("cert"),levar:v("levar"),card:false};
+  if(xPrint)e.print=xPrint;
+  erros[id]=e;save("erros/"+id,e);
+  ["tema","enun","marc","cert","levar","print"].forEach(k=>$("x_"+k).value="");xPrint="";$("x_prev").innerHTML="";
+  M.textContent="";st("Questão anotada: vai para a fila do Anki.");
+  renderErros();renderAreas();$("x_tema").focus();
+});
+function contaAreas(site=soSite()){
   /* questões do banco: pela área da própria questão (respostas); digitadas à mão (dias.q além das respondidas aqui): área da semana */
   const t={},rd={};AREAS.forEach(a=>t[a[0]]={q:0,ac:0,e:0});
   Object.values(resp).forEach(r=>{const x=rd[r.data]||(rd[r.data]={q:0,ac:0});x.q++;if(r.acertou)x.ac++;if(t[r.area]){t[r.area].q++;if(r.acertou)t[r.area].ac++}});
+  /* refeitas: entram no contador do dia, mas o desempenho por área fica com a primeira resposta */
+  Object.values(ref).forEach(f=>{const x=rd[f.data]||(rd[f.data]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
   for(const [d,v] of Object.entries(dias)){const s=semana(mon(pd(d))),x=rd[d]||{q:0,ac:0},mq=Math.max(0,(+v.q||0)-x.q);if(s&&t[s.area]&&mq){t[s.area].q+=mq;t[s.area].ac+=Math.min(mq,Math.max(0,(+v.ac||0)-x.ac))}}
-  Object.values(erros).forEach(e=>{if(t[e.area])t[e.area].e++});
+  /* questões de outros bancos (só as anotadas, erros e chutes): contam como questão feita, a não ser no filtro "só o banco do site" */
+  Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
   return t;
 }
 function renderAreas(){
@@ -1081,7 +1181,7 @@ $("elist").addEventListener("click",async ev=>{
 });
 /* ---- Questões de hoje ---- */
 const OUT="Outros / nao classificado",CONF=[["certeza","Certeza"],["duvida","Dúvida"],["chute","Chute"]];
-let IDX=null,IDM={},ED={},resp={},extra=0,sel={},teste=null,qErro="";
+let IDX=null,IDM={},ED={},resp={},ref={},extra=0,sel={},teste=null,qErro="";
 /* arquivos do banco: no claude.ai (e em servidor), fetch do .json; aberta direto do disco (file:), o navegador bloqueia fetch, então carrega o .js gerado por gerar_pagina_pc.py, que faz window.__RES["banco/....json"]=dados */
 window.__RES=window.__RES||{};
 function carregar(p){
@@ -1127,24 +1227,45 @@ function doDia(){
   /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
   const hj=dow<5?porDe(s,dow):c.sab?por:0,atr=dow<5?Math.min(hj,Math.max(0,prev-antes)):0;
   const meta=hj+atr+extra*por;
-  const lista=Object.values(resp).filter(r=>!r.sim&&r.data===hoje&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
+  /* novas do dia: o plano adaptado reparte as questões novas do banco até a prova (banco.nov / sabado.nov);
+     o resto da meta vem das questões que você errou há mais de REFAZER dias; sem erradas para refazer, entram novas */
+  const nv=c.sab?c.banco.nov:Array.isArray(c.banco.nov)?c.banco.nov[dow]:null,cota=nv==null?meta:Math.min(meta,(+nv||0)+atr+extra*por);
+  const novasHoje=Object.values(resp).filter(r=>!r.sim&&r.data===hoje&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
+  const refHoje=Object.values(ref).filter(f=>f.data===hoje&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
+  const lista=[...novasHoje,...refHoje],redo=new Set(refHoje);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
-  for(const q of P){
-    if(lista.length>=meta)break;
-    if(usada(q.id))continue;
-    (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id))lista.push(z.id)});
-  }
-  return{s,c,por,dow,atr,lista,resta:P.filter(q=>!usada(q.id)).length};
+  const poeNovas=lim=>{let n=novasHoje.length;for(const q of P){if(n>=lim||lista.length>=meta)break;if(usada(q.id))continue;
+    (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id)){lista.push(z.id);n++}})}};
+  poeNovas(cota);
+  const R=refazer(c.area,lista);
+  for(const id of R){if(lista.length>=meta)break;lista.push(id);redo.add(id)}
+  /* no começo, antes de existir errada para refazer (ou sem banco repartido), novas completam a meta; depois, a cota de novas é respeitada para o banco durar até a prova */
+  const lim=ds(add(pd(hoje),-REFAZER)),comeco=!Object.values(resp).some(r=>r.data<=lim);
+  if(nv==null||comeco)poeNovas(meta);
+  return{s,c,por,dow,atr,lista,redo,resta:P.filter(q=>!usada(q.id)).length,refResta:R.filter(id=>!lista.includes(id)).length};
 }
-function card(id,r,n){
+/* questões para refazer: a última tentativa foi há mais de REFAZER dias e não foi um acerto com certeza (errou, chutou ou acertou com dúvida).
+   Só sai da lista quando acerta com certeza. As mais antigas primeiro, da área pedida e, se faltar, das outras */
+const REFAZER=30;
+function refazer(area,fora){
+  const lim=ds(add(pd(hoje),-REFAZER)),ja=new Set(fora||[]);
+  const L=Object.values(resp).filter(r=>IDM[r.id]&&!IDM[r.id].x&&!ja.has(r.id)).map(r=>{const u=ref[r.id]||r;return{id:r.id,a:r.area,u}})
+    .filter(x=>(!x.u.acertou||x.u.confianca!=="certeza")&&x.u.data<=lim).sort((x,y)=>(x.a===area?0:1)-(y.a===area?0:1)||x.u.data.localeCompare(y.u.data)||x.u.t-y.u.t);
+  const out=[],vis=new Set();
+  for(const x of L){const m=IDM[x.id];(m.g?IDX.filter(z=>z.g===m.g&&!z.x&&resp[z.id]).sort((a,b)=>a.n-b.n).map(z=>z.id):[x.id]).forEach(id=>{if(!vis.has(id)&&!ja.has(id)){vis.add(id);out.push(id)}})}
+  return out;
+}
+function card(id,r,n,rd){
   const m=IDM[id],q=full(id),sl=sel[id];
+  /* rd: tentativa anterior, quando a questão está sendo refeita */
+  const nota=rd?`<p class="qm refz"><i>Refazendo: você ${rd.acertou?(rd.confianca==="chute"?"acertou no chute":"acertou com dúvida"):"errou"} esta questão em ${esc(dataBR(rd.data))}${rd.marcada?" (marcou "+esc(rd.marcada)+")":""}.</i></p>`:"";
   const g=m.g?IDX.filter(z=>z.g===m.g).sort((a,b)=>a.n-b.n):[];
   const alts=Object.entries(q.alternativas).map(([L,t])=>{
     const c=r?(L===q.gabarito?" cor":L===r.marcada?" wr":""):(L===sl?" sel":"");
     return `<button class="alt${c}" type="button" data-q="${esc(id)}" data-l="${esc(L)}"${r?" disabled":""} aria-pressed="${L===(r?r.marcada:sl)}"><b>${esc(L)}</b><span>${esc(t)}</span></button>`}).join("");
   let fim="";
   if(!r){
-    fim=`<div class="conf"><span>Responder com:</span>${CONF.map(([k,t])=>`<button class="btn${k==="certeza"?" pri":""}" type="button" data-conf="${k}" data-q="${esc(id)}"${sl?"":" disabled"}>${t}</button>`).join("")}</div>`;
+    fim=`<div class="conf"><span>Responder com:</span>${CONF.map(([k,t])=>`<button class="btn${k==="certeza"?" pri":""}" type="button" data-conf="${k}" data-q="${esc(id)}"${rd?' data-rd="1"':""}${sl?"":" disabled"}>${t}</button>`).join("")}</div>`;
   }else{
     const e=r.erro&&erros[r.erro],ct=(CONF.find(c=>c[0]===r.confianca)||["",""])[1].toLowerCase();
     fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${r.erro?(teste?" Fora do teste, ela entraria no caderno de erros.":" Entrou no caderno de erros: escolha o tipo de erro."):""}</small></p>`;
@@ -1153,7 +1274,7 @@ function card(id,r,n){
   }
   const fx=window.FX_last&&window.FX_last.id===id?(window.FX_last.ac?" fx-ok":" fx-no"):"";if(fx)window.FX_last=null;
   return `<article class="qc${fx}"><div class="qm">${n?n+" · ":""}${esc(m.p+" "+m.e)} · questão ${m.n} · ${esc(nome(m.a))}${r?` <i>· ${esc(m.s&&m.s!==OUT?m.t+" > "+m.s:m.t)}</i>`:""}</div>
-  ${g.length&&g[0].id!==id?`<p class="qm"><i>Continua o caso da questão ${g[0].n}, logo acima.</i></p>`:""}
+  ${nota}${g.length&&g[0].id!==id?`<p class="qm"><i>Continua o caso da questão ${g[0].n}, logo acima.</i></p>`:""}
   <p class="qt">${esc(q.enunciado)}</p>${q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão ${m.n}" loading="lazy">`).join("")}
   ${q.ocr?`<p class="qm"><i>Texto lido por OCR: pode ter erro de digitação.</i></p>`:""}
   <div class="alts">${alts}</div>${fim}</article>`;
@@ -1173,14 +1294,16 @@ async function renderQ(){
   }
   const o=doDia();
   if(!o.c){R.textContent="";L.innerHTML=`<p class="qmsg">${o.s&&o.s.av?"Semana de AV: sem questões, só as revisões do Anki.":o.dow===6&&o.s?"Domingo livre.":o.dow===5&&o.s?"Sábado: hoje é dia de revisar o caderno de erros.":"Nenhuma questão programada nesta semana. Monte a semana na aba Plano."}</p>`;return}
-  const feitas=o.lista.filter(id=>resp[id]),certas=feitas.filter(id=>resp[id].acertou).length;
-  R.textContent=o.lista.length?`${feitas.length} de ${o.lista.length} respondidas · ${certas} certas${o.atr&&o.lista.length>o.por?" · inclui as de dias anteriores":""}`:"";
+  const resH=id=>o.redo.has(id)?(ref[id]&&ref[id].data===hoje?ref[id]:null):resp[id];
+  const antes=id=>{if(!o.redo.has(id))return null;const r=resH(id);return r?{data:r.antes,marcada:r.antesM,acertou:r.antesA,confianca:r.antesC}:(ref[id]||resp[id])};
+  const feitas=o.lista.filter(resH),certas=feitas.filter(id=>resH(id).acertou).length,nr=o.lista.filter(id=>o.redo.has(id)).length;
+  R.textContent=o.lista.length?`${feitas.length} de ${o.lista.length} respondidas · ${certas} certas${nr?" · "+nr+" para refazer":""}${o.atr&&o.lista.length>o.por?" · inclui as de dias anteriores":""}`:"";
   try{const ks=[...new Set(o.lista.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
   catch(e){L.innerHTML=`<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>`;return}
-  let h=o.lista.map((id,i)=>card(id,resp[id],(i+1)+"/"+o.lista.length)).join("");
-  const mais=o.resta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
-  if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":"Sem questões programadas para hoje."}<br>${mais}</p>`;
-  else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta?" Se quiser, faça mais.":" Esta era a última questão da semana."}<br>${mais}</p>`;
+  let h=o.lista.map((id,i)=>card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id))).join("");
+  const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
+  if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas há mais de "+REFAZER+" dias para refazer. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`;
+  else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`;
   L.innerHTML=h;
 }
 function registrar(id,L,conf,sim,extra){
@@ -1215,10 +1338,23 @@ $("qlist").addEventListener("click",ev=>{
   if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");
     c.querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});
     c.querySelectorAll("[data-conf]").forEach(x=>x.disabled=false);return}
-  if(b.dataset.conf)responder(id,b.dataset.conf);
+  if(b.dataset.conf){if(b.dataset.rd)responderRef(id,b.dataset.conf);else responder(id,b.dataset.conf)}
 });
+/* questão refeita: fica em refeitas/<id> (a primeira resposta, em respostas/, não muda); conta na meta do dia; errou de novo, entra outra vez no caderno */
+function responderRef(id,conf){
+  const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
+  const ant=ref[id]||resp[id];if(!ant||ant.data===hoje)return;
+  const t=Date.now(),ac=L===q.gabarito;
+  const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||""};
+  if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
+  window.FX_last={id,ac};
+  ref[id]=r;save("refeitas/"+id,r);
+  const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
+  const qi=$("q_"+hoje),ai=$("a_"+hoje);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
+  figs();renderAreas();renderQ();
+}
 async function initQ(){
-  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]))}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
+  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas()}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
   if(IDX)rotAuto();
 }
@@ -1253,6 +1389,20 @@ const tagA=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").repl
 const dataBR=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"")?s.split("-").reverse().join("/"):"";
 const TIPO_ERRO={a:"não sabia o conteúdo",b:"sabia, mas confundi",c:"interpretei mal o enunciado",d:"desatenção",e:"acertei no chute"};
 let ankiIds=[];
+/* questão de outro banco: frente = área · tema + enunciado (e o print); verso = a alternativa correta + o que levar;
+   extra = o que marcou + caixa "Errei em [data] · [curso]". guid "rx-" + id do erro; tags Errei ou Chute, Residencia::<área>, Curso::<curso>, Tema::<tema>. */
+function notaExt(e,deck,areaN){
+  const tema=e.tema||"Questão de residência",media=[];
+  let img="";if(/^data:image\/jpeg;base64,/.test(e.print||"")){const n="rr1x_"+tagA(e.id)+".jpg";media.push({nome:n,data:e.print});img=`<img src="${n}">`}
+  const perg=`<b>${esc(areaN)} · ${esc(tema)}.</b> ${esc(e.enun||"").replace(/\n/g,"<br>")}${img}<br><br><i>Qual é a resposta?</i>`;
+  let respo=`<b>${esc(e.cert||"")}</b>`;
+  if(e.levar)respo+=`<br><br><b>Para levar:</b> ${esc(e.levar)}`;
+  const chute=e.tipo==="e";
+  let extra=e.marc&&!chute?`<b>Você marcou:</b> ${esc(e.marc)}`:"";
+  extra+=`<div class="prova" style="${PROVA_CX}">📝 ${chute?"Acertei no chute":"Errei"} em ${esc(dataBR(e.data))} · ${esc(e.curso||"outro banco")}${TIPO_ERRO[e.tipo]&&!chute?" · "+esc(TIPO_ERRO[e.tipo]):""}</div>`;
+  const tags=[chute?"Chute":"Errei","Residencia::"+e.area,e.curso?"Curso::"+tagA(e.curso):"",e.tema?"Tema::"+tagA(e.tema):""].filter(Boolean);
+  return{guid:"rx-"+e.id,f:[perg,respo,extra].map(campo),deck,tags,media};
+}
 /* uma nota: {guid,f:[Pergunta,Resposta,Extra],deck,tags:[],media:[{nome,data(dataURL)}]} ou null */
 async function notaAnki(e){
   const m=IDM[e.fonte],areaN=nome(e.area);
@@ -1280,6 +1430,7 @@ async function notaAnki(e){
     const tags=[chute?"Chute":"Errei","Residencia::"+e.area,"Prova::"+tagA(m.p+"_"+m.e),m.t?"Tema::"+tagA(m.t):""].filter(Boolean);
     return{guid:"rq-"+e.fonte,f:[perg,respo,extra].map(campo),deck,tags,media};
   }
+  if(e.ext)return notaExt(e,deck,areaN);
   if(!e.levar)return null;
   /* erro anotado à mão: a frente é a pergunta que a pessoa escreveu (ou uma pergunta montada com o tema), com o dia e a fonte do erro */
   const tema=e.tema||"Questão de residência",pq=e.perg?esc(e.perg):`O que eu precisava saber sobre <b>${esc(/^.[a-zà-ú]/.test(tema)?tema.charAt(0).toLowerCase()+tema.slice(1):tema)}</b> e errei?`;
@@ -1405,7 +1556,7 @@ $("ankifila").addEventListener("click",ankiClick);
 function renderFilaHoje(){
   const B=$("ankifila");if(!B)return;
   const m=B.querySelector(".ankim");if(m&&m.innerHTML.trim())return; /* mensagem do último pacote ainda aberta */
-  const F=Object.values(erros).filter(e=>paraCard(e)&&(doBanco(e)||e.levar)),n=new Set(F.map(e=>doBanco(e)?e.fonte:e.id)).size;
+  const F=Object.values(erros).filter(e=>paraCard(e)&&(doBanco(e)||e.ext||e.levar)),n=new Set(F.map(e=>doBanco(e)?e.fonte:e.id)).size;
   const tarde=new Date().getHours()>=18,velho=F.some(e=>e.data<hoje);
   if(!n||!(tarde||velho)){B.innerHTML="";return}
   B.innerHTML=`<div class="note"><b>🃏 Fila do Anki: ${n} ${n>1?"questões":"questão"}</b> ${velho?"esperando":"de hoje"} (erros e chutes). Baixe o pacote e abra no Anki para revisar amanhã.<div class="nav"><button class="btn pri" type="button" id="ankifb">Baixar pacote do Anki</button></div><div class="ankim"></div></div>`;
@@ -1422,19 +1573,22 @@ function calcRev(m){
   R.forEach(r=>{if(A[r.area]){A[r.area].q++;if(r.acertou)A[r.area].ac++}});
   /* digitadas à mão: o que passa das respondidas na página, por dia; contam na área da semana */
   let mq=0,mac=0;
-  for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=R.filter(r=>r.data===d),xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
+  const RF=Object.values(ref).filter(x=>x.data>=c&&x.data<=f);
+  for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=[...R.filter(r=>r.data===d),...RF.filter(r=>r.data===d)],xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
   if(mq&&s&&A[s.area]){A[s.area].q+=mq;A[s.area].ac+=mac}
   const grupo=L=>{const G={};L.forEach(r=>{const k=r.area+"|"+temaDe(r),x=G[k]||(G[k]={area:r.area,tema:temaDe(r),q:0,ac:0});x.q++;if(r.acertou)x.ac++});return Object.values(G)};
   const cal=L=>CONF.map(([k,t])=>{const x=L.filter(r=>r.confianca===k);return{k,t,q:x.length,ac:x.filter(r=>r.acertou).length}});
   const todos=Object.values(resp);
   const fracos=grupo(todos).filter(x=>x.q>=3&&x.ac/x.q<0.7).sort((a,b)=>a.ac/a.q-b.ac/b.q||b.q-a.q).slice(0,5);
   const E=Object.values(erros).filter(e=>e.data>=c&&e.data<=f).sort((a,b)=>a.t-b.t);
-  return{s,c,f,A,mq,q:R.length+mq,ac:R.filter(r=>r.acertou).length+mac,meta:metaSem(s),
+  const rfa=RF.filter(x=>x.acertou&&x.confianca!=="chute").length;
+  return{s,c,f,A,mq,q:R.length+mq+RF.length,ac:R.filter(r=>r.acertou).length+mac+RF.filter(x=>x.acertou).length,meta:metaSem(s),rf:{q:RF.length,ac:rfa},
     T:grupo(R).sort((a,b)=>a.area.localeCompare(b.area)||b.q-a.q),calS:cal(R),calT:cal(todos),fracos,E};
 }
 function sugestoes(o){
   const L=[];
   if(o.meta){if(o.q>=o.meta)L.push(`Meta da semana cumprida: ${o.q} de ${o.meta} questões.`);else L.push(`Você fez ${o.q} de ${o.meta} questões. ${perfil().adapt&&rot.rec?"O que faltou volta aos poucos nas próximas semanas, até o dobro do dia, quando o plano for reajustado.":"Não empilhe o que faltou na semana que vem: siga a meta normal."}`)}
+  if(o.rf&&o.rf.q)L.push(`Você refez ${o.rf.q} ${o.rf.q>1?"questões que tinha errado":"questão que tinha errado"} e acertou ${o.rf.ac} sem chute. As que errar de novo voltam daqui a ${REFAZER} dias.`);
   if(o.q&&o.q<15)L.push("Amostra pequena (menos de 15 questões): as porcentagens ainda mudam muito de uma semana para outra.");
   const ce=o.calS[0],du=o.calS[1];
   if(ce.q>=5&&ce.ac/ce.q<0.8)L.push(`Falsa segurança: das questões marcadas com certeza, você acertou só ${pct(ce.ac,ce.q)}. Releia o comentário dessas questões primeiro.`);
@@ -1489,8 +1643,8 @@ function limpaPlano(p){
   const T=x=>typeof x==="string"&&x?x.slice(0,80):"";
   return{novos:n(p.novos,PLANO.novos,0,100),semanas:p.semanas.slice(0,260).map(s=>{
     s=s&&typeof s==="object"?s:{};const o={area:AK.includes(s.area)?s.area:"CM",fonte:String(s.fonte||"").slice(0,200)};
-    if(s.banco&&L(s.banco.de).length){o.banco={de:L(s.banco.de),porDia:n(s.banco.porDia,5,1,50)};if(T(s.banco.tema))o.banco.tema=T(s.banco.tema);if(AK.includes(s.banco.area))o.banco.area=s.banco.area;if(Array.isArray(s.banco.dia)&&s.banco.dia.length===5)o.banco.dia=s.banco.dia.map(v=>n(v,0,0,50))}
-    if(s.sabado&&AK.includes(s.sabado.area)&&L(s.sabado.de).length){o.sabado={area:s.sabado.area,de:L(s.sabado.de),porDia:n(s.sabado.porDia,5,1,50)};if(T(s.sabado.tema))o.sabado.tema=T(s.sabado.tema)}
+    if(s.banco&&L(s.banco.de).length){o.banco={de:L(s.banco.de),porDia:n(s.banco.porDia,5,1,50)};if(T(s.banco.tema))o.banco.tema=T(s.banco.tema);if(AK.includes(s.banco.area))o.banco.area=s.banco.area;if(Array.isArray(s.banco.dia)&&s.banco.dia.length===5)o.banco.dia=s.banco.dia.map(v=>n(v,0,0,50));if(Array.isArray(s.banco.nov)&&s.banco.nov.length===5)o.banco.nov=s.banco.nov.map(v=>n(v,0,0,50))}
+    if(s.sabado&&AK.includes(s.sabado.area)&&L(s.sabado.de).length){o.sabado={area:s.sabado.area,de:L(s.sabado.de),porDia:n(s.sabado.porDia,5,1,50)};if(T(s.sabado.tema))o.sabado.tema=T(s.sabado.tema);if(s.sabado.nov!=null&&!isNaN(parseInt(s.sabado.nov,10)))o.sabado.nov=n(s.sabado.nov,0,0,50)}
     if(s.av===true)o.av=true;
     if(+s.rec>0)o.rec=n(s.rec,0,0,500);
     if(s.novos!=null&&!isNaN(parseInt(s.novos,10)))o.novos=n(s.novos,0,0,100);
@@ -1615,7 +1769,7 @@ function bkInfo(){
   $("bkinfo").innerHTML=esc(onde)+`<br><b${n&&(!u||dd>=7)?' class="alerta"':""}>${esc(ult)}</b>`;
 }
 $("bkout").onclick=async()=>{
-  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
+  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
@@ -1637,7 +1791,8 @@ $("bkmsg").addEventListener("click",async ev=>{
   const o=bkNovo;bkNovo=null;b.disabled=true;
   const it=[...o.dias.filter(v=>v&&v.d).map(v=>["dias/"+v.d,v,()=>{dias[v.d]=v}]),
     ...o.erros.filter(v=>v&&v.id).map(v=>["erros/"+v.id,v,()=>{erros[v.id]=v}]),
-    ...(o.respostas||[]).filter(v=>v&&v.id).map(v=>["respostas/"+v.id,v,()=>{resp[v.id]=v}])];
+    ...(o.respostas||[]).filter(v=>v&&v.id).map(v=>["respostas/"+v.id,v,()=>{resp[v.id]=v}]),
+    ...(Array.isArray(o.refeitas)?o.refeitas:[]).filter(v=>v&&v.id).map(v=>["refeitas/"+v.id,v,()=>{ref[v.id]=v}])];
   if(o.preparo&&typeof o.preparo==="object"){const p={...prep,...o.preparo};it.push(["preparo/itens",p,()=>{prep=p}])}
   if(o.metas&&typeof o.metas==="object"){const m={...metas,...o.metas};it.push(["metas/atual",m,()=>{metas=m}])}
   if(o.rotina&&typeof o.rotina==="object"){const ro=limpaRot(o.rotina);it.push(["rotina/atual",ro,()=>{rot=ro}])}
@@ -1712,7 +1867,10 @@ $("tlprova").addEventListener("change",ev=>{
 
 /* ---- Desempenho por matéria (gráfico) ---- */
 function renderDes(){
-  const t=contaAreas(),L=AREAS.map(([k,n])=>({k,n,q:t[k].q,ac:t[k].ac,er:t[k].q-t[k].ac}));
+  const temX=Object.values(erros).some(e=>e.ext),site=temX&&soSite();
+  $("dfil").hidden=!temX;$("dfil").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.df==="site")===site));
+  $("dfilt").textContent=temX?(site?" (sem as questões de outros bancos)":" e, em Tudo, as questões de outros bancos anotadas no caderno (só erros e chutes, por isso puxam o acerto para baixo)"):"";
+  const t=contaAreas(site),L=AREAS.map(([k,n])=>({k,n,q:t[k].q,ac:t[k].ac,er:t[k].q-t[k].ac}));
   const tq=L.reduce((a,x)=>a+x.q,0),ta=L.reduce((a,x)=>a+x.ac,0),te=tq-ta,pg=tq?Math.round(ta/tq*100):0;
   const mx=Math.max(1,...L.map(x=>x.q)),st=[1,2,5,10,20,25,50,100,200,250,500,1000].find(v=>mx/v<=5)||Math.ceil(mx/5),top=Math.ceil(mx/st)*st,tk=[];for(let v=0;v<=top;v+=st)tk.push(v);
   $("destot").textContent=tq?`${tq} questões · ${pct(ta,tq)} de acerto`:"";
@@ -1738,6 +1896,7 @@ function tocarDes(){const w=$("dwrap");if(!w||matchMedia("(prefers-reduced-motio
     const r=s.closest(".drow");if(r!==row){if(row)row.classList.remove("hov");row=r;r&&r.classList.add("hov")}
     tip.innerHTML=`<b>${esc(s.dataset.t1)}</b>${esc(s.dataset.t2)}`;const b=ch.getBoundingClientRect();tip.style.left=(ev.clientX-b.left)+"px";tip.style.top=(ev.clientY-b.top)+"px"});
   ch.addEventListener("pointerleave",fim);
+  $("dfil").addEventListener("click",ev=>{const b=ev.target.closest("[data-df]");if(!b)return;lsSet(LS+"_desfil",b.dataset.df);renderAreas()});
   $("dtabbtn").addEventListener("click",()=>{const t=$("dtable"),ab=t.hidden;t.hidden=!ab;$("dtabbtn").setAttribute("aria-expanded",ab);$("dtabbtn").textContent=ab?"Esconder tabela":"Ver em tabela"});
 })();
 /* ---- Simulado extra: os assuntos que mais errou ---- */
@@ -1842,7 +2001,7 @@ function renderUser(){
 }
 async function apagarPerfil(id){
   const pre="u/"+id+"/";
-  try{for(const c of ["dias","erros","respostas"]){const g=await rawDb.collection(pre+c).get();
+  try{for(const c of ["dias","erros","respostas","refeitas"]){const g=await rawDb.collection(pre+c).get();
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
     for(const d of ["preparo/itens","plano/atual","metas/atual","rotina/atual"])await rawDb.doc(pre+d).delete();
   }catch(e){}
@@ -2008,6 +2167,9 @@ $("plmod").addEventListener("click",async ev=>{const b=ev.target.closest("button
    Semanas com rodízio/disciplina: questões dessa área. Semanas sem: a área com menos acerto entra mais vezes.
    Questões por dia = horas livres do dia × questões por hora. Atrasadas de semanas anteriores voltam diluídas nas 4 semanas seguintes. ---- */
 const TIPOS={int:["Rodízio do internato","Rodízio"],fac:["Faculdade, disciplina do período","Faculdade"]};
+/* Provas novas no banco (USP, SUS-SP, AMRIGS...): acrescentar as questões em banco/indice.json ({id,p,e,n,a,t,s,g,x,r}),
+   o texto em banco/q/<PROVA>_<edição>.json e, se houver, o comentário em banco/c/<PROVA>_<edição>.json. O plano adaptado,
+   o Treino, os simulados e o refazer passam a usá-las sozinhos; BANCOS só diz a ordem de preferência das provas já conhecidas. */
 const BANCOS=["SES-PE","ENARE","REVALIDA","ENAMED"];
 let rotConf=false,rotMsg="";
 /* por fase: fração das questões que cabem nas horas e cards novos do Anki por dia */
@@ -2055,7 +2217,8 @@ function montarAdapt(prova){
   const n=Math.min(250,semanasAte(prova)),seg=rotSeg(),atual=Math.max(0,semIdx(seg)),W=pesosAreas();
   const dia=[0,1,2,3,4].map(i=>Math.min(50,Math.round(rot.h[i]*rot.qh))),sab=Math.min(50,Math.round(rot.h[5]*rot.qh));
   const base=(CICLO[perfil().modelo]||CICLO.padrao).de.filter(p=>IDX.some(q=>q.p===p));
-  const todos=BANCOS.filter(p=>IDX.some(q=>q.p===p));
+  /* todas as provas do banco (as conhecidas primeiro): prova nova que entrar em banco/indice.json já vale aqui, sem mudar o código */
+  const todos=[...new Set(IDX.map(q=>q.p))].sort((x,y)=>((BANCOS.indexOf(x)+1)||99)-((BANCOS.indexOf(y)+1)||99));
   const livres=(a,de,tema)=>IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===a&&(!tema||q.t===tema)&&de.includes(q.p)).length;
   const usoB={},usoT={},cont={};AREAS.forEach(([k])=>{cont[k]=0;usoB[k]=0});
   const S=PLANO.semanas.slice(0,Math.min(atual,n-1)).map(s=>JSON.parse(JSON.stringify(s)));
@@ -2063,7 +2226,17 @@ function montarAdapt(prova){
   S.forEach(s=>{if(!s.av&&cont[s.area]!=null)cont[s.area]++});
   const fraca=nao=>AREAS.map(a=>a[0]).filter(k=>k!==nao).sort((x,y)=>W[y].w/(cont[y]+1)-W[x].w/(cont[x]+1))[0];
   const A=rot.rec?rotAtraso():{tot:0,novo:0,pend:0};let falta=A.tot;const alvo=Math.ceil(falta/4);
-  const R={rod:0,fac:0,des:0,rec:0,semQ:0,porArea:{}},B=datasTL(),fz=d=>{for(let j=0;j<4;j++)if(d<B[j+1])return j;return 3};
+  const R={rod:0,fac:0,des:0,rec:0,semQ:0,porArea:{},novas:0},B=datasTL(),fz=d=>{for(let j=0;j<4;j++)if(d<B[j+1])return j;return 3};
+  /* banco limitado: as questões novas que sobram são repartidas pelas semanas até a prova, na proporção das horas de cada
+     semana, para durarem até o fim. O resto da meta do dia vem das questões erradas há mais de REFAZER dias (doDia). */
+  const rem={};AREAS.forEach(([k])=>rem[k]=livres(k,todos));let remTot=Object.values(rem).reduce((x,y)=>x+y,0);
+  const capOf=i=>{const f=fz(add(add(ini,7*i),3));return dia.reduce((x,v)=>x+Math.min(50,Math.round(v*FQ[f])),0)+Math.min(50,Math.round(sab*(f>=2?1.5:FQ[f])))};
+  let capRest=0;for(let i=S.length;i<n-1;i++)capRest+=capOf(i);
+  const limitado=remTot<capRest;R.banco={livres:remTot,cap:capRest,limitado};
+  const maisLivre=(...nao)=>AREAS.map(a=>a[0]).filter(k=>!nao.includes(k)).sort((x,y)=>rem[y]-rem[x])[0];
+  const gasta=(a,q)=>{const t=Math.min(q,rem[a]);rem[a]-=t;remTot-=t;R.novas+=t};
+  /* parte das respostas que volta para refazer (não foi acerto com certeza); poucas respostas: metade */
+  const RS=Object.values(resp),fe=RS.length<30?.5:Math.min(.8,Math.max(.2,RS.filter(r=>!r.acertou||r.confianca!=="certeza").length/RS.length));
   for(let i=S.length;i<n-1;i++){
     const a=add(ini,7*i),cob=cobre(a),f=fz(add(a,3)),dq=dia.map(v=>Math.min(50,Math.round(v*FQ[f])));let area,txt,tipo="des",tema="",sa=null;
     if(cob.length){const p=cob[i%cob.length];area=p.area;tipo=p.tipo;txt=TIPOS[p.tipo][1]+": "+nome(area);tema=p.tema;
@@ -2072,19 +2245,30 @@ function montarAdapt(prova){
     cont[area]++;R[tipo==="int"?"rod":tipo==="fac"?"fac":"des"]++;R.porArea[area]=(R.porArea[area]||0)+1;
     /* recuperação: a partir da semana seguinte à atual, no máximo o dobro do dia, só em dias com horas */
     let rec=0;
-    if(falta>0&&(i>atual||pd(hoje)<ini)){let quer=Math.min(falta,alvo);const dd=[0,1,2,3,4].filter(j=>dq[j]>0);
+    /* com o banco repartido, recuperar não traz questão nova nenhuma (as que sobram já estão divididas): só com banco de sobra */
+    if(falta>0&&!limitado&&(i>atual||pd(hoje)<ini)){let quer=Math.min(falta,alvo);const dd=[0,1,2,3,4].filter(j=>dq[j]>0);
       while(quer>0&&dd.length){let deu=false;for(const j of dd){if(quer<=0)break;if(dq[j]<Math.min(50,Math.max(1,Math.round(dia[j]*FQ[f]))*2)){dq[j]++;quer--;rec++;deu=true}}if(!deu)break}
       falta-=rec;R.rec+=rec}
-    const sem=dq.reduce((x,y)=>x+y,0),w={area,fonte:""};
-    if(sem){let de=base;if(usoB[area]+sem>livres(area,base))de=todos;usoB[area]+=sem;
+    let sem=dq.reduce((x,y)=>x+y,0),sq=Math.min(50,Math.round(sab*(f>=2?1.5:FQ[f])));const w={area,fonte:""};
+    /* novas desta semana: com o banco limitado, a parte dela no que sobra; sem limite, a meta inteira */
+    const capI=capOf(i);let nov=null,nsab=sq;
+    if(limitado){const quer=capRest>0?Math.round(remTot*capI/capRest):0,k=sem+sq?Math.min(1,quer/(sem+sq)):0;nov=dq.map(v=>Math.round(v*k));nsab=Math.round(sq*k);
+      /* meta honesta: além das novas, só dá para refazer o que voltou (a parte que não foi acerto com certeza); o tempo que sobra é de teoria */
+      const ate=v=>Math.max(v,Math.round(v/(1-fe)));if(quer>0)for(let j=0;j<5;j++){dq[j]=Math.min(dq[j],ate(nov[j]))}if(quer>0){sq=Math.min(sq,ate(nsab));sem=dq.reduce((x,y)=>x+y,0)}}
+    capRest-=capI;
+    if(sem){const nn=nov?nov.reduce((x,y)=>x+y,0):sem;let qa=area;
+      if(rem[area]<nn){const o=maisLivre(area);if(o&&rem[o]>rem[area]){qa=o;txt+=" · novas de "+nome(o)+" ("+(rem[area]?"quase acabando":"acabaram as")+" de "+nome(area)+")"}}
+      let de=base;if(limitado||usoB[qa]+nn>livres(qa,base))de=todos;usoB[qa]+=nn;gasta(qa,nn);
       w.banco={de:[...de],porDia:Math.max(1,Math.round(sem/dq.filter(v=>v>0).length)),dia:dq};
-      if(tema){const k=area+"|"+tema;usoT[k]=(usoT[k]||0)+sem;if(usoT[k]<=livres(area,de,tema))w.banco.tema=tema;else txt+=" (tema "+tema+" esgotado: área toda)"}
+      if(qa!==area)w.banco.area=qa;
+      if(nov)w.banco.nov=nov;
+      if(tema&&qa===area){const k=area+"|"+tema;usoT[k]=(usoT[k]||0)+nn;if(usoT[k]<=livres(area,de,tema))w.banco.tema=tema;else txt+=" (tema "+tema+" esgotado: área toda)"}
     }else R.semQ++;
-    const sq=Math.min(50,Math.round(sab*(f>=2?1.5:FQ[f])));
-    if(sq&&sa){w.sabado={area:sa,de:[...todos],porDia:sq};usoB[sa]+=sq;cont[sa]+=.3}
+    if(sq&&sa){let qs=sa;if(rem[sa]<nsab){const o=maisLivre(sa,w.banco&&w.banco.area||area);if(o&&rem[o]>rem[sa])qs=o}
+      w.sabado={area:qs,de:[...todos],porDia:sq};if(limitado)w.sabado.nov=nsab;gasta(qs,nsab);usoB[qs]+=nsab;cont[sa]+=.3}
     w.novos=FN[f];
     if(rec)w.rec=rec;
-    w.fonte=FASES[f][0]+" · "+txt+(sq&&f>=2?" · sábado de simulado":"")+(w.banco&&w.banco.tema?" · "+w.banco.tema:"")+(rec?" · +"+rec+" de recuperação":"");
+    w.fonte=FASES[f][0]+" · "+txt+(sq&&f>=2?" · sábado de simulado":"")+(w.banco&&w.banco.tema?" · "+w.banco.tema:"")+(rec?" · +"+rec+" de recuperação":"")+(limitado&&w.banco?" · "+((nov?nov.reduce((x,y)=>x+y,0):0)+(w.sabado&&w.sabado.nov||0))+" novas, o resto refazendo erradas":"");
     S.push(w);
   }
   if(n>1)S.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
@@ -2124,10 +2308,11 @@ function renderRot(){
     const BB=datasTL(),hh=pd(hoje)<ini?new Date(ini):pd(hoje);let fa=3;for(let j=0;j<4;j++)if(hh<BB[j+1]){fa=j;break}
     info=`Suas horas comportam cerca de <b>${tot} questões por semana</b> (${DN.slice(0,6).map((d,i)=>d+" "+(i<5?dia[i]:sab)).join(", ")}). Na fase atual, <b>${FASES[fa][0]}</b>, ${["entram 60% disso (o resto do tempo é teoria)","entra tudo isso","entra tudo isso, com sábado de simulado maior","entram 20% a mais, e o Anki fica só nas revisões"][fa]}.`+
       (rot.des?(fr.length?` Áreas com menos acerto, que ganham mais semanas livres: ${esc(fr.join(", "))}.`:" Ainda há poucas questões por área para medir o desempenho: as semanas livres alternam as áreas."):"")+
-      (rot.rec?(R.atraso.tot?` <b>${R.atraso.tot} questões atrasadas</b> voltam nas próximas semanas${R.sobra?" ("+R.sobra+" não couberam nas suas horas)":""}.`:" Nenhuma questão atrasada até agora."):"");
+      (rot.rec?(R.atraso.tot?` <b>${R.atraso.tot} questões atrasadas</b> voltam nas próximas semanas${R.sobra?" ("+R.sobra+" não couberam nas suas horas)":""}.`:" Nenhuma questão atrasada até agora."):"")+
+      (R.banco&&R.banco.limitado?` <b>O banco tem ${R.banco.livres} questões novas para você, e suas horas comportam ${R.banco.cap} até a prova.</b> Por isso as novas são repartidas para durar até o fim (cerca de ${Math.round(R.banco.livres/Math.max(1,R.n-R.atual-1))} por semana), e o resto da meta de cada dia são questões que você errou há mais de ${REFAZER} dias, para refazer. Quando entrarem provas novas no banco, o plano passa a usá-las na próxima adaptação.`:"");
     const fut=P.semanas.slice(R.atual,R.atual+8);
     prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?"":`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':'<span class="rtag d">reforço</span>');
-      return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?"Semana da prova: descanso":esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões":" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
+      return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?"Semana da prova: descanso":esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões"+(Array.isArray(s.banco.nov)?" ("+s.banco.nov.reduce((x,y)=>x+y,0)+" novas)":""):" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
       ${P.semanas.length-R.atual>8?`<p class="pc">e mais ${P.semanas.length-R.atual-8} semanas até a prova (${fmtD(pd(R.prova))}).</p>`:""}`:"";
   }
   B.innerHTML=`<h3>Minha rotina${PERFIS.length>1?" · "+esc(me.nome):""}</h3>
@@ -2397,6 +2582,7 @@ render();
     if(c.exists)prep={...c.data()};
     try{const mt=await db.doc("metas/atual").get();if(mt.exists)metas={...metas,...mt.data()}}catch(e){}
     try{const ro=await db.doc("rotina/atual").get();if(ro.exists)rot=limpaRot(ro.data())}catch(e){}
+    try{const rf=await db.collection("refeitas").get();rf.docs.forEach(x=>{const v=x.data();if(v&&v.id)ref[v.id]={...v}})}catch(e){}
     renderMetas();lembrete();
     st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
