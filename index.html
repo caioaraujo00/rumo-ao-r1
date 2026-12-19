@@ -770,17 +770,20 @@ function localDb(){
 /* ---- Nuvem: login com Google (Firebase) e sincronização entre aparelhos ----
    Os dados continuam no localStorage. Com login, cada gravação vai também para o Firestore em
    users/<uid>/d/<caminho codificado> = {p:caminho, v:JSON, del:true se apagado, t:hora do servidor}.
-   Chaves que começam com "_" (aba aberta, perfil em uso, prova em andamento) ficam só neste aparelho. */
+   Chaves que começam com "_" (aba aberta, perfil em uso, data do último backup) ficam só neste aparelho; simulado, treino e modo prova sincronizam (nvSincK). */
 const FB_CFG={apiKey:"AIzaSyBpl50LQKkgXpiQIJeRfHq-R3COFqRlqQI",authDomain:"rumo-ao-r1-c6f02.firebaseapp.com",projectId:"rumo-ao-r1-c6f02",storageBucket:"rumo-ao-r1-c6f02.firebasestorage.app",messagingSenderId:"770835062857",appId:"1:770835062857:web:0328428129e3d1b8e2df98"};
 const FBV="13.4.0";
 const NV={u:null,f:null,mud:0};
 const nvJ=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const nvS=(k,v)=>lsSet(LS+k,JSON.stringify(v));
-const nvDados=()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS)&&k.length>LS.length&&k[LS.length]!=="_")r.push(k.slice(LS.length))}return r};
+/* sobem para a nuvem: tudo que não começa com "_", mais o simulado, o treino e o modo prova (em andamento e histórico) de cada perfil */
+const nvSincK=p=>p[0]!=="_"||/^_(simulado|treino|prova|provas)(@|$)/.test(p);
+const nvDados=()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS)&&k.length>LS.length&&nvSincK(k.slice(LS.length)))r.push(k.slice(LS.length))}return r};
 function nvPend(p,on){const s=new Set(nvJ("_nvpend",[]));if(on)s.add(p);else s.delete(p);nvS("_nvpend",[...s])}
 let nvFila=null;
+const lsSetS=(k,v)=>{lsSet(k,v);nvMudou(k.slice(LS.length))}; /* grava neste aparelho e manda para a nuvem */
 function nvMudou(p){
-  if(!FB_CFG||p[0]==="_"||!nvJ("_nvdono",null))return;
+  if(!FB_CFG||!nvSincK(p)||!nvJ("_nvdono",null))return;
   nvPend(p,true);if(!NV.u)return;
   clearTimeout(nvFila);nvFila=setTimeout(()=>nvEnviar().catch(()=>st("Sem internet: as mudanças sobem para a nuvem quando a conexão voltar.")),800);
 }
@@ -1058,6 +1061,7 @@ function registrar(id,L,conf,sim,extra){
 }
 function responder(id,conf,sim){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
+  if(resp[id]&&!(teste&&!sim&&teste.id===id))return; /* já respondida: evita contar duas vezes num clique duplo */
   const t=Date.now(),ac=L===q.gabarito;
   const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n};
   if(!ac||conf==="chute")r.erro="e"+t;
@@ -1351,11 +1355,11 @@ function bkInfo(){
   $("bkinfo").innerHTML=esc(onde)+`<br><b${n&&(!u||dd>=7)?' class="alerta"':""}>${esc(ult)}</b>`;
 }
 $("bkout").onclick=async()=>{
-  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),preparo:prep,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
+  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),preparo:prep,metas,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
-  $("bkmsg").innerHTML=`<p class="qmsg">Backup baixado: <b>${esc(nomeArq)}</b>, na pasta de downloads (${o.dias.length} dias, ${o.respostas.length} questões respondidas, ${o.erros.length} erros).</p>`;
+  $("bkmsg").innerHTML=`<p class="qmsg">Backup baixado: <b>${esc(nomeArq)}</b>, na pasta de downloads (${o.dias.length} ${o.dias.length===1?"dia":"dias"}, ${o.respostas.length} ${o.respostas.length===1?"questão respondida":"questões respondidas"}, ${o.erros.length} ${o.erros.length===1?"erro":"erros"}).</p>`;
 };
 let bkNovo=null;
 $("bkfile").addEventListener("change",async ev=>{
@@ -1363,7 +1367,7 @@ $("bkfile").addEventListener("change",async ev=>{
   try{const o=JSON.parse(await f.text());if(!o||o.app!=="Residencia 2029"||!Array.isArray(o.dias)||!Array.isArray(o.erros))throw 0;bkNovo=o}
   catch(e){bkNovo=null;$("bkmsg").innerHTML=`<p class="qmsg">Esse arquivo não é um backup desta página.</p>`;return}
   const dt=new Date(bkNovo.exportado),quando=isNaN(dt)?"":" de "+dt.getDate()+" "+MES[dt.getMonth()]+" "+dt.getFullYear();
-  $("bkmsg").innerHTML=`<div class="note"><b>Restaurar o backup${esc(quando)}?</b><br>${bkNovo.dias.length} dias, ${(bkNovo.respostas||[]).length} questões respondidas, ${bkNovo.erros.length} erros${bkNovo.plano?" e o plano das semanas":""}. Tudo o que está no backup entra aqui${bkNovo.plano?" (o plano do backup substitui o daqui)":""}; se um dia, questão ou erro já existir aqui, fica a versão do backup. O resto continua como está.<div class="nav"><button class="btn pri" type="button" id="bkok">Restaurar</button><button class="btn" type="button" id="bkno">Cancelar</button></div></div>`;
+  $("bkmsg").innerHTML=`<div class="note"><b>Restaurar o backup${esc(quando)}?</b><br>${bkNovo.dias.length} ${bkNovo.dias.length===1?"dia":"dias"}, ${(bkNovo.respostas||[]).length} ${(bkNovo.respostas||[]).length===1?"questão respondida":"questões respondidas"}, ${bkNovo.erros.length} ${bkNovo.erros.length===1?"erro":"erros"}${bkNovo.plano?" e o plano das semanas":""}. Tudo o que está no backup entra aqui${bkNovo.plano?" (o plano do backup substitui o daqui)":""}; se um dia, questão ou erro já existir aqui, fica a versão do backup. O resto continua como está.<div class="nav"><button class="btn pri" type="button" id="bkok">Restaurar</button><button class="btn" type="button" id="bkno">Cancelar</button></div></div>`;
 });
 $("bkmsg").addEventListener("click",async ev=>{
   const b=ev.target.closest("button");if(!b)return;
@@ -1375,6 +1379,7 @@ $("bkmsg").addEventListener("click",async ev=>{
     ...o.erros.filter(v=>v&&v.id).map(v=>["erros/"+v.id,v,()=>{erros[v.id]=v}]),
     ...(o.respostas||[]).filter(v=>v&&v.id).map(v=>["respostas/"+v.id,v,()=>{resp[v.id]=v}])];
   if(o.preparo&&typeof o.preparo==="object"){const p={...prep,...o.preparo};it.push(["preparo/itens",p,()=>{prep=p}])}
+  if(o.metas&&typeof o.metas==="object"){const m={...metas,...o.metas};it.push(["metas/atual",m,()=>{metas=m}])}
   const pl=limpaPlano(o.plano);if(pl){pl.t=Date.now();it.push(["plano/atual",pl,()=>{aplicarPlano(pl);rasc=null;rascN=null}])}
   let n=0;
   try{for(const [p,v,f] of it){await db.doc(p).set(v);f();if(++n%25===0)$("bkmsg").innerHTML=`<p class="qmsg">Restaurando… ${n} de ${it.length}</p>`}
@@ -1518,10 +1523,10 @@ async function renderSim(){
   L.innerHTML=h;
 }
 $("simbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
-  if(b.id==="simnovo"){lsSet(SIMK,"null");renderSim();return}
+  if(b.id==="simnovo"){lsSetS(SIMK,"null");renderSim();return}
   if(b.id==="simgo"){const s=montarSim(+$("simn").value||10);
     if(!s||s.vazio){$("simbox").insertAdjacentHTML("beforeend",'<p class="qmsg alerta">Não sobrou questão nova nesses assuntos. Responda mais questões para mudar a lista.</p>');return}
-    lsSet(SIMK,JSON.stringify(s));renderSim()}
+    lsSetS(SIMK,JSON.stringify(s));renderSim()}
 });
 $("simlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;const id=b.dataset.q;if(!id)return;
@@ -1572,9 +1577,9 @@ async function apagarPerfil(id){
   const pre="u/"+id+"/";
   try{for(const c of ["dias","erros","respostas"]){const g=await rawDb.collection(pre+c).get();
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
-    for(const d of ["preparo/itens","plano/atual"])await rawDb.doc(pre+d).delete();
+    for(const d of ["preparo/itens","plano/atual","metas/atual"])await rawDb.doc(pre+d).delete();
   }catch(e){}
-  try{localStorage.removeItem(LS+"_simulado@"+id);localStorage.removeItem(LS+"_ultimoBackup@"+id)}catch(e){}
+  try{["_simulado","_ultimoBackup","_treino","_prova","_provas"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
 }
 $("uchip").addEventListener("click",()=>aba("user"));
@@ -1772,10 +1777,10 @@ async function renderTreino(){
 $("trbox").addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="trA"){trA=t.value;trT="";trS=""}else if(t.id==="trT"){trT=t.value;trS=""}else if(t.id==="trS")trS=t.value;else if(t.id==="trN")trN=+t.value;else return;renderTrBox()});
 $("trbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
-  if(b.id==="trfim"){lsSet(TRK,"null");renderTreino();return}
+  if(b.id==="trfim"){lsSetS(TRK,"null");renderTreino();return}
   if(b.id==="trgo"){const l=IDX.filter(q=>q.a===trA&&livreQ(q)&&(!trT||q.t===trT)&&(!trS||q.s===trS)).sort((x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n);
     const ids=comGrupo(l,livreQ).slice(0,trN);if(!ids.length)return;
-    lsSet(TRK,JSON.stringify({ids,rot:[nome(trA),trT,trS].filter(Boolean).join(" › ")}));renderTreino()}
+    lsSetS(TRK,JSON.stringify({ids,rot:[nome(trA),trT,trS].filter(Boolean).join(" › ")}));renderTreino()}
 });
 $("trlist").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const id=b.dataset.q;if(!id)return;
   if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");c.querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});c.querySelectorAll("[data-conf]").forEach(x=>x.disabled=false);return}
@@ -1816,7 +1821,7 @@ async function renderProva(){
     t.textContent=mmss(rest);$("pvbar").classList.toggle("pouco",rest<300);if(rest<=0){clearInterval(pvTick);entregar(true)}};
   tick();pvTick=setInterval(tick,1000);
   L.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;
-    if(b.dataset.pq){const id=b.dataset.pq;st.m[id]=b.dataset.l;lsSet(PVK,JSON.stringify(st));
+    if(b.dataset.pq){const id=b.dataset.pq;st.m[id]=b.dataset.l;lsSetS(PVK,JSON.stringify(st));
       b.closest(".alts").querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});
       const a=$("pvnum").querySelector(`[data-i="${ids.indexOf(id)}"]`);if(a)a.classList.add("r");conta();return}
     if(b.id==="pvent"){const f=ids.length-Object.keys(st.m).length;
@@ -1832,8 +1837,8 @@ function entregar(porTempo){
   st.ids.forEach(id=>{const m=IDM[id],q=full(id),L=st.m[id],x=ar[m.a]||(ar[m.a]={q:0,ac:0});x.q++;
     if(L){const r=registrar(id,L,"certeza",true,{modo:"prova"});if(r.acertou){ac++;x.ac++}}});
   const n=st.ids.length,nota=Math.round(ac/n*100),min=Math.round(Math.min(st.dur,(Date.now()-st.ini)/1000)/60);
-  st.fim=Date.now();st.res={ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte()};lsSet(PVK,JSON.stringify(st));
-  const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSet(PVH,JSON.stringify(H.slice(-30)));
+  st.fim=Date.now();st.res={ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte()};lsSetS(PVK,JSON.stringify(st));
+  const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSetS(PVH,JSON.stringify(H.slice(-30)));
   window.FX_last=null;figs();renderAreas();renderErros();renderProva();
   if(window.FX&&nota>=(pvCorte()||70)){const r=$("pvlist").getBoundingClientRect();FX.confete(innerWidth/2,Math.max(80,r.top),90,1.6)}
 }
@@ -1859,7 +1864,7 @@ async function renderPvResultado(st){
 }
 $("pvbox").addEventListener("change",ev=>{const t=ev.target;if(t.id==="pvN")pvN=+t.value;else if(t.id==="pvA")pvA=t.value;else if(t.id==="pvMin"){const v=parseFloat(String(t.value).replace(",","."));pvMin=isNaN(v)?2.4:Math.max(1,Math.min(6,v))}else return;renderPvBox()});
 $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
-  if(b.id==="pvnova"){lsSet(PVK,"null");renderProva();return}
+  if(b.id==="pvnova"){lsSetS(PVK,"null");renderProva();return}
   if(b.id!=="pvgo")return;
   const ok=q=>!q.x&&!resp[q.id]&&(!pvA||q.a===pvA);
   const sorteia=l=>l.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -1867,7 +1872,7 @@ $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(
   for(const [a,n] of porArea){const res=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&q.r)),liv=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&!q.r));
     ids=ids.concat(comGrupo([...res,...liv],ok).filter(id=>!ids.includes(id)).slice(0,n))}
   if(!ids.length)return;
-  lsSet(PVK,JSON.stringify({ids,m:{},ini:Date.now(),dur:Math.round(ids.length*pvMin*60)}));renderProva();
+  lsSetS(PVK,JSON.stringify({ids,m:{},ini:Date.now(),dur:Math.round(ids.length*pvMin*60)}));renderProva();
   $("p_tr").scrollIntoView({behavior:"smooth"});
 });
 
@@ -1920,7 +1925,7 @@ $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-aba]");
 $("tabs").addEventListener("keydown",ev=>{
   const i=ABAS.indexOf((ev.target.dataset||{}).aba);if(i<0)return;
   const j=ev.key==="ArrowRight"?(i+1)%ABAS.length:ev.key==="ArrowLeft"?(i+ABAS.length-1)%ABAS.length:-1;
-  if(j>=0){ev.preventDefault();aba(ABAS[j],true)}
+  if(j>=0){ev.preventDefault();$("t_"+ABAS[j]).click();$("t_"+ABAS[j]).focus()}
 });
 aba(lsGet(LS+"_aba")||"hoje");if(lsGet(LS+"_aba")==="des")setTimeout(tocarDes,0);addEventListener("introfim",()=>{if(!$("p_des").hidden)tocarDes()});
 
@@ -1930,7 +1935,7 @@ render();
   try{
     if(window.claude&&window.claude.use){db=await window.claude.use("db");modo=db?"claude":""}
     else{db=localDb();modo=db?"local":"";
-      if(db&&FB_CFG){const nvP=nvIniciar().then(()=>1,e=>{st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
+      if(db&&FB_CFG){const nvP=nvIniciar().then(()=>1,e=>{NV.falhou=true;st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
         if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
     if(db){rawDb=db;await carregarPerfis();if(PID!=="p1"){const pre="u/"+PID+"/",d=rawDb;db={doc:p=>d.doc(pre+p),collection:c=>d.collection(pre+c)}}}
     renderUser();
@@ -1944,7 +1949,7 @@ render();
     if(c.exists)prep={...c.data()};
     try{const mt=await db.doc("metas/atual").get();if(mt.exists)metas={...metas,...mt.data()}}catch(e){}
     renderMetas();lembrete();
-    st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
+    st(modo==="local"?(NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
 })();
 }
