@@ -646,7 +646,8 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
       </select></label>
       <label>Tema<input id="e_tema" placeholder="ex.: pré-eclâmpsia" autocomplete="off"></label>
       <label>Fonte<input id="e_fonte" placeholder="ex.: SES-PE 2026.2, q. 14" autocomplete="off"></label>
-      <label class="full">O que levar desta questão<input id="e_levar" autocomplete="off"></label>
+      <label class="full">Pergunta do card (opcional)<input id="e_perg" placeholder="ex.: Qual o tratamento da bronquiolite viral aguda?" autocomplete="off"></label>
+      <label class="full">O que levar desta questão<input id="e_levar" placeholder="vira a resposta do card" autocomplete="off"></label>
       <div class="full"><button class="btn pri" type="submit">Anotar erro</button></div>
     </form>
     <ul class="err" id="elist"></ul>
@@ -928,12 +929,12 @@ function renderErros(){
   if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
   const s=semana(cur);if(s&&document.activeElement!==a)a.value=s.area;
   const fim=ds(add(cur,6)),c=ds(cur);
-  const l=Object.values(erros).filter(e=>e.data>=c&&e.data<=fim).sort((x,y)=>x.t-y.t);
+  const l=Object.values(erros).filter(e=>e.data>=c&&e.data<=fim||c===PLANO.inicio&&e.data<c).sort((x,y)=>x.t-y.t);
   const pend=Object.values(erros).filter(paraCard).length;
   $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
   $("ankiout").disabled=$("ankitxt").disabled=!pend;
   renderFilaHoje();
-  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="o que levar: vira a resposta do card" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
+  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="o que levar: vira a resposta do card" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
 function contaAreas(){
   /* questões do banco: pela área da própria questão (respostas); digitadas à mão (dias.q além das respondidas aqui): área da semana */
@@ -971,10 +972,10 @@ $("ef").addEventListener("submit",ev=>{
   ev.preventDefault();
   const tema=$("e_tema").value.trim();if(!tema){$("e_tema").focus();return}
   const t=Date.now(),id="e"+t;
-  const d=(hoje>=ds(cur)&&hoje<=ds(add(cur,6)))?hoje:ds(cur);
-  const e={id,t,data:d,area:$("e_area").value,tipo:$("e_tipo").value,tema,fonte:$("e_fonte").value.trim(),levar:$("e_levar").value.trim(),card:false};
+  const d=(hoje>=ds(cur)&&hoje<=ds(add(cur,6)))||hoje<PLANO.inicio?hoje:ds(cur); /* antes do início do plano, vale o dia de hoje */
+  const e={id,t,data:d,area:$("e_area").value,tipo:$("e_tipo").value,tema,fonte:$("e_fonte").value.trim(),perg:$("e_perg").value.trim(),levar:$("e_levar").value.trim(),card:false};
   erros[id]=e;save("erros/"+id,e);
-  $("e_tema").value="";$("e_levar").value="";renderErros();renderAreas();$("e_tema").focus();
+  $("e_tema").value="";$("e_perg").value="";$("e_levar").value="";renderErros();renderAreas();$("e_tema").focus();
 });
 $("elist").addEventListener("click",async ev=>{
   const id=ev.target.dataset&&ev.target.dataset.del;if(!id)return;
@@ -1149,6 +1150,8 @@ const ANKI_CX="margin-top:8px;padding:6px 8px;font-size:15px;border-radius:4px;"
 const PROVA_CX=ANKI_CX+"background:#eef8ee;border-left:4px solid #2e8b57;color:#144a2c;";
 const DIV_CX=ANKI_CX+"background:#fff4e5;border-left:4px solid #f0a020;color:#5a3a00;";
 const tagA=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w:.-]+/g,"_").replace(/^_+|_+$/g,"");
+const dataBR=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"")?s.split("-").reverse().join("/"):"";
+const TIPO_ERRO={a:"não sabia o conteúdo",b:"sabia, mas confundi",c:"interpretei mal o enunciado",d:"desatenção",e:"acertei no chute"};
 let ankiIds=[];
 /* uma nota: {guid,f:[Pergunta,Resposta,Extra],deck,tags:[],media:[{nome,data(dataURL)}]} ou null */
 async function notaAnki(e){
@@ -1169,16 +1172,19 @@ async function notaAnki(e){
     if(c&&c.certa)extra+=`<b>Por que ${esc(c.gab||q.gabarito)}:</b> ${esc(c.certa)}`;
     if(c&&mk&&mk!==q.gabarito&&c.erradas&&c.erradas[mk])extra+=`${extra?"<br>":""}<b>Por que não ${esc(mk)}:</b> ${esc(c.erradas[mk])}`;
     if(c&&c.concorda===false)extra+=`<div class="div" style="${DIV_CX}">⚠️ <b>Divergência:</b> a literatura diverge do gabarito oficial.${c.obs?" "+esc(c.obs):""} Na prova, o gabarito oficial foi ${esc(q.gabarito)}.</div>`;
+    else if(c&&c.obs)extra+=/^Diretriz atual/.test(c.obs)?`<div class="div" style="${DIV_CX}">📌 ${esc(c.obs)}</div>`:`${extra?"<br>":""}<b>Obs.:</b> ${esc(c.obs)}`;
     const chute=r?r.acertou&&r.confianca==="chute":e.tipo==="e";
-    extra+=`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(m.p+" "+m.e)}, q. ${m.n}${r?` · você marcou ${esc(r.marcada)}${chute?" no chute":""} (${esc(r.confianca)})`:""}</div>`;
+    const conf={certeza:"com certeza",duvida:"com dúvida",chute:"no chute"}[r&&r.confianca]||(r&&r.confianca?"("+r.confianca+")":"");
+    extra+=`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(m.p+" "+m.e)}, q. ${m.n}${dataBR(e.data)?" · errei em "+dataBR(e.data):""}${r?` · você marcou ${esc(r.marcada)} ${esc(conf)}${chute?" e acertou":""}`:""}</div>`;
     extra+=`<div class="src">${esc(temaDe({tema:m.t,subtema:m.s}))}${c&&c.fonte?" · "+esc(c.fonte):""}</div>`;
     const tags=[chute?"Chute":"Errei","Residencia::"+e.area,"Prova::"+tagA(m.p+"_"+m.e),m.t?"Tema::"+tagA(m.t):""].filter(Boolean);
     return{guid:"rq-"+e.fonte,f:[perg,respo,extra].map(campo),deck,tags,media};
   }
   if(!e.levar)return null;
-  const perg=`<b>${esc(e.tema||"Questão de residência")}.</b> O que eu precisava saber?`;
-  const extra=e.fonte?`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(e.fonte)}</div>`:"";
-  return{guid:"res-"+e.id,f:[perg,esc(e.levar),extra].map(campo),deck,tags:["Errei","Residencia::"+e.area],media:[]};
+  /* erro anotado à mão: a frente é a pergunta que a pessoa escreveu (ou uma pergunta montada com o tema), com o dia e a fonte do erro */
+  const tema=e.tema||"Questão de residência",pq=e.perg?esc(e.perg):`O que eu precisava saber sobre <b>${esc(/^.[a-zà-ú]/.test(tema)?tema.charAt(0).toLowerCase()+tema.slice(1):tema)}</b> e errei?`;
+  const perg=`<b>${esc(areaN)} · ${esc(tema)}</b><br>${pq}<div class="prova" style="${PROVA_CX}">📝 Errei em ${esc(dataBR(e.data))}${e.fonte?" · "+esc(e.fonte):""}${TIPO_ERRO[e.tipo]?" · "+esc(TIPO_ERRO[e.tipo]):""}</div>`;
+  return{guid:"res-"+e.id,f:[perg,esc(e.levar),""].map(campo),deck,tags:["Errei","Residencia::"+e.area,"Tema::"+tagA(tema)],media:[]};
 }
 /* monta as notas da fila; a mesma questão errada mais de uma vez vira uma nota só */
 async function notasDaFila(){
@@ -2211,7 +2217,7 @@ $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(
 });
 
 /* ---- Metas da semana, lembrete e nota de corte ---- */
-let metas={qSem:100,dias:6,acerto:70,corte:75,hora:"20:00",notif:false},mtEdit=false;
+let metas={qSem:null,dias:6,acerto:70,corte:75,hora:"20:00",notif:false},mtEdit=false;
 function renderMetas(){
   const B=$("metas");if(!B)return;const s=semana(cur);
   let q=0,ac=0,ok=0;for(let i=0;i<7;i++){const d=ds(add(cur,i)),v=dias[d]||{};q+=+v.q||0;ac+=+v.ac||0;if(feito(i,v,s))ok++}
@@ -2219,16 +2225,16 @@ function renderMetas(){
   const it=(t,v,m,suf,txt)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<div class="it${v>=m&&m?" ok":""}"><div>${t}<span>${txt||v+suf+" de "+m+suf}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`};
   const dif=ger===null||!metas.corte?"":ger-metas.corte;
   B.innerHTML=`<div class="mt"><div class="mth"><h3>Metas da semana</h3><button class="btn" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div>
-  ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
+  ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem??""}" placeholder="a do plano: ${metaSem(s)||100}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
     <div class="acts"><button class="btn pri" type="button" id="mtsave">Salvar metas</button><button class="btn" type="button" id="mtnot">${metas.notif?"Desligar avisos do navegador":"Ligar avisos do navegador"}</button></div></div>`:""}
-  <div class="mtg">${it("Questões",q,metas.qSem,"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
+  <div class="mtg">${it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
   ${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:""}</div>`;
 }
 async function salvarMetas(){if(!db)return;try{await db.doc("metas/atual").set(metas);st("Metas salvas")}catch(e){st("Não consegui salvar as metas.")}}
 $("metas").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="mted"){mtEdit=!mtEdit;renderMetas();return}
   if(b.id==="mtsave"){const n=(id,d,mx)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.max(0,Math.min(mx,v))};
-    metas={...metas,qSem:n("mq",100,2000),dias:n("md",6,6),acerto:n("ma",70,100),corte:n("mc",75,100),hora:$("mh").value||""};mtEdit=false;await salvarMetas();renderMetas();lembrete();renderPvBox();return}
+    metas={...metas,qSem:$("mq").value.trim()===""?null:n("mq",100,2000),dias:n("md",6,6),acerto:n("ma",70,100),corte:n("mc",75,100),hora:$("mh").value||""};mtEdit=false;await salvarMetas();renderMetas();lembrete();renderPvBox();return}
   if(b.id==="mtnot"){if(!metas.notif&&"Notification" in window){try{const p=await Notification.requestPermission();metas.notif=p==="granted"}catch(e){metas.notif=false}}else metas.notif=false;await salvarMetas();renderMetas();lembrete()}
 });
 let lembT=0;
