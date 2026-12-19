@@ -35,16 +35,17 @@ async function redePrimeiro(req, chave) {
   const c = await caches.open(CACHE);
   const rede = fetch(req).then(r => { if (r && r.ok) c.put(chave, r.clone()); return r; });
   const guardado = () => c.match(chave, { ignoreSearch: true });
+  let tm = 0;
   try {
     return await Promise.race([
       rede,
-      new Promise((_, no) => setTimeout(() => no(new Error("lenta")), 4000))
+      new Promise((_, no) => { tm = setTimeout(() => no(new Error("lenta")), 4000); })
     ]);
   } catch (e) {
     const g = await guardado();
     if (g) { rede.catch(() => {}); return g; }
     return rede; /* nada guardado: espera a rede mesmo */
-  }
+  } finally { clearTimeout(tm); }
 }
 async function guardadoPrimeiro(req) {
   const c = await caches.open(CACHE);
@@ -93,8 +94,9 @@ self.addEventListener("fetch", ev => {
   const u = new URL(req.url);
   if (doSite(u)) {
     if (u.pathname.endsWith("/sw.js")) return;
-    /* a página (com ou sem ?d=, #aba) fica guardada como index.html */
-    const pag = req.mode === "navigate" || u.pathname.endsWith("/") || u.pathname.endsWith("/index.html");
+    /* a página (com ou sem ?d=, #aba) fica guardada como index.html; abrir outro arquivo do site direto na barra
+       (banco/indice.json, um ícone) não pode tomar o lugar da página guardada */
+    const pag = u.pathname.endsWith("/") || u.pathname.endsWith("/index.html");
     const chave = pag ? new URL("index.html", self.registration.scope).href : u.origin + u.pathname;
     ev.respondWith(redePrimeiro(req, chave));
   } else if (fixo(u)) ev.respondWith(guardadoPrimeiro(req));

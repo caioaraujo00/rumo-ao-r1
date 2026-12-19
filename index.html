@@ -962,13 +962,23 @@ function localDb(){
    Chaves que começam com "_" (aba aberta, perfil em uso, data do último backup) ficam só neste aparelho; simulado, treino e modo prova sincronizam (nvSincK). */
 const FB_CFG={apiKey:"AIzaSyBpl50LQKkgXpiQIJeRfHq-R3COFqRlqQI",authDomain:"rumo-ao-r1-c6f02.firebaseapp.com",projectId:"rumo-ao-r1-c6f02",storageBucket:"rumo-ao-r1-c6f02.firebasestorage.app",messagingSenderId:"770835062857",appId:"1:770835062857:web:0328428129e3d1b8e2df98"};
 const FBV="13.4.0";
-const NV={u:null,f:null,mud:0};
+const NV={u:null,f:null,mud:0,sub:{}};
 const nvJ=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const nvS=(k,v)=>lsSet(LS+k,JSON.stringify(v));
 /* sobem para a nuvem: tudo que não começa com "_", mais o simulado, o treino e o modo prova (em andamento e histórico) de cada perfil */
 const nvSincK=p=>p[0]!=="_"||/^_(simulado|treino|prova|provas)(@|$)/.test(p);
 const nvDados=()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS)&&k.length>LS.length&&nvSincK(k.slice(LS.length)))r.push(k.slice(LS.length))}return r};
 function nvPend(p,on){const s=new Set(nvJ("_nvpend",[]));if(on)s.add(p);else s.delete(p);nvS("_nvpend",[...s])}
+/* tira da lista de pendentes de uma vez só (no primeiro login são milhares de chaves) */
+function nvPendTira(ps){if(!ps.length)return;const s=new Set(nvJ("_nvpend",[]));ps.forEach(p=>s.delete(p));nvS("_nvpend",[...s])}
+/* o mesmo dia marcado em dois aparelhos antes de sincronizar: junta as marcações em vez de uma apagar a outra */
+const nvEhDia=p=>/^(u\/[^/]+\/)?dias\/\d{4}-\d{2}-\d{2}$/.test(p);
+function nvJuntaDia(a,b){
+  try{const A=JSON.parse(a)||{},B=JSON.parse(b)||{},o={...B,...A};
+    ["anki","erros","rev"].forEach(k=>{if(A[k]||B[k])o[k]=true});
+    ["q","ac"].forEach(k=>{if(A[k]!=null||B[k]!=null)o[k]=Math.max(+A[k]||0,+B[k]||0)});
+    if(o.ac>o.q)o.ac=o.q;return JSON.stringify(o)}catch(e){return a}
+}
 let nvFila=null;
 const lsSetS=(k,v)=>{lsSet(k,v);nvMudou(k.slice(LS.length))}; /* grava neste aparelho e manda para a nuvem */
 function nvMudou(p){
@@ -981,29 +991,74 @@ async function nvEnviar(){ /* sobe para a nuvem o estado local de tudo que está
   /* lotes de até 400 documentos e ~6 milhões de caracteres (prints de questões de outros bancos pesam), abaixo do limite do Firestore */
   for(let i=0,j;i<paths.length;i=j){
     let tam=0;for(j=i;j<paths.length&&j-i<400;j++){const n=(localStorage.getItem(LS+paths[j])||"").length;if(j>i&&tam+n>6e6)break;tam+=n}
-    const b=m.writeBatch(F),parte=paths.slice(i,j);
-    for(const p of parte){const v=localStorage.getItem(LS+p),ref=m.doc(F,"users",uid,"d",encodeURIComponent(p));
+    const b=m.writeBatch(F),parte=paths.slice(i,j),env={};
+    for(const p of parte){const v=localStorage.getItem(LS+p),ref=m.doc(F,"users",uid,"d",encodeURIComponent(p));env[p]=v;
       b.set(ref,v==null?{p,del:true,t:m.serverTimestamp()}:{p,v,t:m.serverTimestamp()})}
-    await b.commit();parte.forEach(p=>nvPend(p,false));
+    await b.commit();parte.forEach(p=>{NV.sub[p]=env[p]});
+    /* só sai da fila o que não mudou enquanto subia (sem internet o envio pode demorar); o que mudou sobe de novo */
+    nvPendTira(parte.filter(p=>localStorage.getItem(LS+p)===env[p]));
   }
 }
-async function nvBaixar(){ /* traz da nuvem o que mudou desde a última vez; o que está pendente aqui vale mais */
+async function nvBaixar(){ /* traz da nuvem o que mudou desde a última vez; o que está pendente aqui vale mais (o dia marcado nos dois aparelhos se junta) */
   const {db:F,m}=NV.f,uid=NV.u.uid,last=nvJ("_nvlast",0),pend=new Set(nvJ("_nvpend",[])),col=m.collection(F,"users",uid,"d");
   const g=await m.getDocs(last?m.query(col,m.where("t",">=",m.Timestamp.fromMillis(last))):col);
-  let n=0,max=last;const vistos=new Set();
-  g.forEach(x=>{const d=x.data();if(!d||!d.p)return;const t=d.t&&d.t.toMillis?d.t.toMillis():0;if(t>max)max=t;vistos.add(d.p);if(pend.has(d.p))return;
+  let n=0,max=last,falhou=false;const vistos=new Set(),mud=[],junta=[];
+  g.forEach(x=>{const d=x.data();if(!d||!d.p)return;const t=d.t&&d.t.toMillis?d.t.toMillis():0;if(t>max)max=t;vistos.add(d.p);
     const cur=localStorage.getItem(LS+d.p);
-    try{if(d.del){if(cur!=null){localStorage.removeItem(LS+d.p);n++}}else if(cur!==d.v){localStorage.setItem(LS+d.p,d.v);n++}}catch(e){}});
-  nvS("_nvlast",max);return{n,vistos,primeira:!last};
+    try{
+      /* pendente aqui: vale o daqui; se for um dia que o outro aparelho também marcou (e não é o eco do que este mandou), junta os dois */
+      if(pend.has(d.p)){if(nvEhDia(d.p)&&!d.del&&cur!=null&&cur!==d.v&&d.v!==NV.sub[d.p]){const j=nvJuntaDia(cur,d.v);if(j!==cur){localStorage.setItem(LS+d.p,j);n++;mud.push(d.p);junta.push(d.p)}}return}
+      if(d.del){if(cur!=null){localStorage.removeItem(LS+d.p);n++;mud.push(d.p)}}else if(cur!==d.v){localStorage.setItem(LS+d.p,d.v);n++;mud.push(d.p)}
+    }catch(e){falhou=true}});
+  /* não coube no navegador (espaço cheio): não avança a marca, para tentar de novo na próxima vez em vez de perder */
+  if(falhou)st("O espaço deste navegador acabou: parte dos dados da sua conta não coube aqui. Veja a aba Usuário.");
+  else nvS("_nvlast",max);
+  junta.forEach(nvMudou); /* o dia juntado sobe para a nuvem */
+  return{n,vistos,mud,primeira:!last};
 }
+/* o que chegou da nuvem com a página aberta: atualiza na hora o perfil em uso, sem recarregar; false = precisa recarregar */
+function nvAplicar(paths){
+  const pre=PID==="p1"?"":"u/"+PID+"/",meu=PID==="p1"?/^_(simulado|treino|prova|provas)$/:new RegExp("^_(simulado|treino|prova|provas)@"+PID+"$");
+  let ok=true,ex=false,pl=false;
+  for(const p of paths){
+    if(p[0]==="_"){if(meu.test(p))ex=true;continue}
+    if(p==="perfis/lista"){const x=nvJ(p,null);if(x&&Array.isArray(x.perfis))PERFIS=x.perfis;if(!PERFIS.some(q=>q.id===PID))ok=false;continue}
+    if(!p.startsWith(pre)||(PID==="p1"&&p.startsWith("u/")))continue; /* outro perfil: aparece quando entrar nele */
+    const r=p.slice(pre.length),i=r.indexOf("/"),c=r.slice(0,i),k=r.slice(i+1),v=nvJ(p,null);
+    if(c==="dias"){if(v)dias[k]=v;else delete dias[k]}
+    else if(c==="erros"){if(v)erros[k]=v;else delete erros[k]}
+    else if(c==="respostas"){if(v)resp[k]=v;else delete resp[k]}
+    else if(c==="refeitas"){if(v)ref[k]=v;else delete ref[k]}
+    else if(r==="preparo/itens")prep=v||{};
+    else if(r==="metas/atual"){if(v)metas={...metas,...v}}
+    else if(r==="rotina/atual"){rot=limpaRot(v);pl=true}
+    else if(r==="plano/atual"){if(!v||!aplicarPlano(v))ok=false;else{if(!rasc)rascN=null;pl=true}}
+    else if(r==="sequencia/dias")FOGO.visto=v;
+    else ok=false;
+  }
+  if(!ok)return false;
+  NV.redes={pl:pl||(NV.redes&&NV.redes.pl),ex:ex||(NV.redes&&NV.redes.ex)};
+  if(nvDigitando())return true; /* escrevendo num campo: redesenha quando sair dele, para não apagar o que está digitando */
+  nvRedesenha();return true;
+}
+const nvDigitando=()=>{const a=document.activeElement;return !!(a&&(a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|file)$/.test(a.type)))};
+function nvRedesenha(){const r=NV.redes;if(!r)return;NV.redes=null;render();renderQ();if(r.pl)renderPlano();if(r.ex){renderSim();renderTreino();renderProva()}if(rawDb)renderUser()}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(NV.redes&&!nvDigitando())nvRedesenha()},0));
+/* com a página aberta e à vista: ao voltar para ela e a cada minuto e meio, sobe o pendente e traz o que o outro aparelho marcou */
+async function nvPuxar(){
+  if(!NV.u||NV.off||!navigator.onLine||document.hidden||NV.puxando||!db)return;NV.puxando=true;
+  try{await nvEnviar();const r=await nvBaixar();if(r.mud.length&&!nvAplicar(r.mud))nvRecarregar()}catch(e){}
+  NV.puxando=false;
+}
+setInterval(nvPuxar,90000);addEventListener("focus",()=>{if(!diaVirou())nvPuxar()});
 async function nvSync(){
   const uid=NV.u.uid,dono=nvJ("_nvdono",null);
   if(dono!==uid){ /* outra conta usou este navegador: os dados dela já estão na nuvem dela */
     if(dono){nvDados().forEach(p=>localStorage.removeItem(LS+p));localStorage.removeItem(LS+"_perfil")}
     ["_nvpend","_nvlast"].forEach(k=>localStorage.removeItem(LS+k));nvS("_nvdono",uid)}
   const r=await nvBaixar();
-  if(r.primeira)nvDados().filter(p=>!r.vistos.has(p)).forEach(p=>nvPend(p,true)); /* primeira vez aqui: sobe o que só existe neste aparelho */
-  await nvEnviar();NV.mud=r.n;return r.n;
+  if(r.primeira){const s=new Set(nvJ("_nvpend",[]));nvDados().filter(p=>!r.vistos.has(p)).forEach(p=>s.add(p));nvS("_nvpend",[...s])} /* primeira vez aqui: sobe o que só existe neste aparelho */
+  await nvEnviar();NV.mud=r.n;return r;
 }
 async function nvCarregar(){
   if(NV.f)return NV.f;const B="https://www.gstatic.com/firebasejs/"+FBV+"/";
@@ -1018,7 +1073,7 @@ async function nvIniciar(){ /* descobre se há login e, se houver, sincroniza an
 }
 /* internet voltou (plantão, metrô): sobe o que foi marcado sem conexão e traz o que mudou no outro aparelho */
 addEventListener("online",async()=>{if(!NV.u)return;
-  try{const n=await nvSync();NV.off=false;NV.falhou=false;st("Conexão de volta: tudo sincronizado com a sua conta");if(n)nvRecarregar()}catch(e){}});
+  try{const r=await nvSync();NV.off=false;NV.falhou=false;st("Conexão de volta: tudo sincronizado com a sua conta");if(r.mud.length&&!nvAplicar(r.mud))nvRecarregar()}catch(e){}});
 addEventListener("offline",()=>{if(NV.u)st("Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.")});
 const nvRecarregar=()=>{try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}location.reload()};
 async function nvEntrar(){
@@ -1037,8 +1092,9 @@ async function nvSair(){
 /* página aberta de um dia para o outro (aba do celular, PC ligado): ao voltar a ela, ou a cada minuto, troca para o dia novo */
 const diaVirou=()=>{if(!document.hidden&&ds(new Date())!==hoje){nvRecarregar();return true}return false};
 setInterval(diaVirou,60000);
-document.addEventListener("visibilitychange",async()=>{if(diaVirou()||!NV.u||!navigator.onLine)return;
-  try{await nvEnviar();if(!document.hidden){const r=await nvBaixar();if(r.n)nvRecarregar()}}catch(e){}});
+document.addEventListener("visibilitychange",async()=>{
+  if(document.hidden){saveJa();if(NV.u&&navigator.onLine)try{await nvEnviar()}catch(e){}return} /* saiu da página: grava e sobe já */
+  if(!diaVirou())nvPuxar()});
 function nvBloco(){
   if(modo!=="local"||!FB_CFG)return"";
   if(NV.u)return`<div class="note"><b>Sincronizado com ${esc(NV.u.email||"a sua conta Google")}.</b> Tudo o que você marca, em todos os perfis, fica igual no PC e no celular quando você entra com a mesma conta.<div class="nav"><button class="btn" type="button" id="nvsair">Sair da conta</button></div></div>`;
@@ -1051,6 +1107,18 @@ function offTexto(){
   if(!OFF.total)return"<b>Usar sem internet.</b> Preparando o site para funcionar sem conexão…";
   if(OFF.feitos>=OFF.total)return`<b>Pronto para usar sem internet.</b> O site e as ${OFF.total} provas do banco, com os comentários, estão guardados neste aparelho. Sem conexão, o que você responde e marca fica salvo aqui${NV.u?" e sobe para a sua conta quando a internet voltar":""}.`;
   return`<b>Guardando as questões para usar sem internet:</b> ${OFF.feitos} de ${OFF.total} provas. ${OFF.erro?"Parou por falta de conexão; continua sozinho quando a internet voltar.":"Pode seguir usando o site enquanto isso."}`;
+}
+/* espaço do navegador: o Chrome guarda ~5,2 milhões de caracteres por site; o banco inteiro respondido ocupa ~1,9 milhão
+   e cada print de questão de outro banco até 90 mil. Passando de 70%, avisa antes de começar a falhar ao salvar. */
+let espacoC=null;
+function espacoBloco(){ /* conta no máximo uma vez por minuto: a aba Usuário é redesenhada a cada resposta */
+  if(espacoC&&Date.now()-espacoC.t<60000)return espacoC.h;espacoC={t:Date.now(),h:espacoConta()};return espacoC.h;
+}
+function espacoConta(){
+  let t=0,pr=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(LS))continue;const v=localStorage.getItem(k)||"";t+=k.length+v.length;if(v.includes('"print":"data:image'))pr++}}catch(e){return""}
+  const p=Math.round(t/5.2e6*100),mil=n=>n<1e6?Math.max(1,Math.round(n/1000))+" mil":(n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+(n<2e6?" milhão":" milhões");
+  if(p<70)return`<p class="pc">Espaço usado neste navegador: ${p}% (${mil(t)} de cerca de 5,2 milhões de caracteres).</p>`;
+  return`<div class="note alerta"><b>O espaço deste navegador está ${p}% cheio.</b> Perto de 100%, o que você marca deixa de ser salvo. ${pr?pr+" prints de questões de outros bancos ocupam boa parte: prefira colar o texto do enunciado em vez do print. ":""}Baixe um backup na aba Backup.</div>`;
 }
 const offBloco=()=>OFF.ok?`<div class="note" id="offl" style="margin-top:16px">${offTexto()}</div>`:"";
 const offPinta=()=>{const e=$("offl");if(e)e.innerHTML=offTexto()};
@@ -1172,6 +1240,8 @@ const paraCard=e=>!e.card&&(doBanco(e)||e.ext||e.tipo==="a"||e.tipo==="b");
 /* questão de outro banco (curso de fora): e.ext=1, curso, enun, marc, cert, print (dataURL jpeg pequeno), levar opcional; sempre vira card */
 const cursosX=()=>[...new Set(Object.values(erros).filter(e=>e.ext&&e.curso).sort((a,b)=>b.t-a.t).map(e=>e.curso))];
 const soSite=()=>lsGet(LS+"_desfil")==="site";
+let errAdiar=false;
+$("elist").addEventListener("focusout",()=>setTimeout(()=>{if(errAdiar&&!$("elist").contains(document.activeElement))renderErros()},0));
 function renderErros(){
   const a=$("e_area");
   if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
@@ -1182,6 +1252,9 @@ function renderErros(){
   $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
   $("ankiout").disabled=$("ankitxt").disabled=!pend;
   renderFilaHoje();renderXForm();
+  /* com o cursor num campo da lista (escrevendo o "o que levar", escolhendo o tipo), redesenhar a lista apagaria o campo
+     que acabou de ser clicado: espera o foco sair da lista */
+  const fa=document.activeElement;if(fa&&fa!==document.body&&$("elist").contains(fa)){errAdiar=true;return}errAdiar=false;
   $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
 /* resumo da questão de outro banco na lista do caderno */
@@ -1256,15 +1329,19 @@ function renderAreas(){
   renderRev();renderDes();if(rawDb)renderUser();renderMetas();if(!$("p_cal").hidden)renderCal();
 }
 
-const timers={};
+const timers={},fila={};
 function save(path,obj){
   if(!db){st("Não salvo: este navegador não está deixando a página guardar dados.");return}
   clearTimeout(timers[path]);st("Salvando…");
-  timers[path]=setTimeout(async()=>{try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe um backup na aba Backup.":"Não consegui salvar. Confira a conexão e marque de novo.")}},500);
+  const grava=async()=>{delete timers[path];delete fila[path];try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe um backup na aba Backup.":"Não consegui salvar. Confira a conexão e marque de novo.")}};
+  fila[path]=grava;timers[path]=setTimeout(grava,500);
 }
+/* fechar a aba, trocar de app no celular ou recarregar logo depois de responder: grava na hora o que ainda esperava os 500 ms */
+function saveJa(){for(const p of Object.keys(fila)){clearTimeout(timers[p]);fila[p]()}}
+addEventListener("pagehide",saveJa);
 document.addEventListener("change",ev=>{
   const el=ev.target;
-  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);renderErros();renderRev();return}
+  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);setTimeout(()=>{renderErros();renderRev()},0);return} /* depois do foco ir para o campo clicado */
   if(el.dataset.p){prep[el.dataset.p]=el.checked;save("preparo/itens",{...prep});renderPrep();return}
   const d=el.dataset.d,k=el.dataset.k;if(!d)return;
   const v={...(dias[d]||{}),d};
@@ -1308,10 +1385,14 @@ const COM={};
 /* ponto-chave do gabarito comentado: vira o "o que levar" pronto do erro (a pessoa pode trocar ou apagar) */
 const chaveDe=id=>{const m=IDM[id],c=m&&(COM[m.p+"_"+m.e]||{})[id];return c&&c.chave?String(c.chave):""};
 async function comentarios(k){if(!(k in COM)){try{COM[k]=await carregar("banco/c/"+encodeURIComponent(k)+".json")}catch(e){COM[k]={}}}return COM[k]}
+/* comentário aberto ou fechado pela pessoa: continua assim quando a lista é redesenhada (ao responder a questão seguinte) */
+const COMA={};
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d.matches&&d.matches("details.com[data-cid]"))COMA[d.dataset.cid]=d.open},true);
 function comentario(id,r){
   const m=IDM[id],c=(COM[m.p+"_"+m.e]||{})[id];if(!c||!c.certa)return "";
   const er=Object.entries(c.erradas||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([L,t])=>`<li><b>${esc(L)}</b><span>${esc(t)}</span></li>`).join("");
-  return `<details class="com"${r.acertou&&r.confianca==="certeza"?"":" open"}><summary>Comentário da questão</summary>
+  const ab=id in COMA?COMA[id]:!(r.acertou&&r.confianca==="certeza");
+  return `<details class="com" data-cid="${esc(id)}"${ab?" open":""}><summary>Comentário da questão</summary>
   <p><b>Por que ${esc(c.gab)}:</b> ${esc(c.certa)}</p>${er?`<ul>${er}</ul>`:""}
   ${c.chave?`<p class="ck"><b>Para levar:</b> ${esc(c.chave)}</p>`:""}
   ${c.obs?`<p class="ob">${c.concorda===false?"<b>Atenção, a literatura diverge do gabarito oficial:</b> ":""}${esc(c.obs)}</p>`:""}
@@ -1331,7 +1412,9 @@ function doDia(){
   if(!c)return{s,dow};
   /* atrasadas: de segunda a sexta, o que faltou nos dias úteis anteriores da semana vem junto hoje */
   const por=c.banco.porDia||5,seg=ds(mon(pd(hoje)));
-  const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&r.data>=seg&&r.data<hoje&&(pd(r.data).getDay()+6)%7<5).length:0;
+  /* feitas antes nesta semana: as novas e também as refeitas (elas contam na meta do dia; sem elas, todo dia parecia ter atrasadas) */
+  const util=r=>r.data>=seg&&r.data<hoje&&(pd(r.data).getDay()+6)%7<5;
+  const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&util(r)).length+Object.values(ref).filter(util).length:0;
   let prev=0;for(let j=0;j<dow&&dow<5;j++)prev+=porDe(s,j);
   /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
   const hj=dow<5?porDe(s,dow):c.sab?por:0,atr=dow<5?Math.min(hj,Math.max(0,prev-antes)):0;
@@ -2089,7 +2172,7 @@ function renderUser(){
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
   const R=Object.values(resp),ac=R.filter(r=>r.acertou).length,E=Object.keys(erros).length,D=Object.values(dias).filter(v=>v.q||v.anki||v.erros||v.rev).length;
-  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}
+  U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}${espacoBloco()}
   <div class="uhero" style="margin-top:16px"><span class="uav g" style="--uc:${esc(me.cor)}">${esc(me.av)}</span>
     <label class="unome">Seu nome<input id="unome" value="${esc(me.nome)}" maxlength="40" autocomplete="off"></label></div>
   <div class="ustats">
@@ -2670,8 +2753,9 @@ async function renderProva(){
 function entregar(porTempo){
   const st=lsJ(PVK);if(!st||st.fim)return;clearInterval(pvTick);
   let ac=0;const ar={};
+  /* a nota sai da marcação da prova; questão já respondida em outro lugar (Hoje, Treino) durante a prova não é gravada de novo */
   st.ids.forEach(id=>{const m=IDM[id],q=full(id),L=st.m[id],x=ar[m.a]||(ar[m.a]={q:0,ac:0});x.q++;
-    if(L){const r=registrar(id,L,"certeza",true,{modo:"prova"});if(r.acertou){ac++;x.ac++}}});
+    if(L){if(!resp[id])registrar(id,L,"certeza",true,{modo:"prova"});if(L===q.gabarito){ac++;x.ac++}}});
   const n=st.ids.length,nota=Math.round(ac/n*100),min=Math.round(Math.min(st.dur,(Date.now()-st.ini)/1000)/60);
   st.fim=Date.now();st.res={ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte()};lsSetS(PVK,JSON.stringify(st));
   const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSetS(PVH,JSON.stringify(H.slice(-30)));
@@ -2863,7 +2947,11 @@ const num=s=>{const m=String(s).match(/^(\d+)/);return m?+m[1]:null};
 });
 /* barras: crescem a partir do valor anterior */
 function barras(box,sel){const el=$(box);if(!el)return;
-  new MutationObserver(ms=>{const old=[];for(const m of ms)m.removedNodes.forEach(n=>n.querySelectorAll&&n.querySelectorAll(sel).forEach(i=>old.push(i.style.width)));
+  new MutationObserver(ms=>{
+    /* só reage quando o gráfico foi redesenhado (ex.: tooltip do mouse entrando/saindo não conta) */
+    const tem=n=>n.nodeType===1&&(n.matches(sel)||n.querySelector(sel));
+    if(!ms.some(m=>[...m.addedNodes].some(tem)||[...m.removedNodes].some(tem)))return;
+    const old=[];for(const m of ms)m.removedNodes.forEach(n=>n.querySelectorAll&&n.querySelectorAll(sel).forEach(i=>old.push(i.style.width)));
     const nov=[...el.querySelectorAll(sel)];if(!nov.length)return;
     nov.forEach((i,k)=>{const alvo=i.style.width;i.style.transition="none";i.style.width=old[k]??"0%";void i.offsetWidth;i.style.transition="";requestAnimationFrame(()=>i.style.width=alvo)});
   }).observe(el,{childList:true});
