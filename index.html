@@ -624,6 +624,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   </div>
   <div id="metas"></div>
   <div id="prep"></div>
+  <div id="ankifila"></div>
   <div class="grid" id="grid"></div>
   <section id="qd">
     <div class="qh"><h2>Questões de hoje</h2><span id="qres"></span></div>
@@ -649,14 +650,14 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
       <div class="full"><button class="btn pri" type="submit">Anotar erro</button></div>
     </form>
     <ul class="err" id="elist"></ul>
-    <div class="nav"><button class="btn" id="ankiout" type="button">Exportar erros para o Anki</button></div>
+    <div class="nav"><button class="btn pri" id="ankiout" type="button">Baixar pacote do Anki</button><button class="btn" id="ankitxt" type="button">Arquivo de texto (Anki no PC)</button></div>
     <p class="bkinfo" id="ankiinfo" style="margin-top:8px;font-size:14px;color:var(--mute)"></p>
     <div id="ankimsg"></div>
   </section>
   <section>
     <h2>Acerto por área</h2>
     <div class="rows" id="areas"></div>
-    <p class="foot">Desde o início. Erros tipo a e b viram cards no deck <b>Residência</b>.</p>
+    <p class="foot">Desde o início. Questões erradas e chutes viram cards no deck <b>Residência</b>; dos erros anotados à mão, só os de tipo a e b.</p>
   </section>
 </div></section>
 
@@ -919,8 +920,9 @@ function renderPrep(){
   if(hoje>=PLANO.inicio&&PREP.every(p=>prep[p[0]])){$("prep").innerHTML="";return}
   $("prep").innerHTML=`<div class="note"><b>Antes de ${pd(PLANO.inicio).getDate()} de janeiro</b><ul>${PREP.map(p=>`<li><label class="chk"><input type="checkbox" data-p="${p[0]}"${prep[p[0]]?" checked":""}><span>${esc(p[1])}</span></label></li>`).join("")}</ul></div>`;
 }
-/* erro que vira card: conteúdo (a ou b), ainda não exportado */
-const paraCard=e=>(e.tipo==="a"||e.tipo==="b")&&!e.card;
+/* erro que vira card (fila do Anki): questão do banco errada ou no chute, ou erro anotado à mão de conteúdo (a ou b); ainda não exportado */
+const doBanco=e=>/^[A-Z0-9]+-\S+-\d+$/.test(e.fonte||"");
+const paraCard=e=>!e.card&&(doBanco(e)||e.tipo==="a"||e.tipo==="b");
 function renderErros(){
   const a=$("e_area");
   if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
@@ -928,8 +930,9 @@ function renderErros(){
   const fim=ds(add(cur,6)),c=ds(cur);
   const l=Object.values(erros).filter(e=>e.data>=c&&e.data<=fim).sort((x,y)=>x.t-y.t);
   const pend=Object.values(erros).filter(paraCard).length;
-  $("ankiinfo").textContent=(pend?pend+(pend>1?" erros de conteúdo (a ou b) ainda sem card. ":" erro de conteúdo (a ou b) ainda sem card. "):"Nenhum erro de conteúdo (a ou b) esperando card. ")+"O botão gera um arquivo que o Anki importa: no Anki, Arquivo > Importar.";
-  $("ankiout").disabled=!pend;
+  $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
+  $("ankiout").disabled=$("ankitxt").disabled=!pend;
+  renderFilaHoje();
   $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="o que levar: vira a resposta do card" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
 function contaAreas(){
@@ -1131,59 +1134,177 @@ async function baixar(nomeArq,txt){
 }
 const erroBaixar=e=>e&&e.code==="declined"?"Download cancelado.":e&&e.code==="unavailable"?"Aqui não dá para baixar arquivos. Abra a página no navegador do computador.":"Não consegui baixar. Tente de novo.";
 
-/* ---- Erros → Anki: arquivo de texto que o Anki importa (Arquivo > Importar), no tipo de nota dos decks do Caio.
-   Questão do banco: pergunta = enunciado + alternativas; resposta = a certa + "Para levar"; extra = comentário + caixa Prova.
-   Erro anotado à mão: pergunta = tema; resposta = o que levar (sem "o que levar", fica de fora).
-   guid = "res-" + id do erro: importar de novo atualiza a nota em vez de duplicar. Deck Residência::<área>, tags Errei e Residencia::<área>. */
-const ANKI_NT="Medicina – Pergunta/Resposta/Extra";
+/* ---- Erros → Anki ----
+   Fila: toda questão do banco errada ou acertada no chute (erro ainda sem card) + erros anotados à mão do tipo a ou b.
+   Botão principal: pacote .apkg montado aqui no navegador (abre no Anki do PC, no AnkiDroid e no AnkiMobile), com as figuras.
+   Mesmo tipo de nota e mesma aparência dos decks do Caio ("Medicina – Pergunta/Resposta/Extra", id fixo 1607392319).
+   Card de questão do banco: frente = enunciado + alternativas; verso = a certa + ponto-chave do gabarito comentado (banco/c);
+   extra = por que a certa, por que a marcada está errada, divergência, caixa Prova, fonte.
+   guid = "rq-" + id da questão: errar a mesma questão de novo atualiza a nota em vez de duplicar. Erro anotado à mão: guid "res-" + id do erro.
+   Deck Residência::<área>; tags Errei ou Chute, Residencia::<área>, Prova::<prova>, Tema::<tema>.
+   Botão secundário: o arquivo de texto antigo (Arquivo > Importar no Anki do PC). */
+const ANKI_NT="Medicina – Pergunta/Resposta/Extra",ANKI_MID=1607392319;
 const campo=s=>String(s??"").replace(/\t/g," ").replace(/\r?\n/g,"<br>");
-const PROVA_CX='margin-top:8px;padding:6px 8px;font-size:15px;border-radius:4px;background:#eef8ee;border-left:4px solid #2e8b57;color:#144a2c;';
+const ANKI_CX="margin-top:8px;padding:6px 8px;font-size:15px;border-radius:4px;";
+const PROVA_CX=ANKI_CX+"background:#eef8ee;border-left:4px solid #2e8b57;color:#144a2c;";
+const DIV_CX=ANKI_CX+"background:#fff4e5;border-left:4px solid #f0a020;color:#5a3a00;";
+const tagA=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w:.-]+/g,"_").replace(/^_+|_+$/g,"");
 let ankiIds=[];
+/* uma nota: {guid,f:[Pergunta,Resposta,Extra],deck,tags:[],media:[{nome,data(dataURL)}]} ou null */
 async function notaAnki(e){
-  const m=IDM[e.fonte],areaN=nome(e.area),tags="Errei Residencia::"+e.area;
+  const m=IDM[e.fonte],areaN=nome(e.area);
   const deck="Residência::"+areaN;
   if(m){
     const k=m.p+"_"+m.e;await edicao(m.p,m.e);await comentarios(k);
     const q=full(e.fonte),c=(COM[k]||{})[e.fonte],r=resp[e.fonte];
+    const media=[];
+    const imgs=q.imagens.filter(s=>/^data:image\/(png|jpe?g|gif|webp);base64,/.test(s)).map((s,i)=>{const ext=s.slice(11,s.indexOf(";")).replace("jpeg","jpg"),n="rr1_"+tagA(e.fonte)+"_"+(i+1)+"."+ext;media.push({nome:n,data:s});return `<img src="${n}">`}).join("");
     const alts=Object.entries(q.alternativas).map(([L,t])=>`<b>${esc(L)})</b> ${esc(t)}`).join("<br>");
-    const perg=`${esc(q.enunciado).replace(/\n/g,"<br>")}${q.imagens.length?`<br><i>(Esta questão tem figura: veja na página Rumo ao R1.)</i>`:""}<br><br>${alts}`;
-    const certa=q.alternativas[q.gabarito];
-    let respo=`<b>${esc(q.gabarito)})</b> ${esc(certa)}`;
-    if(e.levar)respo+=`<br><br><b>Para levar:</b> ${esc(e.levar)}`;
-    let extra="";
-    if(c&&c.certa)extra+=`<b>Por que ${esc(c.gab)}:</b> ${esc(c.certa)}`;
-    if(c&&c.chave)extra+=`${extra?"<br>":""}<b>Chave:</b> ${esc(c.chave)}`;
-    extra+=`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(m.p+" "+m.e)} q. ${m.n}${r?` · você marcou ${esc(r.marcada)} (${esc(r.confianca)})`:""}</div>`;
+    const perg=`<b>${esc(m.t||areaN)}.</b> ${esc(q.enunciado).replace(/\n/g,"<br>")}${imgs}${q.imagens.length&&!imgs?`<br><i>(Esta questão tem figura: veja na página Rumo ao R1.)</i>`:""}<br><br>${alts}`;
+    let respo=`<b>${esc(q.gabarito)}) ${esc(q.alternativas[q.gabarito])}</b>`;
+    const chave=c&&c.chave||"";
+    if(chave)respo+=`<br><br><b>Ponto-chave:</b> ${esc(chave)}`;
+    if(e.levar&&e.levar!==chave)respo+=`<br><br><b>Para levar:</b> ${esc(e.levar)}`;
+    const mk=r&&r.marcada;let extra="";
+    if(c&&c.certa)extra+=`<b>Por que ${esc(c.gab||q.gabarito)}:</b> ${esc(c.certa)}`;
+    if(c&&mk&&mk!==q.gabarito&&c.erradas&&c.erradas[mk])extra+=`${extra?"<br>":""}<b>Por que não ${esc(mk)}:</b> ${esc(c.erradas[mk])}`;
+    if(c&&c.concorda===false)extra+=`<div class="div" style="${DIV_CX}">⚠️ <b>Divergência:</b> a literatura diverge do gabarito oficial.${c.obs?" "+esc(c.obs):""} Na prova, o gabarito oficial foi ${esc(q.gabarito)}.</div>`;
+    const chute=r?r.acertou&&r.confianca==="chute":e.tipo==="e";
+    extra+=`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(m.p+" "+m.e)}, q. ${m.n}${r?` · você marcou ${esc(r.marcada)}${chute?" no chute":""} (${esc(r.confianca)})`:""}</div>`;
     extra+=`<div class="src">${esc(temaDe({tema:m.t,subtema:m.s}))}${c&&c.fonte?" · "+esc(c.fonte):""}</div>`;
-    return["res-"+e.id,campo(perg),campo(respo),campo(extra),deck,tags];
+    const tags=[chute?"Chute":"Errei","Residencia::"+e.area,"Prova::"+tagA(m.p+"_"+m.e),m.t?"Tema::"+tagA(m.t):""].filter(Boolean);
+    return{guid:"rq-"+e.fonte,f:[perg,respo,extra].map(campo),deck,tags,media};
   }
   if(!e.levar)return null;
-  const perg=`${esc(e.tema||"Questão de residência")}: o que eu precisava saber?`;
+  const perg=`<b>${esc(e.tema||"Questão de residência")}.</b> O que eu precisava saber?`;
   const extra=e.fonte?`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(e.fonte)}</div>`:"";
-  return["res-"+e.id,campo(perg),campo(esc(e.levar)),campo(extra),deck,tags];
+  return{guid:"res-"+e.id,f:[perg,esc(e.levar),extra].map(campo),deck,tags:["Errei","Residencia::"+e.area],media:[]};
 }
-$("ankiout").onclick=async()=>{
-  const M=$("ankimsg");
+/* monta as notas da fila; a mesma questão errada mais de uma vez vira uma nota só */
+async function notasDaFila(){
+  const L=Object.values(erros).filter(paraCard).sort((a,b)=>a.t-b.t),notas=[],ids=[],sem=[],vistos={};
+  for(const e of L){
+    if(doBanco(e)&&vistos[e.fonte]){ids.push(e.id);continue}
+    const n=await notaAnki(e);
+    if(n){if(doBanco(e))vistos[e.fonte]=1;notas.push(n);ids.push(e.id)}else sem.push(e);
+  }
+  return{notas,ids,sem};
+}
+/* sql.js (SQLite do .apkg), carregado só na hora de exportar */
+let SQLp=null;
+function carregaSQL(){
+  if(SQLp)return SQLp;
+  const BASES=["https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/","https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/"];
+  const tenta=i=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=BASES[i]+"sql-wasm.js";s.onload=()=>ok(BASES[i]);s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})
+    .catch(()=>{if(i+1<BASES.length)return tenta(i+1);throw new Error("sql.js")});
+  SQLp=tenta(0).then(b=>initSqlJs({locateFile:f=>b+f})).catch(e=>{SQLp=null;throw e});
+  return SQLp;
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zipar(arqs){/* zip sem compressão: [{nome,dados:Uint8Array}] */
+  const enc=new TextEncoder(),partes=[],cen=[];let pos=0;
+  for(const a of arqs){
+    const nm=enc.encode(a.nome),d=a.dados;let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    const ce=new DataView(new ArrayBuffer(46));ce.setUint32(0,0x02014b50,true);ce.setUint16(4,20,true);ce.setUint16(6,20,true);ce.setUint16(8,0x800,true);ce.setUint32(16,c,true);ce.setUint32(20,d.length,true);ce.setUint32(24,d.length,true);ce.setUint16(28,nm.length,true);ce.setUint32(42,pos,true);
+    partes.push(new Uint8Array(h.buffer),nm,d);cen.push(new Uint8Array(ce.buffer),nm);pos+=30+nm.length+d.length;
+  }
+  const tam=cen.reduce((s,x)=>s+x.length,0),fim=new DataView(new ArrayBuffer(22));
+  fim.setUint32(0,0x06054b50,true);fim.setUint16(8,arqs.length,true);fim.setUint16(10,arqs.length,true);fim.setUint32(12,tam,true);fim.setUint32(16,pos,true);
+  const tudo=[...partes,...cen,new Uint8Array(fim.buffer)],out=new Uint8Array(tudo.reduce((s,x)=>s+x.length,0));let o=0;for(const x of tudo){out.set(x,o);o+=x.length}
+  return out;
+}
+const deckId=s=>{let h=2166136261;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return(1<<30)+(h%(1<<30))};
+const ANKI_CSS=`.card{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:19px;text-align:left;line-height:1.45}
+img{max-width:100%;max-height:420px;display:block;margin:8px auto;border-radius:6px}
+.oc img{max-height:560px}
+.resp{font-size:20px}.extra{margin-top:14px;padding-top:10px;border-top:1px dashed #9aa4ae;font-size:16px}
+.src{margin-top:8px;font-size:13px;color:#6b7785;font-style:italic}
+.div{margin-top:8px;padding:6px 8px;background:#fff4e5;border-left:4px solid #f0a020;color:#5a3a00;font-size:15px}
+.prova,.prof,.div{color-scheme:light}
+.cloze{font-weight:bold;color:#2f6fdb}
+.nightMode .src,.night_mode .src{color:#aab4bf}
+.nightMode .cloze,.night_mode .cloze{color:#74a7ff}`;
+async function montarApkg(notas,SQL){
+  const now=Date.now(),s=Math.floor(now/1000),db=new SQL.Database();
+  db.run(`CREATE TABLE col(id integer primary key,crt integer not null,mod integer not null,scm integer not null,ver integer not null,dty integer not null,usn integer not null,ls integer not null,conf text not null,models text not null,decks text not null,dconf text not null,tags text not null);
+CREATE TABLE notes(id integer primary key,guid text not null,mid integer not null,mod integer not null,usn integer not null,tags text not null,flds text not null,sfld integer not null,csum integer not null,flags integer not null,data text not null);
+CREATE TABLE cards(id integer primary key,nid integer not null,did integer not null,ord integer not null,mod integer not null,usn integer not null,type integer not null,queue integer not null,due integer not null,ivl integer not null,factor integer not null,reps integer not null,lapses integer not null,left integer not null,odue integer not null,odid integer not null,flags integer not null,data text not null);
+CREATE TABLE revlog(id integer primary key,cid integer not null,usn integer not null,ease integer not null,ivl integer not null,lastIvl integer not null,factor integer not null,time integer not null,type integer not null);
+CREATE TABLE graves(usn integer not null,oid integer not null,type integer not null);
+CREATE INDEX ix_notes_usn on notes(usn);CREATE INDEX ix_cards_usn on cards(usn);CREATE INDEX ix_revlog_usn on revlog(usn);CREATE INDEX ix_cards_nid on cards(nid);CREATE INDEX ix_cards_sched on cards(did,queue,due);CREATE INDEX ix_revlog_cid on revlog(cid);CREATE INDEX ix_notes_csum on notes(csum);`);
+  const dk=(id,name)=>({collapsed:false,conf:1,desc:"",dyn:0,extendNew:10,extendRev:50,id,lrnToday:[0,0],mod:s,name,newToday:[0,0],revToday:[0,0],timeToday:[0,0],usn:-1});
+  const decks={"1":{...dk(1,"Default"),usn:0}};
+  for(const n of ["Residência",...new Set(notas.map(x=>x.deck))]){const id=deckId(n);decks[id]=dk(id,n)}
+  const fl=n=>({name:n,ord:["Pergunta","Resposta","Extra"].indexOf(n),font:"Liberation Sans",media:[],rtl:false,size:20,sticky:false});
+  const models={[ANKI_MID]:{css:ANKI_CSS,did:deckId("Residência"),flds:["Pergunta","Resposta","Extra"].map(fl),id:String(ANKI_MID),latexPost:"\\end{document}",latexPre:"\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n",latexsvg:false,mod:s,name:ANKI_NT,req:[[0,"all",[0]]],sortf:0,tags:[],
+    tmpls:[{name:"Card 1",qfmt:"{{Pergunta}}",afmt:'{{FrontSide}}<hr id="answer"><div class="resp">{{Resposta}}</div>{{#Extra}}<div class="extra">{{Extra}}</div>{{/Extra}}',ord:0,bafmt:"",bqfmt:"",bfont:"",bsize:0,did:null}],type:0,usn:-1,vers:[]}};
+  const dconf={"1":{autoplay:true,id:1,lapse:{delays:[10],leechAction:0,leechFails:8,minInt:1,mult:0},maxTaken:60,mod:0,name:"Default",new:{bury:true,delays:[1,10],initialFactor:2500,ints:[1,4,7],order:1,perDay:20,separate:true},replayq:true,rev:{bury:true,ease4:1.3,fuzz:0.05,ivlFct:1,maxIvl:36500,minSpace:1,perDay:100},timer:0,usn:0}};
+  const conf={activeDecks:[1],addToCur:true,collapseTime:1200,curDeck:1,curModel:String(ANKI_MID),dueCounts:true,estTimes:true,newBury:true,newSpread:0,nextPos:1,sortBackwards:false,sortType:"noteFld",timeLim:0};
+  db.run("INSERT INTO col VALUES(1,?,?,?,11,0,0,0,?,?,?,?,'{}')",[s-86400,now,now,JSON.stringify(conf),JSON.stringify(models),JSON.stringify(decks),JSON.stringify(dconf)]);
+  const arqs=[],mapa={},vistos={};
+  notas.forEach((n,i)=>{
+    const nid=now+i*2,sfld=n.f[0].replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+    db.run("INSERT INTO notes VALUES(?,?,?,?,-1,?,?,?,0,0,'')",[nid,n.guid,ANKI_MID,s," "+n.tags.join(" ")+" ",n.f.join("\x1f"),sfld]);
+    db.run("INSERT INTO cards VALUES(?,?,?,0,?,-1,0,0,?,0,0,0,0,0,0,0,0,'')",[nid+1,nid,deckId(n.deck),s,i+1]);
+    for(const md of n.media){if(vistos[md.nome])continue;vistos[md.nome]=1;
+      const b=atob(md.data.slice(md.data.indexOf(",")+1)),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
+      mapa[arqs.length]=md.nome;arqs.push({nome:String(arqs.length),dados:u})}
+  });
+  const bd=db.export();db.close();
+  return zipar([{nome:"collection.anki2",dados:bd},{nome:"media",dados:new TextEncoder().encode(JSON.stringify(mapa))},...arqs]);
+}
+function marcaCard(ids){ids.forEach(id=>{if(erros[id]){const e={...erros[id],card:true,anki:hoje};erros[id]=e;save("erros/"+id,e)}})}
+async function exportarApkg(M){
   if(!IDX){M.innerHTML='<p class="qmsg">Espere o banco de questões carregar e tente de novo.</p>';return}
-  const L=Object.values(erros).filter(paraCard).sort((a,b)=>a.t-b.t),linhas=[],ids=[],sem=[];
+  M.innerHTML='<p class="qmsg">Montando o pacote do Anki…</p>';
+  let F,SQL;
+  try{F=await notasDaFila()}catch(err){M.innerHTML='<p class="qmsg">Não consegui montar os cards. Recarregue a página e tente de novo.</p>';return}
+  if(!F.notas.length){M.innerHTML=`<p class="qmsg">Nenhum card para gerar: ${F.sem.length>1?"os erros anotados à mão precisam":"o erro anotado à mão precisa"} do “o que levar”.</p>`;return}
+  try{SQL=await carregaSQL()}catch(err){M.innerHTML='<p class="qmsg">Não consegui carregar o gerador do pacote (precisa de internet). Tente de novo ou use o arquivo de texto.</p>';return}
+  let bytes;try{bytes=await montarApkg(F.notas,SQL)}catch(err){M.innerHTML='<p class="qmsg">Não consegui montar o pacote. Recarregue a página e tente de novo.</p>';return}
+  const n="rumo-ao-r1-anki-"+hoje+".apkg";
+  try{await baixar(n,bytes)}catch(err){M.innerHTML=`<p class="qmsg">${erroBaixar(err)}</p>`;return}
+  marcaCard(F.ids);ankiIds=F.ids;renderErros();
+  const nc=F.notas.length;
+  M.innerHTML=`<div class="note"><b>${nc} ${nc>1?"cards":"card"} em ${esc(n)}</b>, na pasta de downloads.${F.sem.length?` ${F.sem.length} ${F.sem.length>1?"erros anotados à mão ficaram":"erro anotado à mão ficou"} de fora: falta o “o que levar”.`:""}<br>Abra o arquivo: no PC, com dois cliques (ou Arquivo &gt; Importar); no celular, toque nele e escolha AnkiDroid ou Anki. Os cards vão para o deck Residência, separados por área, com as tags Errei ou Chute. Importar o mesmo arquivo de novo não duplica nada.<div class="nav"><button class="btn" type="button" id="ankidesf">Não consegui importar: devolver à fila</button><button class="btn" type="button" id="ankino">Ok</button></div></div>`;
+}
+async function exportarTxt(M){
+  if(!IDX){M.innerHTML='<p class="qmsg">Espere o banco de questões carregar e tente de novo.</p>';return}
+  let F;try{F=await notasDaFila()}catch(err){M.innerHTML='<p class="qmsg">Não consegui montar os cards. Recarregue a página e tente de novo.</p>';return}
+  if(!F.notas.length){M.innerHTML=`<p class="qmsg">Nenhum card para gerar: ${F.sem.length>1?"os erros anotados à mão precisam":"o erro anotado à mão precisa"} do “o que levar”.</p>`;return}
   const aspas=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  try{for(const e of L){const n=await notaAnki(e);if(n){linhas.push(n.map(aspas).join("\t"));ids.push(e.id)}else sem.push(e)}}
-  catch(err){M.innerHTML='<p class="qmsg">Não consegui montar os cards. Recarregue a página e tente de novo.</p>';return}
-  if(!linhas.length){M.innerHTML=`<p class="qmsg">Nenhum card para gerar: ${sem.length>1?"os erros anotados à mão precisam":"o erro anotado à mão precisa"} do “o que levar”.</p>`;return}
+  const linhas=F.notas.map(x=>[x.guid,...x.f,x.deck,x.tags.join(" ")].map(aspas).join("\t"));
   const txt=["#separator:tab","#html:true","#notetype:"+ANKI_NT,"#guid column:1","#deck column:5","#tags column:6",...linhas].join("\n")+"\n";
   const n="residencia-anki-"+hoje+".txt";
   try{await baixar(n,txt)}catch(err){M.innerHTML=`<p class="qmsg">${erroBaixar(err)}</p>`;return}
-  ankiIds=ids;
-  M.innerHTML=`<div class="note"><b>${linhas.length} ${linhas.length>1?"cards":"card"} em ${esc(n)}</b>, na pasta de downloads.${sem.length?` ${sem.length} ${sem.length>1?"erros anotados à mão ficaram":"erro anotado à mão ficou"} de fora: falta o “o que levar”.`:""}<br>No Anki: <b>Arquivo &gt; Importar</b>, escolha o arquivo e confira se o tipo de nota é “${esc(ANKI_NT)}”. Os cards vão para o deck Residência, separados por área, com a tag Errei.<div class="nav"><button class="btn pri" type="button" id="ankiok">Já importei: marcar como card</button><button class="btn" type="button" id="ankino">Ainda não</button></div></div>`;
-};
-$("ankimsg").addEventListener("click",ev=>{
-  const b=ev.target.closest("button");if(!b)return;
-  if(b.id==="ankino"){$("ankimsg").innerHTML="";return}
+  ankiIds=F.ids;
+  M.innerHTML=`<div class="note"><b>${linhas.length} ${linhas.length>1?"cards":"card"} em ${esc(n)}</b>, na pasta de downloads (o arquivo de texto não leva as figuras).<br>No Anki do PC: <b>Arquivo &gt; Importar</b>, escolha o arquivo e confira se o tipo de nota é “${esc(ANKI_NT)}”.<div class="nav"><button class="btn pri" type="button" id="ankiok">Já importei: tirar da fila</button><button class="btn" type="button" id="ankino">Ainda não</button></div></div>`;
+}
+$("ankiout").onclick=()=>exportarApkg($("ankimsg"));
+$("ankitxt").onclick=()=>exportarTxt($("ankimsg"));
+function ankiClick(ev){
+  const b=ev.target.closest("button");if(!b)return;const M=ev.currentTarget.querySelector(".ankim")||ev.currentTarget;
+  if(b.id==="ankifb"){const B=$("ankifila");B.innerHTML='<div class="ankim"></div>';exportarApkg(B.firstChild);return}
+  if(b.id==="ankino"){M.innerHTML="";renderErros();return}
+  if(b.id==="ankidesf"){ankiIds.forEach(id=>{if(erros[id]){const e={...erros[id],card:false};delete e.anki;erros[id]=e;save("erros/"+id,e)}});M.innerHTML=`<p class="qmsg">Devolvidos à fila. Quando quiser, baixe o pacote de novo.</p>`;ankiIds=[];renderErros();return}
   if(b.id!=="ankiok")return;
-  ankiIds.forEach(id=>{if(erros[id]){const e={...erros[id],card:true};erros[id]=e;save("erros/"+id,e)}});
-  $("ankimsg").innerHTML=`<p class="qmsg">${ankiIds.length} ${ankiIds.length>1?"erros marcados":"erro marcado"} como card. Da próxima vez, o botão leva só os novos.</p>`;
+  marcaCard(ankiIds);
+  M.innerHTML=`<p class="qmsg">${ankiIds.length} ${ankiIds.length>1?"erros saíram":"erro saiu"} da fila. Da próxima vez, o botão leva só os novos.</p>`;
   ankiIds=[];renderErros();
-});
+}
+$("ankimsg").addEventListener("click",ankiClick);
+$("ankifila").addEventListener("click",ankiClick);
+/* fim do dia: a partir das 18h (ou se a fila tem erros de dias anteriores), a aba Hoje mostra a fila com o botão do pacote */
+function renderFilaHoje(){
+  const B=$("ankifila");if(!B)return;
+  const m=B.querySelector(".ankim");if(m&&m.innerHTML.trim())return; /* mensagem do último pacote ainda aberta */
+  const F=Object.values(erros).filter(e=>paraCard(e)&&(doBanco(e)||e.levar)),n=new Set(F.map(e=>doBanco(e)?e.fonte:e.id)).size;
+  const tarde=new Date().getHours()>=18,velho=F.some(e=>e.data<hoje);
+  if(!n||!(tarde||velho)){B.innerHTML="";return}
+  B.innerHTML=`<div class="note"><b>🃏 Fila do Anki: ${n} ${n>1?"questões":"questão"}</b> ${velho?"esperando":"de hoje"} (erros e chutes). Baixe o pacote e abra no Anki para revisar amanhã.<div class="nav"><button class="btn pri" type="button" id="ankifb">Baixar pacote do Anki</button></div><div class="ankim"></div></div>`;
+}
+setInterval(renderFilaHoje,600000);
 
 /* ---- Revisão da semana: acerto por área e tema, confiança, temas fracos e sugestões, calculados aqui ---- */
 const pct=(a,n)=>n?Math.round(a/n*100)+"%":"–";
