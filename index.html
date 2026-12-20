@@ -426,6 +426,10 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .cd.c-livre{background:transparent;color:var(--mute);cursor:default}
 .cd.c-livre:hover{transform:none;box-shadow:none}
 .cd.c-vazio{visibility:hidden}
+.cd .ct{font-style:normal;font-size:10.5px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--teal,#0f9d8a) 16%,transparent);color:inherit}
+.cd.c-ok .ct,.cd.c-no .ct,.cd.c-parc .ct,.cd.c-now .ct{background:rgba(255,255,255,.22)}
+.cd .ct.ok::before{content:"✓ "}
+.cleg i.t{border-radius:50%;background:var(--teal,#0f9d8a)}
 .cd.sel{outline:3px solid var(--ink);outline-offset:2px}
 .cd.hj b::after{content:"";display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;background:currentColor;vertical-align:3px}
 .cdet{background:var(--paper);border-radius:var(--r);padding:clamp(18px,2.4vw,26px);position:sticky;top:76px}
@@ -438,7 +442,8 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .cdet p{margin:12px 0 0;color:var(--mute);font-size:14px}
 .cplay .cd{animation:fxUp .4s calc(var(--k)*.012s) cubic-bezier(.2,.7,.2,1) both}
 @media(max-width:860px){.ctop,.cwrap{grid-template-columns:minmax(0,1fr)}.cdet{position:static}}
-@media(max-width:600px){.cd{aspect-ratio:1;padding:5px 6px;border-radius:10px;min-height:40px}.cd small{display:none}.cd b{font-size:14px}}
+@media(max-width:600px){.cd{aspect-ratio:1;padding:5px 6px;border-radius:10px;min-height:40px}.cd small{display:none}.cd b{font-size:14px}
+  .cd .ct{font-size:0;width:7px;height:7px;padding:0;border-radius:50%;background:var(--teal,#0f9d8a)}.cd .ct.ok::before{content:none}.cd.c-ok .ct,.cd.c-no .ct,.cd.c-parc .ct,.cd.c-now .ct{background:#fff}}
 
 /* ===== Topo "Rumo ao R1": painel médico escuro ===== */
 .hero{position:relative;overflow:hidden;isolation:isolate;color-scheme:dark;background:radial-gradient(120% 140% at 85% 0%,#0f4a63 0%,#0A2E45 38%,#04131F 100%);
@@ -844,7 +849,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
       <div class="cload" role="progressbar" aria-label="Caminho até a prova" id="cloadbar"><i id="cload" style="width:0"></i><span id="cloadp"></span></div>
       <div class="cline" id="cline"></div></div>
   </div>
-  <div class="cleg"><span><i style="--c:var(--cok)"></i>Concluído</span><span><i style="--c:var(--cno)"></i>Não concluído</span><span><i style="--c:var(--cnow)"></i>Hoje, em andamento</span><span><i class="o"></i>Planejado</span></div>
+  <div class="cleg"><span><i style="--c:var(--cok)"></i>Concluído</span><span><i style="--c:var(--cno)"></i>Não concluído</span><span><i style="--c:var(--cnow)"></i>Hoje, em andamento</span><span><i class="o"></i>Planejado</span><span><i class="t"></i>Tema da teoria do dia (↻ revisão)</span></div>
   <div class="cmes"><h3 id="cmes"></h3><div class="nav"><button class="btn" id="cprev" type="button" aria-label="Mês anterior">‹</button><button class="btn" id="choje" type="button">Hoje</button><button class="btn" id="cnext" type="button" aria-label="Próximo mês">›</button></div></div>
   <div class="cwrap"><div class="cgrid" id="cgrid"></div><aside class="cdet" id="cdet" aria-live="polite"></aside></div>
 </div></section>
@@ -2400,7 +2405,9 @@ function tarefasDia(k){
     T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos"]);
     T.push([q>0,"Questões",q?`${q} feitas${meta?" de "+meta:""} · ${ac} certas (${Math.round(ac/q*100)}%)`:(meta?"meta "+meta+", nenhuma feita":"nenhuma feita")]);
     T.push([!!v.erros,"Erros anotados",E?E+" no caderno neste dia":"no caderno"]);}
-  else if(dow===5){T.push([!!v.rev,"Revisar os erros","30 min · os da semana"]);
+  /* teoria do dia (cronograma de teoria): conta para o dia ficar feito, então aparece aqui também */
+  {const x=dow<5&&!s.av&&!diaZero(s,dow)?teoDia(s,dow):null;if(x)T.splice(1,0,[!!v.teo,"Teoria · "+teoH(x),x.f?"pontos fracos: "+teoTxt(x):teoTxt(x)+" ("+teoVolta(x)+")"])}
+  if(dow===5&&!s.av){T.push([!!v.rev,"Revisar os erros","30 min · os da semana"]);if(s.sim)T.push([!!v.sim,"Simulado",s.sim.n+" questões, como na prova"]);
     if(s.sabado)T.push([q>0,"Questões de "+nome(s.sabado.area),q?`${q} feitas · ${ac} certas`:"nenhuma feita"]);}
   return{e,T,R,ra,E};
 }
@@ -2417,8 +2424,9 @@ function renderCal(play){
   let h=DN.map(x=>`<div class="dn">${x}</div>`).join("");
   for(let i=0;i<pri;i++)h+=`<div class="cd c-vazio"></div>`;
   for(let n=1;n<=nd;n++){const d=new Date(cMes.getFullYear(),cMes.getMonth(),n),k=ds(d),e=estadoDia(k);
-    const ar=e.s&&e.st!=="livre"?(e.dow===5&&e.s.sabado?"Sáb":(AREAS.find(a=>a[0]===e.s.area)||[e.s.area])[0]):"";
-    h+=`<button type="button" class="cd c-${e.st}${k===hoje?" hj":""}${k===cSel?" sel":""}" data-cd="${k}" style="--k:${pri+n}" ${e.st==="livre"?'tabindex="-1" aria-disabled="true"':""} aria-label="${n} de ${MESL[d.getMonth()]}${RT[e.st]?", "+RT[e.st]:""}"><b>${n}</b><small>${e.st==="livre"?"":esc(RT[e.st]||ar)}</small></button>`}
+    const ar=e.s&&e.st!=="livre"?(e.dow===5&&e.s.sabado?"Sáb":(AREAS.find(a=>a[0]===e.s.area)||[e.s.area])[0]):"",
+      tx=e.s&&e.st!=="livre"&&e.dow<5&&!e.s.av&&!diaZero(e.s,e.dow)?teoDia(e.s,e.dow):null,tt=tx?(tx.f?"Pontos fracos":temaN(((tx.n&&tx.n[0])||tx.i[0]||[""])[0])):"";
+    h+=`<button type="button" class="cd c-${e.st}${k===hoje?" hj":""}${k===cSel?" sel":""}" data-cd="${k}" style="--k:${pri+n}" ${e.st==="livre"?'tabindex="-1" aria-disabled="true"':""} aria-label="${n} de ${MESL[d.getMonth()]}${RT[e.st]?", "+RT[e.st]:""}${tt?", teoria: "+esc(tt)+(tx.v>1?" (revisão)":"")+(e.st!=="fut"&&e.st!=="now"?(e.v.teo?", feita":", não feita"):""):""}"${tt?` title="Teoria: ${esc(tt)}"`:""}><b>${n}</b><small>${e.st==="livre"?"":esc(RT[e.st]||ar)}</small>${tt?`<i class="ct${e.v&&e.v.teo?" ok":""}">${tx.v>1?"↻ ":""}${esc(tt)}</i>`:""}</button>`}
   g.innerHTML=h;
   if(play&&!matchMedia("(prefers-reduced-motion: reduce)").matches){g.classList.remove("cplay");void g.offsetWidth;g.classList.add("cplay");setTimeout(()=>g.classList.remove("cplay"),1200)}
   /* aproveitamento */
