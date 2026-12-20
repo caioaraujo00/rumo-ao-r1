@@ -244,6 +244,8 @@ form input[type=file]{padding:10px 14px}
 .crono li.ctema{border-top:none;padding-top:10px;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute,#666)}
 .crono .cvs{display:flex;gap:6px;flex-wrap:wrap}.crono .cvs i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bluebg,#eef2ff);white-space:nowrap}
 .crono .cvs i.ok{background:#dff5e7;color:#14532d}.crono .cvs i.atr{background:#fde8e8;color:#7f1d1d}
+.crono .sq{font-style:normal;font-size:11px;color:var(--mute,#666);margin-left:6px;white-space:nowrap}
+.pteo{list-style:none;margin:8px 0;padding:0;font-size:13px}.pteo li{padding:6px 10px;border-radius:12px;background:var(--bluebg,#eef2ff);margin:4px 0}.pteo li.fora{background:#fde8e8}
 /* revisão */
 .rev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;margin-top:20px}
 .rev>*{background:var(--paper);border-radius:var(--r);padding:clamp(18px,2.4vw,28px)}
@@ -922,7 +924,7 @@ const PLANO={inicio:"2027-01-04",metaQ:20,novos:10,semanas:[
 const PLANO0=JSON.parse(JSON.stringify({novos:PLANO.novos,semanas:PLANO.semanas}));
 const MODELOS={
   padrao:{nome:"Padrão",desc:"Até a prova, em 4 fases. As questões por dia sobem de 8 (Hábito) para 12 (Base), 20 (Consolidação) e 25 (Reta final): as novas são repartidas para o banco durar até a prova, e o resto é refazer o que você errou (volta em 7, 30 e 90 dias). Na Base, a sexta é misturada; da Consolidação em diante, tudo misturado. Simulado no sábado: a cada 8 semanas com 50 questões, todo mês na Consolidação e a cada 2 semanas na Reta final, com 100. Anki: 10 cards novos por dia, 15 na Base, 10 na Consolidação e só revisões nos últimos 3 meses.",
-    plano:()=>JSON.parse(JSON.stringify(PLANO0)),gerar:(prova,semE)=>gerarPadrao2(prova,semE)},
+    plano:()=>JSON.parse(JSON.stringify(PLANO0)),gerar:(prova,semE,desde)=>gerarPadrao2(prova,semE,desde)},
   intensivo:{nome:"Intensivo",desc:"10 semanas em duas voltas pelas 5 áreas, 8 questões por dia (SES-PE 2026.2 e 2026.1), 10 no sábado (SES-PE 2025.2) e 15 cards novos.",
     plano:()=>({novos:15,semanas:[0,1].flatMap(v=>AREAS.map(([k,n])=>({area:k,fonte:(v?"2ª volta":"1ª volta")+": SES-PE 2026.2 e 2026.1, "+n,banco:{de:["SES-PE 2026.2","SES-PE 2026.1"],porDia:8},sabado:{area:k,de:["SES-PE 2025.2"],porDia:10}})))})},
   leve:{nome:"Leve",desc:"10 semanas, duas por área, 2 questões por dia da SES-PE 2026.2 e 5 cards novos. Bom para quem está no internato puxado.",
@@ -1180,8 +1182,8 @@ const capT=x=>x?x.charAt(0).toUpperCase()+x.slice(1):x;
 function teoTxt(x){
   if(!x)return"";
   if(x.f){const F=typeof fracos==="function"?fracos().slice(0,2):[];return F.length?F.map(f=>capT(f.s||f.t)+" ("+nome(f.a)+")").join(" e "):"os temas que mais caem na SES-PE"}
-  const g={};x.i.forEach(([t,ss])=>{(g[t]||(g[t]=[])).push(ss)});
-  return Object.entries(g).map(([t,L])=>{const l=L.filter(Boolean);return capT(t)+(l.length?": "+l.join(", "):"")}).join(" · ");
+  const g={};(x.n&&x.n.length?x.n:x.i).forEach(([t,ss])=>{(g[t]||(g[t]=[])).push(ss)});
+  return Object.entries(g).map(([t,L])=>{const l=[...new Set(L.filter(Boolean))];return(typeof temaN==="function"?temaN(t):capT(t))+(l.length?": "+l.join(", "):"")}).join(" · ");
 }
 const teoVolta=x=>x&&!x.f?(x.v===1?"1ª volta":x.v+"ª volta, revisão")+(x.m>1?", parte "+x.k+" de "+x.m:""):"";
 const teoH=x=>x.h>=60?(x.h===60?"1 hora":x.h/60+" horas"):x.h+" min";
@@ -1228,7 +1230,7 @@ function renderHoje(){
   };
   if(dow<5){
     P.push({ok:!!v.anki,t:"Revisões do Anki",sub:s&&s.av?"Semana de AV: só as revisões do dia, sem cards novos.":"As revisões do dia e "+novosDe(s)+" cards novos do Osler.",a:chk("anki","Feito")});
-    {const x=teoDia(s,dow);if(x&&!diaZero(s,dow))P.push({ok:!!v.teo,t:"Teoria · "+teoH(x),sub:x.f?"Revisão dos seus pontos fracos: <b>"+esc(teoTxt(x))+"</b>. Releia a teoria desses temas e os seus erros neles no caderno.":"<b>"+esc(teoTxt(x))+"</b> ("+teoVolta(x)+"). Estude pelo seu material (Osler, apostila, livro). As questões de hoje vêm deste assunto primeiro.",a:chk("teo","Feito")})}
+    {const x=teoDia(s,dow);if(x&&!diaZero(s,dow))P.push({ok:!!v.teo,t:"Teoria · "+teoH(x),sub:x.f?"Revisão dos seus pontos fracos: <b>"+esc(teoTxt(x))+"</b>. Releia a teoria desses temas e os seus erros neles no caderno.":"<b>"+esc(teoTxt(x))+"</b> ("+teoVolta(x)+"). Estude pelo seu material (Osler, apostila, livro). "+(x.i&&x.i.length?"As questões de hoje vêm deste assunto primeiro.":"O banco ainda não tem questões deste assunto: as de hoje vêm primeiro dos assuntos que você já estudou, como revisão."),a:chk("teo","Feito")})}
     if(!(s&&s.av)&&!diaZero(s,dow))passoQ(porDe(s,dow));
     if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Os erros e chutes já entram sozinhos, com o ponto-chave do comentário como o que levar. Abra o caderno, escolha o tipo de cada erro e, se quiser, troque o texto pelo seu.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
   }else if(dow===5){
@@ -1427,13 +1429,18 @@ function comentario(id,r){
   <p class="qm"><i>Fonte: ${esc(c.fonte||"não informada")} · comentário escrito pelo Claude com os livros da Biblioteca; na dúvida, confira na fonte.</i></p></details>`;
 }
 /* o que vale hoje: no sábado, a área do sabado (se houver); nos outros dias, o banco da semana */
-function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null}}
+function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null,rv:x&&!x.f?vistosAntes(s,dow):null}}
+/* assuntos de teoria (tema, subtema do banco) dados antes deste dia: quando o assunto do dia tem poucas ou nenhuma questão, são as próximas da fila */
+function vistosAntes(s,dow){const w=PLANO.semanas.indexOf(s),V=[];if(w<0)return V;
+  for(let j=0;j<=w;j++){const td=PLANO.semanas[j].banco&&PLANO.semanas[j].banco.td;if(Array.isArray(td))td.forEach((x,k)=>{if(x&&!x.f&&Array.isArray(x.i)&&(j<w||k<dow))V.push(...x.i)})}
+  return V}
 /* dia misturado: questões das 5 áreas intercaladas (banco.mix = true para todos os dias úteis, ou [seg..sex] com 1 nos dias misturados) */
 const mixDia=(s,dow)=>{const m=s&&s.banco&&!s.av&&dow<5?s.banco.mix:null;return Array.isArray(m)?!!m[dow]:m===true}
 function pool(s){
   const b=s.banco,area=b.area||s.area,de=b.de.map(x=>x.split(" "));
   /* dia com assunto de teoria: as questões desse assunto vêm primeiro, depois o resto da área */
-  if(s.foco){const inF=q=>s.foco.some(([t,ss])=>q.t===t&&(!ss||q.s===ss)),L=pool({...s,foco:null});return[...L.filter(inF),...L.filter(q=>!inF(q))]}
+  if(s.foco){const inF=q=>s.foco.some(([t,ss])=>q.t===t&&(!ss||q.s===ss)),R=new Set((s.rv||[]).map(p=>p.join(">"))),inR=q=>R.has(q.t+">"+q.s),L=pool({...s,foco:null,rv:null});
+    return[...L.filter(inF),...L.filter(q=>!inF(q)&&inR(q)),...L.filter(q=>!inF(q)&&!inR(q))]}
   if(s.mix){const L=AREAS.map(([k])=>pool({area:k,banco:{...b,area:k,tema:undefined}})),out=[];
     /* misturado: uma de cada área por vez, cada área na sua ordem (temas que mais caem primeiro) */
     for(let i=0;L.some(l=>i<l.length);i++)L.forEach(l=>{if(i<l.length)out.push(l[i])});return out}
@@ -1875,7 +1882,7 @@ function limpaPlano(p){
   return{novos:n(p.novos,PLANO.novos,0,100),semanas:p.semanas.slice(0,260).map(s=>{
     s=s&&typeof s==="object"?s:{};const o={area:AK.includes(s.area)?s.area:"CM",fonte:String(s.fonte||"").slice(0,200)};
     if(s.banco&&L(s.banco.de).length){o.banco={de:L(s.banco.de),porDia:n(s.banco.porDia,5,1,50)};if(T(s.banco.tema))o.banco.tema=T(s.banco.tema);if(AK.includes(s.banco.area))o.banco.area=s.banco.area;if(Array.isArray(s.banco.dia)&&s.banco.dia.length===5)o.banco.dia=s.banco.dia.map(v=>n(v,0,0,50));if(Array.isArray(s.banco.nov)&&s.banco.nov.length===5)o.banco.nov=s.banco.nov.map(v=>n(v,0,0,50));if(s.banco.mix===true)o.banco.mix=true;else if(Array.isArray(s.banco.mix)&&s.banco.mix.length===5)o.banco.mix=s.banco.mix.map(v=>v?1:0);
-      if(Array.isArray(s.banco.td)&&s.banco.td.length===5)o.banco.td=s.banco.td.map(x=>!x||typeof x!=="object"?null:x.f?{f:1,h:n(x.h,30,10,240)}:Array.isArray(x.i)&&x.i.length?{i:x.i.slice(0,20).filter(Array.isArray).map(q=>[T(q[0]),T(q[1])]),v:n(x.v,1,1,9),k:n(x.k,1,1,9),m:n(x.m,1,1,9),h:n(x.h,60,10,240)}:null)}
+      if(Array.isArray(s.banco.td)&&s.banco.td.length===5)o.banco.td=s.banco.td.map(x=>!x||typeof x!=="object"?null:x.f?{f:1,h:n(x.h,30,10,240)}:Array.isArray(x.i)&&x.i.length||Array.isArray(x.n)&&x.n.length?{i:(Array.isArray(x.i)?x.i:[]).slice(0,20).filter(Array.isArray).map(q=>[T(q[0]),T(q[1])]),...(Array.isArray(x.n)&&x.n.length?{n:x.n.slice(0,20).filter(Array.isArray).map(q=>[T(q[0]),T(q[1])])}:{}),v:n(x.v,1,1,9),k:n(x.k,1,1,9),m:n(x.m,1,1,9),h:n(x.h,60,10,240)}:null)}
     if(s.sabado&&AK.includes(s.sabado.area)&&L(s.sabado.de).length){o.sabado={area:s.sabado.area,de:L(s.sabado.de),porDia:n(s.sabado.porDia,5,1,50)};if(T(s.sabado.tema))o.sabado.tema=T(s.sabado.tema);if(s.sabado.nov!=null&&!isNaN(parseInt(s.sabado.nov,10)))o.sabado.nov=n(s.sabado.nov,0,0,50)}
     if(s.av===true)o.av=true;
     if(s.sim&&[20,50,100].includes(+s.sim.n))o.sim={n:+s.sim.n};
@@ -2473,7 +2480,7 @@ function gerarPlano(k,prova,semE){
    as novas do Base em diante são reduzidas na mesma proporção para o banco durar até a prova, descontando o que os simulados usam.
    mix: Base só sexta misturada (as 5 áreas), Consolidação e Reta final todos os dias. sim = [a cada quantas semanas, questões]. */
 const P2={meta:[8,12,20,25],fr:[.625,.45,.27,.12],mix:[null,[0,0,0,0,1],true,true],sim:[[8,50],[8,50],[4,100],[2,100]],novos:[10,15,10,0]};
-function gerarPadrao2(prova,semE){
+function gerarPadrao2(prova,semE,desde){
   const n=Math.min(250,semanasAte(prova)),B=datasTL(prova,semE),fz=d=>{for(let j=0;j<4;j++)if(d<B[j+1])return j;return 3};
   const de=CICLO.padrao.de,W=[];let ult=-99,simQ=0;
   for(let i=0;i<n-1;i++){const f=fz(add(add(ini,7*i),3)),[cada,sq]=P2.sim[f];
@@ -2486,41 +2493,129 @@ function gerarPadrao2(prova,semE){
   const verba=Math.max(0,livres-Math.max(0,simQ-res));
   const pede=f=>P2.meta[f]*P2.fr[f]*5,hab=W.filter(w=>!w.f).reduce((a,w)=>a+pede(0),0),resto=W.filter(w=>w.f).reduce((a,w)=>a+pede(w.f),0);
   const kh=hab>0?Math.min(1,verba/hab):1,k=resto>0?Math.max(0,Math.min(1,(verba-hab*kh)/resto)):1;
-  /* teoria, como nos extensivos: Hábito e Base passam por todos os assuntos do banco (1ª volta, mais dias para o que mais cai),
-     e o tempo que sobra vira 2ª volta (revisão); seg a qui, um assunto por dia, e as questões do dia saem dele primeiro.
-     Consolidação: 30 min nos seus temas mais fracos. Reta final: sem teoria nova. */
-  const fila={};if(IDX)AREAS.forEach(([a])=>{const nA=W.filter(w=>w.f<=1&&AREAS[w.i%AREAS.length][0]===a).length*4;fila[a]=planoTeoria(a,nA)});
-  const S=W.map(({i,f,sim})=>{const [a,nm]=AREAS[i%AREAS.length],m=P2.meta[f],nv=Math.max(f?1:0,Math.round(m*P2.fr[f]*(f?k:kh)));
-    const mx=P2.mix[f],w={area:a,fonte:FASES[f][0]+" · teoria de "+nm+(mx===true?" · questões das 5 áreas, misturadas":mx?" · questões de "+nm+", sexta misturada":" · questões de "+nm),
+  /* teoria, como nos extensivos: Hábito e Base passam pelo currículo inteiro de cada área (teoriaSemanas), seg a qui um assunto
+     por dia, e as questões do dia saem dele primeiro; a área de cada semana segue a teoria e os períodos da Minha rotina.
+     Consolidação: 30 min nos seus temas mais fracos. Reta final: sem teoria nova.
+     desde = semana a partir da qual refazer (as anteriores ficam como estão, e a teoria continua de onde parou). */
+  desde=Math.max(0,Math.min(desde||0,PLANO.semanas.length,W.length));
+  const TS=IDX?teoriaSemanas(W.filter(w=>w.f<=1&&w.i>=desde).map(w=>({i:w.i,mon:add(ini,7*w.i),use:[1,1,1,1]})),semE?[]:rot.per,desde?teoFeitas(PLANO.semanas.slice(0,desde)):null):{};
+  const S=W.map(({i,f,sim})=>{const ts=TS[i],a=ts?ts.a:AREAS[i%AREAS.length][0],nm=nome(a),m=P2.meta[f],nv=Math.max(f?1:0,Math.round(m*P2.fr[f]*(f?k:kh)));
+    const mx=P2.mix[f],pp=ts&&ts.p?" ("+(ts.p.tipo==="fac"?"disciplina":"rodízio")+(ts.p.tema?" de "+temaN(ts.p.tema):"")+")":"";
+    const w={area:a,fonte:FASES[f][0]+" · teoria de "+nm+pp+(mx===true?" · questões das 5 áreas, misturadas":mx?" · questões de "+nm+", sexta misturada":" · questões de "+nm),
       banco:{de:[...de],porDia:m,nov:[nv,nv,nv,nv,nv]},novos:P2.novos[f]};
     if(mx)w.banco.mix=mx;
-    if(f<=1&&fila[a]){const td=[0,1,2,3].map(()=>{const x=fila[a].shift();return x?{...x,h:f?60:30}:null});if(td.some(Boolean))w.banco.td=[...td,null]}
+    if(ts)w.banco.td=[...ts.td.map(x=>x&&{...x,h:f?60:30}),null];
     else if(f===2&&IDX)w.banco.td=[{f:1,h:30},{f:1,h:30},{f:1,h:30},{f:1,h:30},null];
     if(sim){w.sim={n:sim};w.fonte+=" · sábado de simulado ("+sim+" questões)"}return w});
+  if(desde)S.splice(0,desde,...PLANO.semanas.slice(0,desde).map(s=>JSON.parse(JSON.stringify(s))));
   if(n>1)S.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
   return{novos:P2.novos[0],semanas:S};
 }
-/* assuntos de uma área (tema > subtema) com peso pela incidência (SES-PE 1, outras provas 0,4), em n dias de teoria.
-   Cada dia: {i:[[tema,subtema],...], v: volta, k/m: parte k de m dias do mesmo assunto} */
-function planoTeoria(a,n){
-  const T={};IDX.forEach(q=>{if(q.x||q.a!==a||!q.t||q.t===OUT)return;const w=q.p==="SES-PE"?1:.4,x=T[q.t]||(T[q.t]={w:0,s:{}}),ss=q.s&&q.s!==OUT?q.s:"";x.w+=w;x.s[ss]=(x.s[ss]||0)+w});
-  const subs=[];Object.entries(T).sort((x,y)=>y[1].w-x[1].w).forEach(([t,x])=>Object.entries(x.s).sort((p,q)=>q[1]-p[1]).forEach(([ss,w])=>subs.push({t,s:ss,w})));
-  if(!n||!subs.length)return[];
-  /* junta unidades seguidas em m dias */
-  const pack=(L,m,v)=>{const o=[];for(let j=0;j<m;j++){const a0=Math.floor(j*L.length/m),a1=Math.max(Math.floor((j+1)*L.length/m),a0+1);o.push({i:L.slice(a0,a1).flatMap(u=>u.i),v,k:1,m:1})}return o};
-  const un=subs.map(x=>({i:[[x.t,x.s]]}));
-  if(n<=subs.length)return pack(un,n,1);
-  /* 1ª volta: cerca de 65% dos dias, de 1 a 4 dias por assunto conforme o peso */
-  const alvo=Math.max(subs.length,Math.round(n*.65)),dd=u=>subs.map(x=>Math.max(1,Math.min(4,Math.round(x.w/u))));
-  let lo=1e-4,hi=1e5;for(let j=0;j<60;j++){const u=(lo+hi)/2;if(dd(u).reduce((p,q)=>p+q,0)>alvo)lo=u;else hi=u}
-  const D=dd(hi),out=[];subs.forEach((x,j)=>{for(let k=1;k<=D[j];k++)out.push({i:[[x.t,x.s]],v:1,k,m:D[j]})});
-  /* voltas seguintes: assunto que cai muito tem o seu dia; os outros do mesmo tema vão juntos num dia */
-  const med=subs.map(x=>x.w).sort((p,q)=>p-q)[Math.floor(subs.length/2)],U=[];
-  Object.keys(T).sort((x,y)=>T[y].w-T[x].w).forEach(t=>{const L=subs.filter(x=>x.t===t),gr=L.filter(x=>x.w>=med),pq=L.filter(x=>x.w<med);
-    gr.forEach(x=>U.push({i:[[t,x.s]]}));if(pq.length)U.push({i:pq.map(x=>[t,x.s])})});
-  let r=n-out.length,v=2;while(r>0&&U.length){if(r>=U.length){out.push(...U.map(u=>({...u,v,k:1,m:1})));r-=U.length;v++}else{out.push(...pack(U,r,v));r=0}}
+/* Currículo de teoria, como nos grandes extensivos (Medcurso, Medway, Eu Médico Residente): área > tema > aula.
+   Cada aula: "nome|subtema do banco|dias". O subtema liga a aula às questões do banco (vazio = o banco ainda não tem questões
+   desse assunto: no dia dela, as questões são de revisão dos assuntos já estudados). dias = 2 para as aulas grandes.
+   O tema é o mesmo nome do banco, para casar com o tema escolhido na Minha rotina. */
+const CURR={
+CM:[
+["Cardiologia",["Hipertensão arterial sistêmica: diagnóstico e tratamento|Hipertensao arterial|2","Crise hipertensiva e hipertensão secundária|Hipertensao arterial","Dislipidemia e risco cardiovascular|Dislipidemia e risco CV","Doença coronariana crônica e angina estável|Sindrome coronariana","Síndrome coronariana aguda sem supra de ST|Sindrome coronariana","Infarto com supra de ST|Sindrome coronariana","Insuficiência cardíaca crônica|Insuficiencia cardiaca|2","IC descompensada e edema agudo de pulmão|Insuficiencia cardiaca","ECG básico, bradiarritmias e bloqueios|Arritmias","Taquiarritmias e fibrilação atrial|Arritmias|2","Síncope e morte súbita|Arritmias","Valvopatias|Valvopatias e endocardite","Endocardite infecciosa e febre reumática|Valvopatias e endocardite","Pericardite, tamponamento e miocardite|Pericardio e miocardio","Miocardiopatias|Pericardio e miocardio"]],
+["Pneumologia",["Asma|Asma e DPOC","DPOC e espirometria|Asma e DPOC","Pneumonia adquirida na comunidade|Pneumonia","Tuberculose|Tuberculose|2","Derrame pleural e pneumotórax|Derrame pleural","TEP e TVP|TEP e TVP","Câncer de pulmão e nódulo pulmonar|Doencas intersticiais e neoplasias de pulmao","Doenças intersticiais e sarcoidose|Doencas intersticiais e neoplasias de pulmao","Insuficiência respiratória e ventilação mecânica|"]],
+["Endocrinologia",["Diabetes mellitus: diagnóstico e tratamento|Diabetes mellitus|2","Complicações agudas do diabetes (CAD, EHH, hipoglicemia)|Diabetes mellitus","Complicações crônicas do diabetes|Diabetes mellitus","Hipotireoidismo e tireoidites|Tireoide","Hipertireoidismo|Tireoide","Nódulo e câncer de tireoide|Tireoide","Paratireoide, cálcio e osteoporose|Osso e calcio","Adrenal: Cushing, insuficiência adrenal, hiperaldosteronismo e feocromocitoma|Adrenal e hipofise","Hipófise: prolactinoma, acromegalia e diabetes insipidus|Adrenal e hipofise","Obesidade e síndrome metabólica|Obesidade"]],
+["Gastroenterologia e hepatologia",["DRGE e doenças do esôfago|Dispepsia, DRGE e ulcera","Dispepsia, H. pylori e úlcera péptica|Dispepsia, DRGE e ulcera","Hemorragia digestiva alta e baixa|Hemorragia digestiva","Diarreias agudas e crônicas e má absorção|Diarreia e intestino","Doença inflamatória intestinal|Doenca inflamatoria intestinal","Hepatites virais|Hepatites virais|2","Cirrose e suas complicações|Cirrose e hepatopatias|2","Esteatose, hepatite autoimune e doenças metabólicas do fígado|Cirrose e hepatopatias","Pâncreas e vias biliares (visão clínica)|Pancreas e vias biliares (clinico)","Nutrição e desnutrição|Nutricao e desnutricao"]],
+["Infectologia",["Sepse e choque séptico|Sepse e infeccoes graves","Meningites e encefalites no adulto|Sepse e infeccoes graves","Arboviroses: dengue, chikungunya, zika e febre amarela|Arboviroses|2","HIV/aids e infecções oportunistas|HIV/aids|2","Infecções sexualmente transmissíveis|IST","Leishmanioses, doença de Chagas, malária e esquistossomose|Doencas endemicas e parasitarias|2","Leptospirose, hanseníase e parasitoses intestinais|Doencas endemicas e parasitarias","Antibióticos e infecções relacionadas à assistência|Antibioticos e outras infeccoes","Infecções de pele, partes moles e osteomielite|Antibioticos e outras infeccoes","Imunização do adulto|Imunizacao do adulto"]],
+["Nefrologia",["Distúrbios do sódio e da água|Disturbios hidroeletroliticos","Potássio, cálcio, fósforo e magnésio|Disturbios hidroeletroliticos","Distúrbios ácido-base e gasometria|Disturbios acido-base","Lesão renal aguda|Lesao renal aguda","Doença renal crônica e diálise|Doenca renal cronica","Síndromes nefrítica e nefrótica|Glomerulopatias|2","Nefrolitíase, doença renal policística e doenças tubulointersticiais|"]],
+["Hematologia",["Anemias carenciais: ferropriva e megaloblástica|Anemias","Anemias hemolíticas e doença falciforme|Anemias","Plaquetopenias e coagulopatias|Hemostasia e trombose","Trombofilias e anticoagulação|Hemostasia e trombose","Leucemias e síndromes mielodisplásicas e mieloproliferativas|Neoplasias hematologicas","Linfomas e mieloma múltiplo|Neoplasias hematologicas","Hemoterapia e transfusão|Hemoterapia"]],
+["Reumatologia",["Artrite reumatoide|Artrites","Espondiloartrites e gota|Artrites","Osteoartrite e abordagem das monoartrites|Artrites","Lúpus e síndrome antifosfolípide|LES e colagenoses","Esclerose sistêmica, miopatias inflamatórias e Sjögren|LES e colagenoses","Vasculites|Vasculites","Fibromialgia e reumatismos de partes moles|Fibromialgia e partes moles"]],
+["Neurologia",["AVC isquêmico e hemorrágico|AVC|2","Cefaleias|Cefaleias","Epilepsia e estado de mal epiléptico|","Demências e doença de Parkinson|Demencias e doencas neurodegenerativas","Neuropatias, Guillain-Barré e miastenia|Neuropatias e doencas neuromusculares"]],
+["Psiquiatria",["Depressão e transtorno bipolar|Transtornos de humor e ansiedade","Ansiedade, TOC, estresse e risco de suicídio|Transtornos de humor e ansiedade","Esquizofrenia e outras psicoses|Psicoses","Álcool e outras drogas|Dependencia quimica","Delirium, transtornos alimentares e de personalidade|Delirium e outros","Psicofármacos|"]],
+["Emergencias clinicas e terapia intensiva",["Parada cardiorrespiratória (ACLS)|PCR e choque","Choque|PCR e choque","Intoxicações exógenas|Intoxicacoes","Rebaixamento de consciência e coma|Rebaixamento de consciencia e coma","Anafilaxia e emergências ambientais|"]],
+["Geriatria",["Saúde do idoso: grandes síndromes geriátricas, quedas e polifarmácia|Saude do idoso"]],
+["Oncologia clinica",["Oncologia geral e emergências oncológicas|Oncologia geral","Cuidados paliativos|Cuidados paliativos"]],
+["Dermatologia",["Lesões elementares e dermatoses comuns|Lesoes e neoplasias de pele","Câncer de pele|Lesoes e neoplasias de pele"]],
+["Otorrinolaringologia e oftalmologia",["Otorrino: rinossinusites, otites e vertigem|Otorrino e oftalmo","Oftalmo: olho vermelho, glaucoma e retinopatias|Otorrino e oftalmo"]],
+["Etica e comunicacao",["Comunicação de más notícias e ética na clínica|Comunicacao de mas noticias+Etica medica"]]],
+CIR:[
+["Trauma",["Atendimento inicial ao politraumatizado (ATLS) e via aérea|Atendimento inicial (ATLS)","Choque hemorrágico e reposição volêmica|Choque hemorragico e reposicao","Trauma torácico|Trauma toracico|2","Trauma abdominal e pélvico|Trauma abdominal|2","Traumatismo cranioencefálico|TCE e trauma raquimedular","Trauma raquimedular e de extremidades|TCE e trauma raquimedular","Queimaduras|Queimaduras","Trauma na criança, na gestante e no idoso|Atendimento inicial (ATLS)"]],
+["Abdome agudo",["Abordagem do abdome agudo e apendicite aguda|Apendicite","Abdome agudo obstrutivo|Abdome agudo obstrutivo","Abdome agudo perfurativo|Abdome agudo perfurativo","Abdome agudo inflamatório e diverticulite|Abdome agudo inflamatorio","Abdome agudo vascular|Abdome agudo vascular"]],
+["Vias biliares e pancreas",["Colelitíase e colecistite|Colelitiase e colecistite|2","Coledocolitíase e colangite|Colelitiase e colecistite","Pancreatite aguda|Pancreatite aguda","Pancreatite crônica|Pancreatite cronica","Fígado: hipertensão portal, abscessos e cistos|Figado e hipertensao portal","Tumores do fígado, vias biliares e pâncreas|Neoplasias hepatobiliopancreaticas|2"]],
+["Aparelho digestivo e oncologia cirurgica",["Esôfago: acalasia, DRGE cirúrgica e câncer de esôfago|Esofago e estomago","Estômago: úlcera complicada e câncer gástrico|Esofago e estomago","Câncer colorretal|Colon, reto e anus|2","Doenças anorretais e orificiais|Colon, reto e anus","Hérnias da parede abdominal|Hernias e parede abdominal|2","Cirurgia bariátrica|Cirurgia bariatrica"]],
+["Pre e pos-operatorio",["Avaliação pré-operatória e risco cirúrgico|Avaliacao pre-operatoria e risco","Resposta metabólica ao trauma, nutrição e fluidos|Resposta metabolica, nutricao e fluidos","Anestesia e segurança do paciente|Anestesia e seguranca","Cicatrização e feridas|Cicatrizacao e feridas","Infecção do sítio cirúrgico e antibioticoprofilaxia|Infeccao cirurgica e antibioticos","Complicações pós-operatórias|Complicacoes pos-operatorias|2","Paciente crítico cirúrgico|Paciente critico cirurgico","Procedimentos e acessos venosos|Procedimentos e acessos venosos","Cirurgia minimamente invasiva e história da cirurgia|Cirurgia minimamente invasiva e robotica+Historia da cirurgia"]],
+["Cirurgia de cabeca, pescoco e torax",["Cabeça e pescoço: massas cervicais, tireoide cirúrgica e glândulas salivares|Cabeca, pescoco e torax","Cirurgia torácica e mediastino|Cabeca, pescoco e torax"]],
+["Cirurgia vascular",["Doença arterial periférica e aneurismas|Doenca arterial e venosa","Doença venosa e úlceras de membros inferiores|Doenca arterial e venosa"]],
+["Urologia",["Hiperplasia prostática e câncer de próstata|Urologia","Litíase urinária e trauma urológico|Urologia","Tumores de rim, bexiga e testículo e urologia pediátrica|Urologia"]],
+["Ortopedia e cirurgia pediatrica",["Ortopedia: fraturas, luxações e urgências|Ortopedia e cirurgia pediatrica","Ortopedia pediátrica|Ortopedia e cirurgia pediatrica","Cirurgia pediátrica: estenose de piloro, invaginação, hérnias e malformações|Ortopedia e cirurgia pediatrica"]],
+["Cirurgia plastica e pele",["Lesões de pele, biópsias e retalhos|Lesoes de pele e biopsia"]]],
+PED:[
+["Neonatologia",["Reanimação neonatal|Reanimacao e sala de parto","Cuidados com o recém-nascido e triagens neonatais|Cuidados com o RN e triagem","Prematuridade e baixo peso|Cuidados com o RN e triagem","Icterícia neonatal|Ictericia neonatal","Distúrbios respiratórios do recém-nascido|Disturbios respiratorios do RN","Infecções congênitas (TORCHS)|Infeccoes congenitas e sepse neonatal","Sepse neonatal|Infeccoes congenitas e sepse neonatal"]],
+["Crescimento, desenvolvimento e puericultura",["Crescimento normal e baixa estatura|Crescimento e desenvolvimento","Desenvolvimento neuropsicomotor|Crescimento e desenvolvimento","Puberdade normal e precoce|Crescimento e desenvolvimento","Aleitamento materno|Aleitamento e alimentacao","Alimentação complementar|Aleitamento e alimentacao","Imunizações: calendário e situações especiais|Imunizacoes|2","Desnutrição, obesidade infantil e carências|Desnutricao e carencias"]],
+["Infectologia pediatrica",["Infecções de vias aéreas superiores: otite, faringite e sinusite|Infeccoes respiratorias","Bronquiolite e pneumonias na infância|Infeccoes respiratorias|2","Doenças exantemáticas|Doencas exantematicas|2","Diarreia aguda e desidratação|Diarreia e desidratacao|2","Infecção urinária na infância|Infeccao urinaria e outras","Meningites e febre sem sinais localizatórios|Meningites e febre sem sinais","Tuberculose e parasitoses na infância|Infeccao urinaria e outras"]],
+["Emergencias pediatricas",["Emergências e suporte de vida em pediatria|Emergencias e intoxicacoes","Intoxicações e acidentes na infância|Emergencias e intoxicacoes","Crise convulsiva e convulsão febril|Crise convulsiva e febril","Hidratação venosa e eletrólitos|Hidratacao e eletrolitos"]],
+["Doencas pediatricas por sistema",["Gastroenterologia pediátrica: DRGE, constipação e dor abdominal|Gastro e cirurgia pediatrica|2","Anemias na infância|Hemato-oncologia pediatrica","Câncer na infância: leucemias, Wilms e neuroblastoma|Hemato-oncologia pediatrica","Asma, sibilância e alergia na criança|Pneumologia e alergia pediatrica","Fibrose cística e outras pneumopatias|Pneumologia e alergia pediatrica","Cardiopatias congênitas|Cardiologia pediatrica","Nefrologia pediátrica: síndromes nefrítica e nefrótica|Nefrologia pediatrica","Neurologia e comportamento: TDAH, TEA e cefaleia|Neurologia e comportamento","Reumatologia pediátrica: febre reumática, Kawasaki, AIJ e púrpura|Reumatologia pediatrica","Endocrinologia e genética: DM1, hipotireoidismo congênito e síndromes|Endocrinologia e genetica pediatrica","Dermatologia pediátrica|Dermatologia pediatrica"]],
+["Saude da crianca e do adolescente",["Adolescência|Adolescencia e violencia","Maus-tratos e violência contra a criança|Adolescencia e violencia"]]],
+GO:[
+["Pre-natal e gestacao normal",["Fisiologia e modificações da gestação|Modificacoes e fisiologia da gestacao","Assistência pré-natal|Assistencia pre-natal|2","Mortalidade materna|Mortalidade materna"]],
+["Doencas e intercorrencias da gestacao",["Sangramento da 1ª metade: abortamento, ectópica e mola|Sangramento da 1a metade|2","Sangramento da 2ª metade: placenta prévia e descolamento|Sangramento da 2a metade","Síndromes hipertensivas na gestação|Sindromes hipertensivas|2","Diabetes gestacional|Diabetes gestacional","Infecções na gestação|Infeccoes na gestacao|2","Prematuridade e rotura prematura de membranas|Prematuridade e rotura de membranas","Vitalidade fetal e restrição de crescimento|Vitalidade fetal e crescimento","Isoimunização e gestação múltipla|Isoimunizacao e gestacao multipla"]],
+["Parto e puerperio",["Mecanismo e assistência ao parto|Trabalho de parto e parto|2","Partograma e distócias|Trabalho de parto e parto","Indução, cesárea e parto instrumental|Trabalho de parto e parto","Hemorragia pós-parto|Hemorragia pos-parto","Puerpério e lactação|Puerperio e lactacao"]],
+["Ginecologia",["Anatomia e fisiologia do ciclo menstrual|Anatomia e fisiologia","Amenorreias|Amenorreia e ciclo menstrual","SOP e hiperandrogenismo|Amenorreia e ciclo menstrual","Sangramento uterino anormal e miomas|Sangramento uterino e miomas","Endometriose e dor pélvica|Endometriose e dor pelvica","Vulvovaginites|Infeccoes genitais","DIP e IST na mulher|Infeccoes genitais","Planejamento familiar e contracepção|Planejamento familiar|2","Climatério|Climaterio","Infertilidade|Infertilidade","Uroginecologia e prolapsos|Uroginecologia"]],
+["Oncologia ginecologica e mama",["Rastreamento e lesões precursoras do colo|Colo do utero|2","Câncer do colo do útero|Colo do utero","Doenças benignas da mama|Mama","Câncer de mama|Mama|2","Câncer de endométrio|Ovario e endometrio","Tumores de ovário|Ovario e endometrio","Doenças da vulva|Vulva"]],
+["Violencia sexual e etica em GO",["Violência sexual e aborto legal|Violencia sexual e aborto legal"]]],
+PREV:[
+["SUS e politicas de saude",["História da saúde pública no Brasil|Historia da saude publica","Princípios e legislação do SUS|Principios e legislacao do SUS|2","Financiamento e gestão|Financiamento e gestao","Redes de atenção e regulação|Redes de atencao e regulacao","Atenção primária e Estratégia Saúde da Família|Atencao primaria e ESF|2","Políticas específicas de saúde|Politicas especificas"]],
+["Epidemiologia",["Indicadores de saúde|Indicadores de saude|2","Estudos epidemiológicos|Estudos epidemiologicos|2","Medidas de associação e bioestatística|Medidas de associacao e estatistica","Testes diagnósticos|Testes diagnosticos"]],
+["Vigilancia em saude",["Vigilância epidemiológica e notificação|Vigilancia epidemiologica e notificacao|2","Doenças transmissíveis de interesse em saúde pública|Doencas transmissiveis","Imunização e PNI|Imunizacao e PNI","Prevenção e rastreamento|Prevencao e rastreamento","Vigilância sanitária e ambiental|Vigilancia sanitaria e ambiental","Acidentes por animais peçonhentos|Acidentes por animais peconhentos"]],
+["Etica e medicina legal",["Ética médica e bioética|Etica medica e bioetica|2","Declaração de óbito e medicina legal|Declaracao de obito e medicina legal"]],
+["Medicina de familia e comunidade",["Método clínico centrado na pessoa|Metodo clinico centrado na pessoa","Ferramentas de abordagem familiar|Ferramentas de abordagem familiar","Problemas clínicos comuns na APS|Problemas clinicos na APS"]],
+["Saude do trabalhador",["Saúde do trabalhador|Saude do trabalhador"]],
+["Doencas cronicas e promocao da saude",["Promoção da saúde e determinantes sociais|Promocao da saude e determinantes","Doenças crônicas e autocuidado|Doencas cronicas e autocuidado"]],
+["Saude mental",["Saúde mental na APS e luto|Transtornos mentais+Luto"]]]};
+/* nome do tema com acento, para mostrar (no banco e no código o tema fica sem acento) */
+const TEMAN={"Gastroenterologia e hepatologia":"Gastroenterologia e hepatologia","Emergencias clinicas e terapia intensiva":"Emergências clínicas e terapia intensiva","Oncologia clinica":"Oncologia clínica","Otorrinolaringologia e oftalmologia":"Otorrinolaringologia e oftalmologia","Etica e comunicacao":"Ética e comunicação","Abdome agudo":"Abdome agudo","Vias biliares e pancreas":"Vias biliares e pâncreas","Aparelho digestivo e oncologia cirurgica":"Aparelho digestivo e oncologia cirúrgica","Pre e pos-operatorio":"Pré e pós-operatório","Cirurgia de cabeca, pescoco e torax":"Cirurgia de cabeça, pescoço e tórax","Ortopedia e cirurgia pediatrica":"Ortopedia e cirurgia pediátrica","Cirurgia plastica e pele":"Cirurgia plástica e pele","Crescimento, desenvolvimento e puericultura":"Crescimento, desenvolvimento e puericultura","Infectologia pediatrica":"Infectologia pediátrica","Emergencias pediatricas":"Emergências pediátricas","Doencas pediatricas por sistema":"Doenças pediátricas por sistema","Saude da crianca e do adolescente":"Saúde da criança e do adolescente","Pre-natal e gestacao normal":"Pré-natal e gestação normal","Doencas e intercorrencias da gestacao":"Doenças e intercorrências da gestação","Parto e puerperio":"Parto e puerpério","Oncologia ginecologica e mama":"Oncologia ginecológica e mama","Violencia sexual e etica em GO":"Violência sexual e ética em GO","SUS e politicas de saude":"SUS e políticas de saúde","Vigilancia em saude":"Vigilância em saúde","Etica e medicina legal":"Ética e medicina legal","Medicina de familia e comunidade":"Medicina de família e comunidade","Saude do trabalhador":"Saúde do trabalhador","Doencas cronicas e promocao da saude":"Doenças crônicas e promoção da saúde","Saude mental":"Saúde mental"};
+const temaN=t=>TEMAN[t]||capT(t);
+/* aulas de uma área na ordem do cronograma: os temas que mais caem (SES-PE 1, outras provas 0,4) primeiro, e dentro do tema a ordem do currículo */
+function aulasArea(a){
+  const W={};if(IDX)IDX.forEach(q=>{if(!q.x&&q.a===a)W[q.t]=(W[q.t]||0)+(q.p==="SES-PE"?1:.4)});
+  return(CURR[a]||[]).map((x,j)=>({t:x[0],A:x[1],w:W[x[0]]||0,j})).sort((x,y)=>y.w-x.w||x.j-y.j)
+    .flatMap(({t,A})=>A.map(z=>{const [n,ss,d]=z.split("|");return{t,n,i:ss?ss.split("+").map(y=>[t,y]):[],d:+d||1}}));
+}
+/* um dia de teoria com uma ou mais aulas: n = [tema, aula], i = [tema, subtema do banco] para as questões do dia */
+const diaT=(L,v,k,m)=>{const i=[],vis=new Set();L.forEach(u=>u.i.forEach(p=>{const z=p.join("|");if(!vis.has(z)){vis.add(z);i.push(p)}}));return{n:L.map(u=>[u.t,u.n]),i,v,k,m,t:L[0].t}};
+/* Cronograma de teoria das semanas W ([{i, mon, use:[seg..qui com teoria]}]), como nos extensivos: o currículo inteiro de cada área
+   (CURR), não só o que tem questão no banco. 1ª volta em até 75% dos dias, o resto revisa (2ª volta 2 aulas por dia, 3ª volta 3, depois 5).
+   Uma área por semana: a da Minha rotina quando um período cobre a semana (com tema escolhido, só enquanto faltam aulas desse tema:
+   a semana de Cardiologia cai no começo do período de Cardiologia, e depois o período segue o cronograma normal); nas outras semanas, a área mais atrasada na 1ª volta,
+   em proporção ao tamanho do currículo. Tema guardado para um período que ainda vai começar não é dado antes dele.
+   feitas = "tema|aula" já dadas na 1ª volta (semanas que ficaram como estavam). Volta {semana: {a, p, td[4], temas}}. */
+function teoriaSemanas(W,per,feitas){
+  per=(per||[]).filter(p=>p&&p.de&&p.ate);
+  const AK=AREAS.map(x=>x[0]),D=W.reduce((x,w)=>x+w.use.filter(Boolean).length,0),cap=Math.floor(D*.75),U={},T0={},Q={};let tot=0,n1=0;
+  AK.forEach(a=>{const L=aulasArea(a);T0[a]=L.length||1;U[a]=L.filter(u=>!feitas||!feitas.has(u.t+"|"+u.n));tot+=U[a].reduce((x,u)=>x+u.d,0);n1+=U[a].length});
+  /* sem dias para tudo: as aulas grandes ficam com 1 dia; se ainda faltar, mais de uma aula por dia */
+  AK.forEach(a=>{const L=U[a],q=[];
+    if(tot<=cap)L.forEach(u=>{for(let k=1;k<=u.d;k++)q.push(diaT([u],1,k,u.d))});
+    else if(n1<=cap)L.forEach(u=>q.push(diaT([u],1,1,1)));
+    else{const m=Math.min(L.length,Math.max(1,Math.round(cap*L.length/Math.max(1,n1))));for(let j=0;j<m;j++){const a0=Math.floor(j*L.length/m),a1=Math.max(Math.floor((j+1)*L.length/m),a0+1),S=L.slice(a0,a1);if(S.length)q.push(diaT(S,1,1,1))}}
+    Q[a]=q});
+  /* revisão: voltas seguintes pelo currículo todo, tema a tema */
+  const R={};AK.forEach(a=>R[a]={v:2,L:[]});
+  const rev=a=>{const r=R[a];if(!r.L.length){const L=aulasArea(a),c=r.v===2?2:r.v===3?3:5;let j=0;
+      while(j<L.length){let e=j;while(e<L.length&&e-j<c&&L[e].t===L[j].t)e++;r.L.push(diaT(L.slice(j,e),r.v,1,1));j=e}
+      if(!r.L.length)r.L.push({n:[],i:[],v:r.v,k:1,m:1,t:""});r.v++}
+    return r.L.shift()};
+  const fimT=W.length?ds(add(W[W.length-1].mon,6)):"";
+  const reserva=(a,t,d0)=>per.some(p=>p.tema&&p.area===a&&p.tema===t&&p.de>d0&&p.de<=fimT);
+  const tira=(a,ok)=>{const j=Q[a].findIndex(ok);return j<0?null:Q[a].splice(j,1)[0]};
+  const U1={},UR={},out={};AK.forEach(a=>{U1[a]=0;UR[a]=0});
+  W.forEach(({i,mon,use})=>{
+    const d0=ds(mon),cob=cobre(mon,per).filter(p=>!p.tema||Q[p.area].some(y=>y.t===p.tema)),p=cob.length?cob[i%cob.length]:null,livre=a=>Q[a].some(x=>!reserva(a,x.t,d0));let a;
+    if(p)a=p.area;
+    else{const C=AK.filter(livre);a=C.length?C.sort((x,y)=>U1[x]/T0[x]-U1[y]/T0[y])[0]:[...AK].sort((x,y)=>UR[x]/T0[x]-UR[y]/T0[y])[0]}
+    const td=use.map(ok=>{if(!ok)return null;let x=p&&p.tema&&p.area===a?tira(a,y=>y.t===p.tema):null;
+      if(!x)x=tira(a,y=>!reserva(a,y.t,d0));if(x)U1[a]++;else{x=rev(a);UR[a]++}return x});
+    out[i]={a,p,td:td.map(x=>x&&{n:x.n,i:x.i,v:x.v,k:x.k,m:x.m}),temas:[...new Set(td.filter(Boolean).map(x=>x.t).filter(Boolean))]};
+  });
   return out;
 }
+/* aulas da 1ª volta já dadas nas semanas [0, ate) do plano */
+function teoFeitas(sem){const F=new Set();sem.forEach(s=>{const td=s&&s.banco&&s.banco.td;if(Array.isArray(td))td.forEach(x=>{if(x&&!x.f&&x.v===1&&Array.isArray(x.n))x.n.forEach(([t,n])=>F.add(t+"|"+n))})});return F}
 const fimPlano=()=>ds(add(ini,7*PLANO.semanas.length-1));
 let plModSel=null;
 function renderPlMod(){
@@ -2535,19 +2630,38 @@ function renderPlMod(){
   ${cronoHTML()}
   ${plModSel?`<div class="note"><b>Trocar para o modelo ${esc(MODELOS[plModSel].nome)}?</b> O plano das semanas deste perfil é substituído. Questões respondidas, erros e dias marcados continuam. <div class="nav"><button class="btn pri" type="button" id="plmodok">Trocar plano</button><button class="btn" type="button" id="plmodno">Cancelar</button></div></div>`:""}`;
 }
-/* cronograma de teoria do plano: por área, cada assunto com as datas de cada volta e ✓ quando a teoria do dia foi marcada */
+/* cronograma de teoria do plano: por área e tema, cada aula com as datas de cada volta e ✓ quando a teoria do dia foi marcada */
+const brD=d=>{const x=pd(d);return x.getDate()+" "+MES[x.getMonth()]+" "+String(x.getFullYear()).slice(2)};
+/* dias de teoria do plano: [{d: data, a: área da semana, x: item do td}] */
+function diasTeo(){const o=[];PLANO.semanas.forEach((s,w)=>{if(s.banco&&Array.isArray(s.banco.td))s.banco.td.forEach((x,i)=>{if(x&&!x.f)o.push({d:ds(add(ini,7*w+i)),a:s.area,x})})});return o}
+/* onde a teoria caiu em cada período da Minha rotina */
+function perTeo(){
+  const DT=diasTeo();if(!DT.length)return[];
+  return rot.per.filter(p=>p.de&&p.ate).map(p=>{
+    const per=`${p.tipo==="fac"?"Disciplina":"Rodízio"} de ${p.tema?temaN(p.tema):nome(p.area)}, ${brD(p.de)} a ${brD(p.ate)}`;
+    if(p.tema){const L=DT.filter(z=>z.x.v===1&&(z.x.n||z.x.i).some(([t])=>t===p.tema)).map(z=>z.d);
+      if(!L.length)return{ok:true,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): a 1ª volta deste tema já foi dada antes ou cai fora das fases de teoria.`};
+      const den=L.filter(d=>d>=p.de&&d<=p.ate).length;
+      return{ok:den===L.length,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): 1ª volta de ${brD(L[0])} a ${brD(L[L.length-1])}, ${den===L.length?"dentro do período ✓":den+" de "+L.length+" dias dentro do período"}.`}}
+    const L=[...new Set(DT.filter(z=>z.a===p.area&&z.d>=p.de&&z.d<=p.ate).map(z=>ds(mon(pd(z.d)))))],ult=DT.filter(z=>z.x.v===1).map(z=>z.d).pop()||"";
+    if(!L.length&&ult&&p.de>ult)return{ok:true,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): o período começa depois da 1ª volta da teoria, então ele muda só as questões.`};
+    return{ok:L.length>0,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): ${L.length?L.length+(L.length===1?" semana":" semanas")+" de teoria de "+esc(nome(p.area))+" dentro do período ✓":"nenhuma semana de teoria desta área dentro do período"}.`}});
+}
 function cronoHTML(){
-  const A={};PLANO.semanas.forEach((s,w)=>{if(!s.banco||!Array.isArray(s.banco.td))return;s.banco.td.forEach((x,i)=>{if(!x||x.f)return;
-    const d=ds(add(ini,7*w+i)),a=s.area,L=A[a]||(A[a]={});x.i.forEach(([t,ss])=>{const k=t+"|"+ss,o=L[k]||(L[k]={t,s:ss,v:{}}),vv=o.v[x.v]||(o.v[x.v]=[]);vv.push(d)})})});
+  const A={},DT=diasTeo();DT.forEach(({d,a,x})=>{const L=A[a]||(A[a]={});(x.n&&x.n.length?x.n:x.i).forEach(([t,nn])=>{const k=t+"|"+nn,o=L[k]||(L[k]={t,s:nn,v:{}}),vv=o.v[x.v]||(o.v[x.v]=[]);if(!vv.includes(d))vv.push(d)})});
   if(!Object.keys(A).length)return"";
-  const ok=d=>!!(dias[d]||{}).teo,br=d=>{const x=pd(d);return x.getDate()+" "+MES[x.getMonth()]+" "+String(x.getFullYear()).slice(2)};
+  /* questões no banco por aula do currículo (pelo subtema ligado a ela) */
+  const qc={};if(IDX)IDX.forEach(q=>{if(!q.x){const k=q.t+">"+q.s;qc[k]=(qc[k]||0)+1}});
+  const nq={};Object.values(CURR).forEach(L=>L.forEach(([t,X])=>X.forEach(z=>{const [n,ss]=z.split("|");nq[t+"|"+n]=ss?ss.split("+").reduce((x,y)=>x+(qc[t+">"+y]||0),0):0})));
+  const ok=d=>!!(dias[d]||{}).teo;
   let tot=0,fe=0;
-  const area=AREAS.filter(([a])=>A[a]).map(([a,nm])=>{const L=Object.values(A[a]);let n=0,f=0,tema="";
-    const rows=L.map(o=>{const v1=o.v[1]||[];n++;if(v1.length&&v1.every(ok))f++;
-      const h=o.t!==tema?`<li class="ctema">${esc(capT(o.t))}</li>`:"";tema=o.t;
-      return h+`<li><span>${esc(capT(o.s||o.t))}</span><span class="cvs">${Object.entries(o.v).map(([v,D])=>`<i class="${D.every(ok)?"ok":D.some(d=>d<hoje)?"atr":""}">${v}ª ${br(D[0])}${D.length>1?" ("+D.length+" dias)":""}${D.every(ok)?" ✓":""}</i>`).join("")}</span></li>`}).join("");
-    tot+=n;fe+=f;return`<details class="crono"><summary><b>${esc(nm)}</b> · ${n} assuntos · 1ª volta ${f} de ${n}</summary><ul>${rows}</ul></details>`}).join("");
-  return`<div class="cronobox"><h3>Cronograma de teoria</h3><p class="pc">Todos os assuntos do banco, na ordem dos que mais caem na SES-PE, como no cronograma dos cursinhos: a 1ª volta passa por tudo, e as seguintes revisam. Um assunto por dia, de segunda a quinta, e as questões do dia saem dele. 1ª volta feita: <b>${fe} de ${tot}</b> assuntos.</p>${area}</div>`;
+  const area=AREAS.filter(([a])=>A[a]).map(([a,nm])=>{const L=Object.values(A[a]),ord=[...new Set(L.map(o=>o.t))];let n=0,f=0;
+    const rows=ord.map(t=>`<li class="ctema">${esc(temaN(t))}</li>`+L.filter(o=>o.t===t).map(o=>{const v1=o.v[1]||[];n++;if(v1.length&&v1.every(ok))f++;
+      const sq=nq[o.t+"|"+o.s]===0?'<i class="sq">sem questões no banco</i>':"";
+      return`<li><span>${esc(capT(o.s||o.t))}${sq}</span><span class="cvs">${Object.entries(o.v).map(([v,D])=>`<i class="${D.every(ok)?"ok":D.some(d=>d<hoje)?"atr":""}">${v}ª ${brD(D[0])}${D.length>1?" ("+D.length+" dias)":""}${D.every(ok)?" ✓":""}</i>`).join("")}</span></li>`}).join("")).join("");
+    tot+=n;fe+=f;return`<details class="crono"><summary><b>${esc(nm)}</b> · ${n} aulas · 1ª volta ${f} de ${n}</summary><ul>${rows}</ul></details>`}).join("");
+  const P=perTeo();
+  return`<div class="cronobox"><h3>Cronograma de teoria</h3><p class="pc">O currículo completo de cada área, como nos extensivos dos grandes cursinhos, e não só o que já caiu nas provas do banco: a 1ª volta passa por tudo (os temas que mais caem vêm antes), e as seguintes revisam. Um assunto por dia, de segunda a quinta. As questões do dia saem do assunto; quando o banco não tem questões dele, vêm dos assuntos que você já estudou. Os períodos da <b>Minha rotina</b> puxam a teoria da área (e do tema, se escolhido) para dentro deles. 1ª volta feita: <b>${fe} de ${tot}</b> aulas.</p>${P.length?`<ul class="pteo">${P.map(x=>`<li${x.ok?"":' class="fora"'}>${x.h}</li>`).join("")}</ul>`:""}${area}</div>`;
 }
 async function usarModelo(k,alvo,prova){
   prova=prova||(provaOk(prep.prova)?prep.prova:PROVA0);
@@ -2613,9 +2727,9 @@ function rotAtraso(){
   return{novo,pend,tot:Math.min(500,novo+pend)};
 }
 /* períodos que cobrem a semana (3 dias ou mais entre segunda e sábado) */
-function cobre(a){
+function cobre(a,per){
   const b=ds(add(a,5)),a0=ds(a);
-  return rot.per.filter(p=>p.de&&p.ate&&p.de<=b&&p.ate>=a0).filter(p=>{let n=0;for(let i=0;i<6;i++){const k=ds(add(a,i));if(k>=p.de&&k<=p.ate)n++}return n>=3})
+  return(per||rot.per).filter(p=>p.de&&p.ate&&p.de<=b&&p.ate>=a0).filter(p=>{let n=0;for(let i=0;i<6;i++){const k=ds(add(a,i));if(k>=p.de&&k<=p.ate)n++}return n>=3})
     .sort((x,y)=>x.de.localeCompare(y.de));
 }
 function montarAdapt(prova){
@@ -2643,10 +2757,14 @@ function montarAdapt(prova){
   const gasta=(a,q)=>{const t=Math.min(q,rem[a]);rem[a]-=t;remTot-=t;R.novas+=t};
   /* parte das respostas que volta para refazer (não foi acerto com certeza); poucas respostas: metade */
   const RS=Object.values(resp),fe=RS.length<30?.5:Math.min(.8,Math.max(.2,RS.filter(r=>!r.acertou||r.confianca!=="certeza").length/RS.length));
+  /* Hábito e Base: o cronograma de teoria (currículo dos extensivos) decide a área das semanas sem rodízio, e as com rodízio
+     recebem a teoria da área (e do tema) do período; continua de onde as semanas que ficaram pararam */
+  const TS=teoriaSemanas([...Array(Math.max(0,n-1-S.length))].map((_,j)=>S.length+j).filter(i=>fz(add(add(ini,7*i),3))<=1).map(i=>({i,mon:add(ini,7*i),use:[0,1,2,3].map(j=>rot.h[j]>0)})),rot.per,teoFeitas(S));
   for(let i=S.length;i<n-1;i++){
     const a=add(ini,7*i),cob=cobre(a),f=fz(add(a,3)),dq=dia.map(v=>Math.min(50,Math.round(v*FQ[f])));let area,txt,tipo="des",tema="",sa=null;
     if(cob.length){const p=cob[i%cob.length];area=p.area;tipo=p.tipo;txt=TIPOS[p.tipo][1]+": "+nome(area);tema=p.tema;
       const o=cob.find(x=>x.area!==area);sa=o?o.area:fraca(area)}
+    else if(TS[i]){area=TS[i].a;txt="Teoria de "+nome(area);sa=fraca(area)}
     else{area=fraca();txt="Reforço: "+nome(area)+(W[area].ac!=null&&W[area].q>=10?" ("+Math.round(W[area].ac*100)+"% de acerto)":"");sa=fraca(area)}
     cont[area]++;R[tipo==="int"?"rod":tipo==="fac"?"fac":"des"]++;R.porArea[area]=(R.porArea[area]||0)+1;
     /* recuperação: a partir da semana seguinte à atual, no máximo o dobro do dia, só em dias com horas */
@@ -2673,6 +2791,7 @@ function montarAdapt(prova){
     if(sq&&sa){let qs=sa;if(rem[sa]<nsab){const o=maisLivre(sa,w.banco&&w.banco.area||area);if(o&&rem[o]>rem[sa])qs=o}
       w.sabado={area:qs,de:[...todos],porDia:sq};if(limitado)w.sabado.nov=nsab;gasta(qs,nsab);usoB[qs]+=nsab;cont[sa]+=.3}
     w.novos=FN[f];
+    if(w.banco){if(TS[i])w.banco.td=[...TS[i].td.map(x=>x&&{...x,h:f?60:30}),null];else if(f===2)w.banco.td=[{f:1,h:30},{f:1,h:30},{f:1,h:30},{f:1,h:30},null]}
     if(rec)w.rec=rec;
     w.fonte=FASES[f][0]+" · "+txt+(sq&&f>=2?" · sábado de simulado":"")+(w.banco&&w.banco.tema?" · "+w.banco.tema:"")+(rec?" · +"+rec+" de recuperação":"")+(limitado&&w.banco?" · "+((nov?nov.reduce((x,y)=>x+y,0):0)+(w.sabado&&w.sabado.nov||0))+" novas, o resto refazendo erradas":"");
     S.push(w);
@@ -2701,6 +2820,25 @@ async function rotAuto(){
   rotAutoFeito=true;
   if(await adaptarPlano(null,true))st("Plano reajustado pela sua rotina desta semana");
 }
+/* na Minha rotina: onde a teoria de cada período caiu no plano e o botão para encaixar */
+let rtTeoConf=false;
+function perTeoBox(me){
+  if(!IDX||!rot.per.some(p=>p.de&&p.ate))return"";
+  const P=perTeo(),ger=!me.adapt&&MODELOS[me.modelo]&&MODELOS[me.modelo].gerar,fora=P.some(x=>!x.ok);
+  return`<h4 class="rth">Teoria nos seus períodos</h4>${P.length?`<ul class="pteo">${P.map(x=>`<li${x.ok?"":' class="fora"'}>${x.h}</li>`).join("")}</ul>`:'<p class="pc">Este plano ainda não tem cronograma de teoria.</p>'}
+  ${me.adapt?'<p class="pc">O plano segue a rotina: ao clicar em <b>Adaptar meu plano</b>, a teoria também é encaixada nestes períodos.</p>':
+    ger?(rtTeoConf?`<div class="note"><b>Refazer o cronograma de teoria de agora até a prova?</b> A teoria é encaixada nos períodos acima${me.editado?", e as mudanças que você fez à mão nas semanas se perdem":""}. As semanas que já passaram, as questões respondidas e os dias marcados continuam.<div class="nav"><button class="btn pri" type="button" id="rtteook">Encaixar</button><button class="btn" type="button" id="rtteono">Cancelar</button></div></div>`
+      :`<p class="pc">${fora?"Mudou algum período? ":""}O cronograma de teoria do Padrão segue estes períodos quando você clica em encaixar.</p><div class="nav"><button class="btn${fora?" pri":""}" type="button" id="rtteo"${db?"":" disabled"}>Encaixar a teoria nos períodos</button></div>`):""}`;
+}
+async function encaixarTeoria(){
+  const me=perfil(),M=MODELOS[me.modelo];if(!IDX||!db||!M||!M.gerar)return;
+  const prova=provaOk(prep.prova)?prep.prova:PROVA0,desde=pd(hoje)<ini?0:Math.max(0,semIdx(rotSeg()));
+  const p={...M.gerar(prova,false,desde),t:Date.now()};
+  try{await db.doc("plano/atual").set(p)}catch(e){rotMsg='<p class="qmsg alerta">Não consegui salvar o plano. Tente de novo.</p>';return}
+  aplicarPlano(p);rasc=null;rascN=null;extra=0;if(rawDb){me.editado=false;me.ate=prova;await salvarPerfis()}
+  rotMsg=`<p class="qmsg"><b>Cronograma de teoria encaixado nos seus períodos.</b>${desde?" As semanas que já passaram ficaram como estavam.":""} Veja no Cronograma de teoria, mais abaixo.</p>`;
+  render();renderQ();renderPlano();
+}
 function renderRot(){
   const B=$("plrot");if(!B)return;const me=perfil(),fm=v=>String(v).replace(".",",");
   const dia=[0,1,2,3,4].map(i=>Math.round(rot.h[i]*rot.qh)),sab=Math.round(rot.h[5]*rot.qh),tot=dia.reduce((a,b)=>a+b,0)+sab;
@@ -2717,13 +2855,13 @@ function renderRot(){
       (rot.rec?(R.atraso.tot?` <b>${R.atraso.tot} questões atrasadas</b> voltam nas próximas semanas${R.sobra?" ("+R.sobra+" não couberam nas suas horas)":""}.`:" Nenhuma questão atrasada até agora."):"")+
       (R.banco&&R.banco.limitado?` <b>O banco tem ${R.banco.livres} questões novas para você, e suas horas comportam ${R.banco.cap} até a prova.</b> Por isso as novas são repartidas para durar até o fim (cerca de ${Math.round(R.banco.livres/Math.max(1,R.n-R.atual-1))} por semana), e o resto da meta de cada dia são questões que você errou, para refazer (voltam em 7, 30 e 90 dias). Quando entrarem provas novas no banco, o plano passa a usá-las na próxima adaptação.`:"");
     const fut=P.semanas.slice(R.atual,R.atual+8);
-    prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?"":`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':'<span class="rtag d">reforço</span>');
+    prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?"":`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':/Teoria de/.test(s.fonte)?'<span class="rtag d">teoria</span>':'<span class="rtag d">reforço</span>');
       return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?"Semana da prova: descanso":esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões"+(Array.isArray(s.banco.nov)?" ("+s.banco.nov.reduce((x,y)=>x+y,0)+" novas)":""):" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
       ${P.semanas.length-R.atual>8?`<p class="pc">e mais ${P.semanas.length-R.atual-8} semanas até a prova (${fmtD(pd(R.prova))}).</p>`:""}`:"";
   }
   B.innerHTML=`<h3>Minha rotina${PERFIS.length>1?" · "+esc(me.nome):""}</h3>
   <span class="rtst${me.adapt&&!me.editado?"":" off"}">${me.adapt?(me.editado?"Plano adaptado e depois editado à mão":"O plano segue esta rotina"+(rot.auto?" · reajuste toda segunda":"")):"O plano ainda não segue a rotina"}</span>
-  <p class="qmsg" style="margin-top:4px">Conte em que rodízio do internato ou disciplina da faculdade você está e quanto tempo livre tem. Ao adaptar, cada semana segue isso: no rodízio de Pediatria, as questões são de Pediatria. Nas semanas sem rodízio, entram mais vezes as áreas em que você mais erra, e o que ficou para trás volta diluído nas semanas seguintes. A rotina é salva sozinha; o plano só muda quando você clicar em <b>Adaptar meu plano</b>.</p>
+  <p class="qmsg" style="margin-top:4px">Conte em que rodízio do internato ou disciplina da faculdade você está e quanto tempo livre tem. Ao adaptar, cada semana segue isso: no rodízio de Pediatria, a teoria e as questões são de Pediatria (com um tema escolhido, as aulas dele caem dentro do período). Nas semanas sem rodízio, no Hábito e na Base a área segue o cronograma de teoria, e depois entram mais vezes as áreas em que você mais erra, e o que ficou para trás volta diluído nas semanas seguintes. A rotina é salva sozinha; o plano só muda quando você clicar em <b>Adaptar meu plano</b>.</p>
   <h4 class="rth">Em que etapa você está</h4>
   <div class="wkf"><label class="w2">Etapa agora<select id="rtetapa"><option value="">não escolhi (fases com as datas padrão)</option>${Object.entries(ETAPAS).map(([k,e])=>`<option value="${k}"${k===rot.etapa?" selected":""}>${esc(e.n)}</option>`).join("")}</select></label></div>
   <p class="pc">${(()=>{const B=datasTL();return FASES.map((f,i)=>B[i+1]>B[i]?`<b>${f[0]}</b> ${fmtM(B[i])}${i<3?" a "+fmtM(add(B[i+1],-1)):" até a prova"} (${["60% das horas em questões, 10 cards novos","questões do rodízio, 15 cards novos","questões e sábado de simulado, 10 cards novos","provas anteriores, só revisões no Anki"][i]})`:`<b>${f[0]}</b>: não se aplica`).join(" · ")})()}. ${rot.etapa?esc(ETAPAS[rot.etapa].d):"Escolha a etapa para as fases seguirem o seu momento."}</p>
@@ -2736,6 +2874,7 @@ function renderRot(){
     <label>Tema, se quiser<select data-rf="tema"${IDX?"":" disabled"}>${opT(p.area,p.tema)}</select></label>
     <button class="x" type="button" data-rdel="${i}" aria-label="Tirar este período">×</button></div>`).join(""):'<p class="pc">Nenhum período ainda. Sem períodos, o plano usa só o seu desempenho para escolher a área de cada semana.</p>'}
   <div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rtadd">+ Rodízio ou disciplina</button></div>
+  ${perTeoBox(me)}
   <h4 class="rth">Horas livres para estudar</h4>
   <div class="wkf rth6">${DN.slice(0,6).map((d,i)=>`<label>${d}<input type="number" min="0" max="16" step="0.5" inputmode="decimal" data-rh="${i}" value="${rot.h[i]}"></label>`).join("")}<label>Questões por hora<input type="number" min="2" max="40" inputmode="numeric" id="rtqh" value="${rot.qh}"></label></div>
   <p class="pc">Dia de plantão ou prova da faculdade: ponha 0 e as questões daquele dia somem (o Anki continua). Questões por hora já contam o tempo de ler o comentário.</p>
@@ -2765,6 +2904,9 @@ $("plrot").addEventListener("click",async ev=>{const b=ev.target.closest("button
     rot.per.push({tipo:u?u.tipo:"int",area:"CM",de,ate:ds(add(pd(de),7*8-1)),tema:""});salvarRot();renderRot();return}
   if(b.dataset.rdel!=null){rot.per.splice(+b.dataset.rdel,1);salvarRot();renderRot();return}
   if(b.id==="rtgo"){rotConf=true;rotMsg="";renderRot();return}
+  if(b.id==="rtteo"){rtTeoConf=true;rotMsg="";renderRot();return}
+  if(b.id==="rtteono"){rtTeoConf=false;renderRot();return}
+  if(b.id==="rtteook"){rtTeoConf=false;b.disabled=true;await encaixarTeoria();renderRot();return}
   if(b.id==="rtno"){rotConf=false;renderRot();return}
   if(b.id==="rtok"){rotConf=false;b.disabled=true;await adaptarPlano();renderRot()}
 });
