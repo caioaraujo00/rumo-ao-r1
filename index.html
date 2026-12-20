@@ -1256,7 +1256,7 @@ function renderErros(){
   renderFilaHoje();renderXForm();
   /* com o cursor num campo da lista (escrevendo o "o que levar", escolhendo o tipo), redesenhar a lista apagaria o campo
      que acabou de ser clicado: espera o foco sair da lista */
-  const fa=document.activeElement;if(fa&&fa!==document.body&&$("elist").contains(fa)){errAdiar=true;return}errAdiar=false;
+  const fa=document.activeElement;if(fa&&fa!==document.body&&fa.tagName!=="BUTTON"&&$("elist").contains(fa)){errAdiar=true;return}errAdiar=false; /* o × clicado fica com o foco: não é campo, pode redesenhar */
   $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
 /* resumo da questão de outro banco na lista do caderno */
@@ -1364,7 +1364,8 @@ $("ef").addEventListener("submit",ev=>{
 });
 $("elist").addEventListener("click",async ev=>{
   const id=ev.target.dataset&&ev.target.dataset.del;if(!id)return;
-  delete erros[id];renderErros();renderAreas();
+  const p="erros/"+id;clearTimeout(timers[p]);delete timers[p];delete fila[p]; /* uma edição do campo ainda esperando para gravar não traz o erro de volta */
+  delete erros[id];renderErros();renderAreas();renderRev();
   if(db){try{await db.doc("erros/"+id).delete();st("Apagado")}catch(e){st("Não consegui apagar.")}}
 });
 /* ---- Questões de hoje ---- */
