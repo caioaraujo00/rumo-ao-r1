@@ -38,7 +38,7 @@ async function redePrimeiro(req, chave) {
   let tm = 0;
   try {
     return await Promise.race([
-      rede,
+      rede.then(async r => r.status >= 500 && await guardado() || r), /* site fora do ar: usa a cópia guardada */
       new Promise((_, no) => { tm = setTimeout(() => no(new Error("lenta")), 4000); })
     ]);
   } catch (e) {

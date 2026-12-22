@@ -1030,7 +1030,7 @@ const nome=s=>(AREAS.find(a=>a[0]===s)||[s,s])[1];
 const hoje=ds(new Date());
 const ini=pd(PLANO.inicio);
 let cur=mon(new Date());if(cur<ini)cur=new Date(ini);
-let dias={},erros={},prep={},db=null,modo="";
+let dias={},erros={},prep={},db=null,modo="",pronto=false;
 /* etapa do perfil (rotina): define quando começa cada fase. b = fim do Hábito, c = fim da Base, r = parte final do tempo para a Reta final (mínimo 13 semanas) */
 const ETAPAS={fac:{n:"Faculdade, antes do internato (até o P8)",b:.15,c:.6,r:.15,d:"Ainda nas disciplinas: começa pelo Hábito, depois Base e um período de Consolidação antes da Reta final."},
   int1:{n:"Internato, 1º ano",b:0,c:.5,r:.2,d:"Já no internato: sem fase de Hábito, a Base começa agora seguindo o rodízio."},
@@ -1097,8 +1097,9 @@ async function nvEnviar(){ /* sobe para a nuvem o estado local de tudo que está
   }
 }
 async function nvBaixar(){ /* traz da nuvem o que mudou desde a última vez; o que está pendente aqui vale mais (o dia marcado nos dois aparelhos se junta) */
-  const {db:F,m}=NV.f,uid=NV.u.uid,last=nvJ("_nvlast",0),pend=new Set(nvJ("_nvpend",[])),col=m.collection(F,"users",uid,"d");
+  const {db:F,m}=NV.f,uid=NV.u.uid,last=nvJ("_nvlast",0),col=m.collection(F,"users",uid,"d");
   const g=await m.getDocs(last?m.query(col,m.where("t",">=",m.Timestamp.fromMillis(last))):col);
+  if(pronto)saveJa();const pend=new Set(nvJ("_nvpend",[])); /* só agora: o que foi marcado enquanto a nuvem respondia também vale mais */
   let n=0,max=last,falhou=false;const vistos=new Set(),mud=[],junta=[];
   g.forEach(x=>{const d=x.data();if(!d||!d.p)return;const t=d.t&&d.t.toMillis?d.t.toMillis():0;if(t>max)max=t;vistos.add(d.p);
     const cur=localStorage.getItem(LS+d.p);
@@ -1134,6 +1135,7 @@ function nvAplicar(paths){
     else ok=false;
   }
   if(!ok)return false;
+  if(paths.some(p=>/(^|\/)(dias|respostas|refeitas)\//.test(p)))acertaDias();
   NV.redes={pl:pl||(NV.redes&&NV.redes.pl),ex:ex||(NV.redes&&NV.redes.ex)};
   if(nvDigitando())return true; /* escrevendo num campo: redesenha quando sair dele, para não apagar o que está digitando */
   nvRedesenha();return true;
@@ -1143,7 +1145,9 @@ function nvRedesenha(){const r=NV.redes;if(!r)return;NV.redes=null;render();rend
 document.addEventListener("focusout",()=>setTimeout(()=>{if(NV.redes&&!nvDigitando())nvRedesenha()},0));
 /* com a página aberta e à vista: ao voltar para ela e a cada minuto e meio, sobe o pendente e traz o que o outro aparelho marcou */
 async function nvPuxar(){
-  if(!NV.u||NV.off||!navigator.onLine||document.hidden||NV.puxando||!db)return;NV.puxando=true;
+  if(!navigator.onLine||document.hidden||NV.puxando||!db)return;
+  if(NV.off||!NV.u&&NV.falhou){nvVoltou();return} /* a volta da internet não foi avisada, ou a primeira tentativa falhou: tenta de novo */
+  if(!NV.u)return;NV.puxando=true;
   try{await nvEnviar();const r=await nvBaixar();if(r.mud.length&&!nvAplicar(r.mud))nvRecarregar()}catch(e){}
   NV.puxando=false;
 }
@@ -1169,8 +1173,17 @@ async function nvIniciar(){ /* descobre se há login e, se houver, sincroniza an
   if(NV.u){if(!navigator.onLine){NV.off=true;return}st("Sincronizando…");await nvSync()}
 }
 /* internet voltou (plantão, metrô): sobe o que foi marcado sem conexão e traz o que mudou no outro aparelho */
-addEventListener("online",async()=>{if(!NV.u)return;
-  try{const r=await nvSync();NV.off=false;NV.falhou=false;st("Conexão de volta: tudo sincronizado com a sua conta");if(r.mud.length&&!nvAplicar(r.mud))nvRecarregar()}catch(e){}});
+async function nvVoltou(){if(NV.voltando||!pronto||!FB_CFG)return;NV.voltando=true;
+  try{
+    if(!NV.u){if(NV.falhou&&nvJ("_nvdono",null)){await nvIniciar();NV.falhou=false;if(NV.mud)nvRecarregar()}} /* abriu sem conseguir falar com a nuvem */
+    else{const r=await nvSync();NV.off=false;NV.falhou=false;st("Conexão de volta: tudo sincronizado com a sua conta");if(r.mud.length&&!nvAplicar(r.mud))nvRecarregar()}
+  }catch(e){}
+  NV.voltando=false}
+addEventListener("online",nvVoltou);
+/* a mesma conta de dados aberta em outra aba: traz para a memória o que ela gravou, para uma não apagar a outra */
+let abaMud=[];
+addEventListener("storage",ev=>{if(!pronto||modo!=="local"||!ev.key||!ev.key.startsWith(LS))return;const p=ev.key.slice(LS.length);if(!nvSincK(p))return;
+  if(!abaMud.length)setTimeout(()=>{const m=abaMud;abaMud=[];nvAplicar(m)},50);abaMud.push(p)});
 addEventListener("offline",()=>{if(NV.u)st("Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.")});
 const nvRecarregar=()=>{try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}location.reload()};
 async function nvEntrar(){
@@ -1197,7 +1210,7 @@ function nvBloco(){
   if(NV.u)return`<div class="note"><b>Sincronizado com ${esc(NV.u.email||"a sua conta Google")}.</b> Tudo o que você marca, em todos os perfis, fica igual no PC e no celular quando você entra com a mesma conta.<div class="nav"><button class="btn" type="button" id="nvsair">Sair da conta</button></div></div>`;
   return`<div class="note"><b>Use no PC e no celular.</b> Entre com a sua conta Google para o progresso ficar igual em todos os aparelhos. Na primeira vez, o que já está salvo neste navegador sobe para a sua conta.<div class="nav"><button class="btn pri" type="button" id="nventrar">Entrar com Google</button></div></div>`;
 }
-/* ---- Sem internet: sw.js guarda o site e, uma vez, todas as provas do banco com os comentários (≈ 20 MB) ---- */
+/* ---- Sem internet: sw.js guarda o site e, uma vez, todas as provas do banco com os comentários (≈ 29 MB) ---- */
 const OFF={ok:"serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use),feitos:0,total:0,erro:false,rod:false};
 if(OFF.ok)navigator.serviceWorker.register("sw.js").catch(()=>{OFF.ok=false});
 function offTexto(){
@@ -1220,7 +1233,7 @@ function espacoConta(){
 const offBloco=()=>OFF.ok?`<div class="note" id="offl" style="margin-top:16px">${offTexto()}</div>`:"";
 const offPinta=()=>{const e=$("offl");if(e)e.innerHTML=offTexto()};
 async function offGuardar(){ /* pede ao sw.js para guardar o que ainda falta; o que já está guardado ele só confere */
-  if(!OFF.ok||OFF.rod||!IDX)return;OFF.rod=true;
+  if(!OFF.ok||OFF.rod||!IDX)return;OFF.rod=true;OFF.ult=Date.now();
   try{const reg=await navigator.serviceWorker.ready,ks=[...new Set(IDX.map(m=>m.p+"_"+m.e))];
     OFF.total=ks.length;OFF.erro=false;offPinta();
     reg.active.postMessage({tipo:"guardar",grupos:ks.map(k=>["q","c"].map(t=>new URL("banco/"+t+"/"+encodeURIComponent(k)+".json",location.href).href))});
@@ -1228,7 +1241,11 @@ async function offGuardar(){ /* pede ao sw.js para guardar o que ainda falta; o 
 }
 if(OFF.ok){
   navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.tipo!=="guardar")return;
-    OFF.feitos=d.feitos;OFF.total=d.total;OFF.erro=!!d.erro;if(d.fim)OFF.rod=false;offPinta()});
+    OFF.feitos=d.feitos;OFF.total=d.total;OFF.erro=!!d.erro;OFF.ult=Date.now();if(d.fim)OFF.rod=false;offPinta()});
+  /* parou no meio (falha numa prova, ou o celular encerrou o download): continua com a página aberta, sem esperar recarregar */
+  setInterval(()=>{if(!navigator.onLine||document.hidden||!IDX)return;if(OFF.rod&&Date.now()-OFF.ult>60000)OFF.rod=false;if(!OFF.rod&&(OFF.erro||OFF.feitos<OFF.total))offGuardar()},30000);
+  /* pede ao navegador para não apagar o banco e as respostas quando faltar espaço no aparelho */
+  if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{});
   addEventListener("online",()=>{if(OFF.feitos<OFF.total||!OFF.total)offGuardar()});
 }
 const semIdx=m=>Math.round((m-ini)/6048e5);
@@ -1294,15 +1311,30 @@ function proxDia(de){const A=adiantados(),u=A[A.length-1];return vizinho(u&&u>de
 function alvo(){
   if(alvoSel&&alvoSel>=baseDia()&&(alvoSel===hoje||temDia(alvoSel)))return alvoSel;
   alvoSel=baseDia();
-  if(hoje<PLANO.inicio&&adiantados().length)alvoSel=proxDia(alvoSel)||adiantados().pop();
+  if(hoje<PLANO.inicio){if(adiantados().length)alvoSel=proxDia(alvoSel)||adiantados().pop();
+    /* parou no meio de outro dia (foi até ele pela seta): reabre nele, e não no primeiro que falta */
+    let u=null;[resp,ref].forEach(o=>Object.values(o).forEach(r=>{if(r.pl&&!r.sim&&(!u||r.t>u.t))u=r}));
+    if(u&&u.pl>=baseDia()&&temDia(u.pl)&&!completo(u.pl))alvoSel=u.pl}
   return alvoSel;
 }
 const plDe=k=>k===hoje?{}:{pl:k};
 /* soma uma questão respondida ao dia do plano (ou a hoje) */
 function somaQ(k,ac){const v={...(dias[k]||{}),d:k};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[k]=v;save("dias/"+k,v);
-  const qi=$("q_"+k),ai=$("a_"+k);if(qi)qi.value=v.q;if(ai)ai.value=v.ac}
+  const qi=$("q_"+k),ai=$("a_"+k);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
+  saveJa()} /* resposta de questão não espera os 500 ms: fica gravada no próprio clique */
+/* o contador do dia nunca fica abaixo das respostas gravadas (o mesmo dia feito em dois aparelhos sem internet, ou em duas abas) */
+function acertaDias(){
+  const n={},soma=r=>{const k=diaR(r);if(!k)return;const x=n[k]||(n[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++};
+  Object.values(resp).forEach(soma);Object.values(ref).forEach(soma);
+  for(const [k,x] of Object.entries(n)){const v=dias[k]||{};if((+v.q||0)>=x.q&&(+v.ac||0)>=x.ac)continue;
+    dias[k]={...v,d:k,q:Math.max(+v.q||0,x.q),ac:Math.max(+v.ac||0,x.ac)};save("dias/"+k,dias[k])}
+}
+/* "Mais questões" pedidas num dia: guardadas neste aparelho, para a lista não encolher ao recarregar. b = respondidas quando pediu; sem nenhuma a mais depois disso, o último pedido não volta */
+const EXK=()=>LS+"_extra"+PS(),feitasDe=k=>[resp,ref].reduce((a,o)=>a+Object.values(o).filter(r=>!r.sim&&diaR(r)===k).length,0);
+function extraDe(k){const x=(lsJ(EXK())||{})[k];return x?Math.max(0,feitasDe(k)>x.b?x.n:x.n-1):0}
+function extraMais(){const k=alvo();extra++;lsSet(EXK(),JSON.stringify({...(lsJ(EXK())||{}),[k]:{n:extra,b:feitasDe(k)}}))}
 const semDe=k=>{const m=mon(pd(k));return m<ini?new Date(ini):m};
-function irDia(k){if(!k)return;alvoSel=k;extra=0;cur=semDe(k);diaAb=null;render();renderQ()}
+function irDia(k){if(!k)return;alvoSel=k;extra=extraDe(k);cur=semDe(k);diaAb=null;render();renderQ()}
 const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)&&(!(s&&s.sim)||v.sim)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
 const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0)+(s.sim?s.sim.n:0):0;
@@ -1608,11 +1640,14 @@ function doDia(){
   const refHoje=Object.values(ref).filter(f=>diaR(f)===K&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
   const lista=[...novasHoje,...refHoje],redo=new Set(refHoje);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
-  const poeNovas=lim=>{let n=novasHoje.length;for(const q of P){if(n>=lim||lista.length>=meta)break;if(usada(q.id))continue;
-    (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id)){lista.push(z.id);n++}})}};
+  /* um caso com várias questões vale como uma na conta: assim a lista do dia é a mesma antes e depois de responder parte dele */
+  const conta=l=>new Set(l.map(id=>IDM[id].g||id)).size;
+  novasHoje.forEach(id=>{const g=IDM[id].g;if(g)IDX.filter(z=>z.g===g&&!z.x&&!usada(z.id)).sort((a,b)=>a.n-b.n).forEach(z=>lista.push(z.id))});
+  const poeNovas=lim=>{let n=conta(lista.filter(id=>!redo.has(id)));for(const q of P){if(n>=lim||conta(lista)>=meta)break;if(usada(q.id))continue;
+    (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id))lista.push(z.id)});n++}};
   poeNovas(cota);
   const R=refazer(c.mix?null:c.area,lista);
-  for(const id of R){if(lista.length>=meta)break;lista.push(id);redo.add(id)}
+  for(const id of R){if(conta(lista)>=meta)break;lista.push(id);redo.add(id)}
   /* no começo, antes de existir errada para refazer (ou sem banco repartido), novas completam a meta; depois, a cota de novas é respeitada para o banco durar até a prova */
   const lim=ds(add(pd(hoje),-REFAZER)),comeco=!Object.values(resp).some(r=>r.data<=lim);
   if(nv==null||comeco)poeNovas(meta);
@@ -1669,9 +1704,13 @@ async function renderQ(){
   const antes=id=>{if(!o.redo.has(id))return null;const r=resH(id);return r?{data:r.antes,marcada:r.antesM,acertou:r.antesA,confianca:r.antesC}:(ref[id]||resp[id])};
   const feitas=o.lista.filter(resH),certas=feitas.filter(id=>resH(id).acertou).length,nr=o.lista.filter(id=>o.redo.has(id)).length;
   R.textContent=o.lista.length?`${feitas.length} de ${o.lista.length} respondidas · ${certas} certas${nr?" · "+nr+" para refazer":""}${o.atr&&o.lista.length>o.por?" · inclui as de dias anteriores":""}`:"";
-  try{const ks=[...new Set(o.lista.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
+  try{const ks=[...new Set(o.lista.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1)).catch(()=>{})}),...ks.map(comentarios)])}
   catch(e){L.innerHTML=qFalha();return}
-  let h=o.lista.map((id,i)=>card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id))).join("");
+  /* sem internet e com alguma prova ainda não guardada neste aparelho: mostra as questões que dá, em vez de nenhuma */
+  const tem=id=>!!(ED[IDM[id].p+"_"+IDM[id].e]||{})[id],sem=o.lista.filter(id=>!tem(id)).length;
+  if(sem&&sem===o.lista.length){L.innerHTML=qFalha();return}
+  let h=(sem?`<p class="qmsg" role="status">${sem===1?"1 questão de hoje ainda não está guardada":sem+" questões de hoje ainda não estão guardadas"} neste aparelho e ${sem===1?"aparece":"aparecem"} quando houver internet. As outras estão abaixo.<br><button class="btn" type="button" id="qdenovo">Tentar de novo</button></p>`:"")
+    +o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id)):"").join("");
   const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
   if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`;
   else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`;
@@ -1702,7 +1741,7 @@ function responder(id,conf,sim){
 $("qlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
   if(b.id==="qdenovo"){nvRecarregar();return}
-  if(b.id==="qmais"){extra++;renderQ();return}
+  if(b.id==="qmais"){extraMais();renderQ();return}
   const id=b.dataset.q;if(!id)return;
   if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");
     c.querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});
@@ -2415,7 +2454,7 @@ async function apagarPerfil(id){
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
     for(const d of ["preparo/itens","plano/atual","metas/atual","rotina/atual","sequencia/dias"])await rawDb.doc(pre+d).delete();
   }catch(e){}
-  try{["_simulado","_ultimoBackup","_treino","_prova","_provas","_guia"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
+  try{["_simulado","_ultimoBackup","_treino","_prova","_provas","_guia","_extra"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
 }
 $("uchip").addEventListener("click",()=>aba("user"));
@@ -3388,6 +3427,9 @@ function guiaAuto(){
 $("user").addEventListener("click",ev=>{if(ev.target.closest("#uguia"))guiaAbrir()});
 
 render();
+/* até os dados salvos carregarem, a página não aceita cliques: marcar algo antes disso gravaria o dia vazio por cima do salvo */
+document.querySelector("main").inert=true;
+const liberar=()=>{pronto=true;document.querySelector("main").inert=false};
 (async()=>{
   const to=setTimeout(()=>st("Sem resposta do servidor: o que marcar agora pode não ser salvo."),10000);
   try{
@@ -3397,7 +3439,7 @@ render();
         if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
     if(db){rawDb=db;await carregarPerfis();if(PID!=="p1"){const pre="u/"+PID+"/",d=rawDb;db={doc:p=>d.doc(pre+p),collection:c=>d.collection(pre+c)}}}
     renderUser();
-    if(!db){clearTimeout(to);st("Só leitura: este navegador não está deixando a página guardar dados. Abra no Chrome ou no Edge.");initQ();bkInfo();return}
+    if(!db){clearTimeout(to);st("Só leitura: este navegador não está deixando a página guardar dados. Abra no Chrome ou no Edge.");liberar();initQ();bkInfo();return}
     const [a,b,c,r,pl]=await Promise.all([db.collection("dias").get(),db.collection("erros").get(),db.doc("preparo/itens").get(),db.collection("respostas").get(),db.doc("plano/atual").get()]);
     clearTimeout(to);
     if(pl.exists){PLRAW=pl.data();aplicarPlano(PLRAW)}
@@ -3409,11 +3451,11 @@ render();
     try{const ro=await db.doc("rotina/atual").get();if(ro.exists)rot=limpaRot(ro.data())}catch(e){}
     try{const rf=await db.collection("refeitas").get();rf.docs.forEach(x=>{const v=x.data();if(v&&v.id)ref[v.id]={...v}})}catch(e){}
     try{const fv=await db.doc("sequencia/dias").get();if(fv.exists)FOGO.visto=fv.data()}catch(e){}
-    FOGO.pronto=true;qfogoAtualiza(false);
-    alvoSel=null;cur=semDe(alvo()); /* com os dados na mão: abre no dia do plano em que a pessoa parou */
+    acertaDias();liberar();FOGO.pronto=true;qfogoAtualiza(false);
+    alvoSel=null;cur=semDe(alvo());extra=extraDe(alvo()); /* com os dados na mão: abre no dia do plano em que a pessoa parou */
     renderMetas();lembrete();
     st(modo==="local"?(NV.u&&NV.off?"Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.":NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();guiaAuto();
-  }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
+  }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");liberar();initQ();bkInfo()}
 })();
 }
 </script>
