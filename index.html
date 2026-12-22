@@ -1005,7 +1005,7 @@ const PLANO={inicio:"2027-02-01",metaQ:20,novos:10,semanas:[diagSem()]};
 /* modelos de plano: cada perfil escolhe um ao ser criado e pode trocar na aba Plano */
 const PLANO0=JSON.parse(JSON.stringify({novos:PLANO.novos,semanas:PLANO.semanas}));
 const MODELOS={
-  padrao:{nome:"Padrão",desc:"Até a prova, em 4 fases. As questões por dia sobem de 8 (Hábito) para 12 (Base), 20 (Consolidação) e 25 (Reta final): as novas são repartidas para o banco durar até a prova, e o resto é refazer o que você errou (volta em 7, 30 e 90 dias). Na Base, a sexta é misturada; da Consolidação em diante, tudo misturado. Simulado no sábado: a cada 8 semanas com 50 questões, todo mês na Consolidação e a cada 2 semanas na Reta final, com 100. Anki: 10 cards novos por dia, 15 na Base, 10 na Consolidação e só revisões nos últimos 3 meses.",
+  padrao:{nome:"Padrão",desc:"Até a prova, em 4 fases. As questões por dia sobem de 8 (Hábito) para 12 (Base), 20 (Consolidação) e 25 (Reta final): as novas são repartidas para o banco durar até a prova, e o resto é refazer o que você errou (volta em 7, 30 e 90 dias); se as erradas acumularem, parte das novas dá lugar a elas até a fila baixar. Na Base, a sexta é misturada; da Consolidação em diante, tudo misturado. Simulado no sábado: a cada 8 semanas com 50 questões, todo mês na Consolidação e a cada 2 semanas na Reta final, com 100. Anki: 10 cards novos por dia, 15 na Base, 10 na Consolidação e só revisões nos últimos 3 meses.",
     plano:()=>JSON.parse(JSON.stringify(PLANO0)),gerar:(prova,semE,desde)=>gerarPadrao2(prova,semE,desde)},
   intensivo:{nome:"Intensivo",desc:"10 semanas em duas voltas pelas 5 áreas, 8 questões por dia (SES-PE 2026.2 e 2026.1), 10 no sábado (SES-PE 2025.2) e 15 cards novos.",
     plano:()=>({novos:15,semanas:[0,1].flatMap(v=>AREAS.map(([k,n])=>({area:k,fonte:(v?"2ª volta":"1ª volta")+": SES-PE 2026.2 e 2026.1, "+n,banco:{de:["SES-PE 2026.2","SES-PE 2026.1"],porDia:8},sabado:{area:k,de:["SES-PE 2025.2"],porDia:10}})))})},
@@ -1606,20 +1606,38 @@ function vistosAntes(s,dow){const w=PLANO.semanas.indexOf(s),V=[];if(w<0)return 
   return V}
 /* dia misturado: questões das 5 áreas intercaladas (banco.mix = true para todos os dias úteis, ou [seg..sex] com 1 nos dias misturados) */
 const mixDia=(s,dow)=>{const m=s&&s.banco&&!s.av&&dow<5?s.banco.mix:null;return Array.isArray(m)?!!m[dow]:m===true}
+/* semana com SES-PE, ENARE, REVALIDA e ENAMED, sem edição = o banco inteiro, na hora de montar o dia: prova nova posta em banco/indice.json
+   entra sozinha nos planos já salvos, sem mudar quantas questões de cada matéria o dia tem */
+const BANCOS=["SES-PE","ENARE","REVALIDA","ENAMED"];
+const bancoTodo=de=>BANCOS.every(p=>de.includes(p));
+/* ordem das questões de uma área: os subtemas se revezam na proporção em que caem na SES-PE (em vez de esgotar um para só então ir ao outro).
+   A vez de cada subtema depende de quantas dele já foram respondidas, não de quantas o banco tem: com provas novas, o dia continua com as mesmas
+   matérias. Dentro do subtema, uma da SES-PE e uma das outras provas, as mais novas primeiro */
+/* respondida antes do dia aberto; as do próprio dia guardam o lugar, para a lista não mudar no meio */
+const jaFoi=id=>{const r=resp[id];return!!r&&!(r.sim?r.data===hoje:diaR(r)===alvo())};
+function ordemPool(l){
+  const inc={},G={},K={},rec=(x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n||(x.id<y.id?-1:1);
+  IDX.forEach(q=>{if(q.p==="SES-PE"&&q.t!==OUT){const k=q.a+">"+q.t+">"+q.s;inc[k]=(inc[k]||0)+1}});
+  l.forEach(q=>{const k=q.a+">"+q.t+">"+q.s;(G[k]||(G[k]=[])).push(q)});
+  Object.entries(G).forEach(([k,g])=>{const v={},n={};
+    [...g].sort(rec).forEach(q=>{const p=q.p==="SES-PE"?0:1;n[p]=(n[p]||0)+1;v[q.id]=n[p]*2+p});
+    g.sort((x,y)=>(jaFoi(x.id)?0:1)-(jaFoi(y.id)?0:1)||v[x.id]-v[y.id]).forEach((q,i)=>{K[q.id]=(i+.5)/(inc[k]||.5)})});
+  const nm=q=>q.t+">"+q.s;
+  return l.sort((x,y)=>K[x.id]-K[y.id]||(nm(x)<nm(y)?-1:nm(x)>nm(y)?1:rec(x,y)));
+}
 function pool(s){
-  const b=s.banco,area=b.area||s.area,de=b.de.map(x=>x.split(" "));
+  const b=s.banco,area=b.area||s.area,tudo=bancoTodo(b.de),de=b.de.map(x=>x.split(" "));
   /* dia com assunto de teoria: as questões desse assunto vêm primeiro, depois o resto da área */
   if(s.foco){const inF=q=>s.foco.some(([t,ss])=>q.t===t&&(!ss||q.s===ss)),R=new Set((s.rv||[]).map(p=>p.join(">"))),inR=q=>R.has(q.t+">"+q.s),L=pool({...s,foco:null,rv:null});
     /* o assunto do dia vale para todas as provas do banco, também as que entraram depois que o plano foi salvo */
     if(!s.mix){const ja=new Set(L.map(q=>q.id));L.push(...IDX.filter(q=>!q.x&&!q.r&&q.a===area&&inF(q)&&!ja.has(q.id)))}
     return[...L.filter(inF),...L.filter(q=>!inF(q)&&inR(q)),...L.filter(q=>!inF(q)&&!inR(q))]}
-  if(s.mix){const L=AREAS.map(([k])=>pool({area:k,banco:{...b,area:k,tema:undefined}})),out=[];
-    /* misturado: uma de cada área por vez, cada área na sua ordem (temas que mais caem primeiro) */
+  if(s.mix){const L=AREAS.map(([k])=>pool({area:k,banco:{...b,area:k,tema:undefined}})).map(l=>[...l.filter(q=>!jaFoi(q.id)),...l.filter(q=>jaFoi(q.id))]),out=[];
+    /* misturado: uma de cada área por vez, cada área na sua ordem (ver ordemPool) */
     for(let i=0;L.some(l=>i<l.length);i++)L.forEach(l=>{if(i<l.length)out.push(l[i])});return out}
-  const l=IDX.filter(q=>!q.x&&!q.r&&q.a===area&&(!b.tema||q.t===b.tema)&&de.some(([p,e])=>q.p===p&&(!e||q.e===e)));
+  const l=IDX.filter(q=>!q.x&&!q.r&&q.a===area&&(!b.tema||q.t===b.tema)&&(tudo||de.some(([p,e])=>q.p===p&&(!e||q.e===e))));
   if(de.length===1&&de[0][1])return l.sort((x,y)=>x.n-y.n);
-  const inc={};IDX.forEach(q=>{if(q.p==="SES-PE"&&q.t!==OUT){const k=q.t+">"+q.s;inc[k]=(inc[k]||0)+1}});
-  return l.sort((x,y)=>(inc[y.t+">"+y.s]||0)-(inc[x.t+">"+x.s]||0)||y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n);
+  return ordemPool(l);
 }
 function doDia(){
   const K=alvo(),s=semana(mon(pd(K))),dow=(pd(K).getDay()+6)%7,c=cfgDia(s,dow);
@@ -1633,21 +1651,23 @@ function doDia(){
   /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
   const hj=dow<5?porDe(s,dow):c.sab?por:0,atr=dow<5?Math.min(hj,Math.max(0,prev-antes)):0;
   const meta=hj+atr+extra*por;
+  /* erradas vencidas (com as já refeitas neste dia, para a lista não mudar no meio): se a fila passou da folga, parte das novas dá lugar a elas */
+  const refHoje=Object.values(ref).filter(f=>diaR(f)===K&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
+  const conta=l=>new Set(l.map(id=>IDM[id].g||id)).size,fila=conta([...new Set([...refazer(null),...refHoje])]);
   /* novas do dia: o plano adaptado reparte as questões novas do banco até a prova (banco.nov / sabado.nov);
      o resto da meta vem das questões erradas que já voltaram (refazer, em degraus de 7, 30 e 90 dias); sem erradas para refazer, entram novas */
-  const nv=c.sab?c.banco.nov:Array.isArray(c.banco.nov)?c.banco.nov[dow]:null,cota=nv==null?meta:Math.min(meta,(+nv||0)+atr+extra*por);
+  const nv=c.sab?c.banco.nov:Array.isArray(c.banco.nov)?c.banco.nov[dow]:null,cota=(nv==null?ehDiag(s)?meta:meta-Math.min(fila,Math.floor(hj*(fila>FOLGA*hj?2/3:.5))):Math.min(meta,menosNovas((+nv||0)+atr,hj-(+nv||0),fila)+extra*por));
   const novasHoje=Object.values(resp).filter(r=>!r.sim&&diaR(r)===K&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
-  const refHoje=Object.values(ref).filter(f=>diaR(f)===K&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
   const lista=[...novasHoje,...refHoje],redo=new Set(refHoje);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
   /* um caso com várias questões vale como uma na conta: assim a lista do dia é a mesma antes e depois de responder parte dele */
-  const conta=l=>new Set(l.map(id=>IDM[id].g||id)).size;
   novasHoje.forEach(id=>{const g=IDM[id].g;if(g)IDX.filter(z=>z.g===g&&!z.x&&!usada(z.id)).sort((a,b)=>a.n-b.n).forEach(z=>lista.push(z.id))});
+  refHoje.forEach(id=>{const g=IDM[id].g;if(g)IDX.filter(z=>z.g===g&&!z.x&&resp[z.id]&&!lista.includes(z.id)).sort((a,b)=>a.n-b.n).forEach(z=>{lista.push(z.id);redo.add(z.id)})});
   const poeNovas=lim=>{let n=conta(lista.filter(id=>!redo.has(id)));for(const q of P){if(n>=lim||conta(lista)>=meta)break;if(usada(q.id))continue;
     (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id))lista.push(z.id)});n++}};
   poeNovas(cota);
   const R=refazer(c.mix?null:c.area,lista);
-  for(const id of R){if(conta(lista)>=meta)break;lista.push(id);redo.add(id)}
+  for(const id of R){if(conta(lista)>=meta&&!(IDM[id].g&&lista.some(z=>IDM[z].g===IDM[id].g)))break;lista.push(id);redo.add(id)} /* o caso começado entra inteiro */
   /* no começo, antes de existir errada para refazer (ou sem banco repartido), novas completam a meta; depois, a cota de novas é respeitada para o banco durar até a prova */
   const lim=ds(add(pd(hoje),-REFAZER)),comeco=!Object.values(resp).some(r=>r.data<=lim);
   if(nv==null||comeco)poeNovas(meta);
@@ -1656,14 +1676,20 @@ function doDia(){
 /* questões para refazer, em degraus (revisão espaçada): errou, chutou ou acertou com dúvida volta em 7 dias (degrau 0);
    refez e acertou com certeza sobe um degrau e volta em 30 dias, depois em 90; acertou com certeza no degrau dos 90, sai da lista.
    Errou de novo em qualquer degrau, volta para os 7 dias. O degrau fica em refeitas/<id>.nv (refeita antiga com certeza e sem nv = degrau 1).
-   Acerto com certeza na primeira vez não entra. As mais antigas primeiro, da área pedida e, se faltar, das outras */
+   Acerto com certeza na primeira vez não entra. As mais atrasadas em relação ao próprio degrau vêm primeiro,
+   de qualquer área (14 dias num degrau de 7 passa na frente de 100 num de 90); no empate, a área pedida. Antes a área pedida vinha sempre na frente, e as
+   erradas das outras só voltavam na semana delas, cinco semanas depois */
 const REFAZER=7,DEGRAUS=[7,30,90];
+/* fila grande de erradas vencidas: o dia troca parte das questões novas por refazer (no máximo dois terços), sem aumentar o total.
+   Folga = o que o próprio dia já refaz em FOLGA dias; daí para cima a troca cresce até dois terços das novas, perto de 4 folgas */
+const FOLGA=5;
+const menosNovas=(n,redo,fila)=>{const x=fila/(FOLGA*Math.max(1,redo));return Math.ceil(n*(1-Math.min(2/3,Math.max(0,(x-1)/4))))};
 const certo=u=>!!(u&&u.acertou&&u.confianca==="certeza");
-const degrau=u=>certo(u)?(+u.nv||1):0;
+const degrau=u=>certo(u)?(u.nv==null?1:+u.nv):0;
 function refazer(area,fora){
   const ja=new Set(fora||[]);
-  const L=Object.values(resp).filter(r=>IDM[r.id]&&!IDM[r.id].x&&!ja.has(r.id)&&(ref[r.id]||!certo(r))).map(r=>{const u=ref[r.id]||r;return{id:r.id,a:r.area,u,g:degrau(u)}})
-    .filter(x=>x.g<DEGRAUS.length&&ds(add(pd(x.u.data),DEGRAUS[x.g]))<=hoje).sort((x,y)=>(x.a===area?0:1)-(y.a===area?0:1)||x.u.data.localeCompare(y.u.data)||x.u.t-y.u.t);
+  const L=Object.values(resp).filter(r=>IDM[r.id]&&!IDM[r.id].x&&!ja.has(r.id)&&(ref[r.id]||!certo(r))).map(r=>{const u=ref[r.id]||r;const g=degrau(u);return{id:r.id,a:r.area,u,g,v:Math.round((pd(hoje)-pd(u.data))/864e5)/DEGRAUS[g]}})
+    .filter(x=>x.g<DEGRAUS.length&&ds(add(pd(x.u.data),DEGRAUS[x.g]))<=hoje).sort((x,y)=>y.v-x.v||(x.a===area?0:1)-(y.a===area?0:1)||x.u.data.localeCompare(y.u.data)||x.u.t-y.u.t);
   const out=[],vis=new Set();
   for(const x of L){const m=IDM[x.id];(m.g?IDX.filter(z=>z.g===m.g&&!z.x&&resp[z.id]).sort((a,b)=>a.n-b.n).map(z=>z.id):[x.id]).forEach(id=>{if(!vis.has(id)&&!ja.has(id)){vis.add(id);out.push(id)}})}
   return out;
@@ -1749,19 +1775,32 @@ $("qlist").addEventListener("click",ev=>{
   if(b.dataset.conf){if(b.dataset.rd)responderRef(id,b.dataset.conf);else responder(id,b.dataset.conf)}
 });
 /* questão refeita: fica em refeitas/<id> (a primeira resposta, em respostas/, não muda); conta na meta do dia; errou de novo, entra outra vez no caderno */
+/* degrau depois de refazer e acertar com certeza. Só sobe quando o prazo venceu: a outra questão do mesmo caso, que vem junto só pelo texto,
+   fica no degrau em que estava, e a que nunca foi errada não entra na fila */
+function subiu(id,ant){
+  const g=degrau(ant);if(!ref[id]&&certo(ant)||g>=DEGRAUS.length)return DEGRAUS.length;
+  return ds(add(pd(ant.data),DEGRAUS[g]))<=hoje?g+1:g;
+}
 function responderRef(id,conf){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
   const ant=ref[id]||resp[id];if(!ant||ant.data===hoje)return;
   const t=Date.now(),ac=L===q.gabarito,K=alvo();
-  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?(ref[id]?degrau(ant):0)+1:0};
+  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?subiu(id,ant):0};
   if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   window.FX_last={id,ac};
   ref[id]=r;save("refeitas/"+id,r);
   somaQ(K,ac);
   figs();renderAreas();renderQ();qfogoAtualiza(true);
 }
+/* questão repetida em outra prova: no indice.json, a mais antiga traz d = id da mais recente, que é a que fica. A antiga continua no banco,
+   mas não é sorteada (conta como fora de uso, x); se já foi respondida, segue valendo e voltando para refazer, e aí a recente é que não vem como nova */
+function copias(){
+  const F={},poe=(q,fora)=>{const x0=q.x;Object.defineProperty(q,"x",{enumerable:true,configurable:true,get:()=>x0||(!resp[q.id]&&fora()?1:0)})};
+  IDX.forEach(q=>{if(q.d&&IDM[q.d]){(F[q.d]||(F[q.d]=[])).push(q.id);poe(q,()=>true)}});
+  Object.entries(F).forEach(([id,l])=>poe(IDM[id],()=>l.some(z=>resp[z])));
+}
 async function initQ(){
-  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas();setTimeout(offGuardar,1500)}catch(e){qErro=semQs}
+  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));copias();xTemas();setTimeout(offGuardar,1500)}catch(e){qErro=semQs}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
   if(IDX){await migrarInicio();rotAuto()}
 }
@@ -2105,6 +2144,7 @@ function pcInfo(i){
     if(b.bad.length){msg.push("Não conheço: "+b.bad.join(", ")+". Escreva o nome da prova (SES-PE, ENARE, REVALIDA, ENAMED) e, se quiser, a edição, como SES-PE 2023.2.");bloq=true}
     if(b.de.length){const s=deRasc(r),liv=livres(pool(s)),prec=r.dia&&r.por===r.por0?r.dia.reduce((a,b)=>a+b,0):r.por*5;if(r.dia&&r.por===r.por0)msg.push("Pela sua rotina: "+DN.slice(0,5).map((d,j)=>d+" "+r.dia[j]).join(", ")+".");msg.push(`${liv} questões disponíveis para as ${prec} da semana`+(liv<prec?": não dá. Acrescente provas ou tire o tema.":"."));if(liv<prec)aviso=true}
     else if(!b.bad.length)msg.push("Sem questões do banco nesta semana: dá para digitar à mão as que fizer fora da página.");
+    if(b.de.length&&bancoTodo(b.de))msg.push("As quatro provas juntas valem pelo banco inteiro, com as que entrarem depois.");
     if(r.sa){if(sb.bad.length){msg.push("Sábado, não conheço: "+sb.bad.join(", ")+".");bloq=true}else if(!sb.de.length){msg.push("Sábado: escreva de quais provas.");bloq=true}else{const liv=livres(pool({area:r.sa,banco:{de:sb.de,tema:r.stema||undefined}}));msg.push(`Sábado: ${liv} questões de ${nome(r.sa)} disponíveis.`);if(liv<r.spor)aviso=true}}
   }
   if(el){el.textContent=msg.join(" ");el.className="pc"+(bloq||aviso?" bad":"")}
@@ -2696,8 +2736,8 @@ function gerarPadrao2(prova,semE,desde){
     const sim=i>=3&&i<n-2&&i-ult>=cada;if(sim){ult=i;simQ+=sq}
     W.push({i,f,sim:sim?sq:0})}
   /* banco: questões novas que dá para usar (sem anuladas nem reservadas); os simulados usam primeiro as reservadas */
-  const ok=q=>!q.x&&de.includes(q.p),res=IDX?IDX.filter(q=>ok(q)&&q.r).length:450;
-  const livres=IDX?IDX.filter(q=>ok(q)&&!q.r&&(semE||!resp[q.id])).length:4300;
+  const ok=q=>!q.x&&(bancoTodo(de)||de.includes(q.p)),res=IDX?IDX.filter(q=>ok(q)&&q.r).length:450;
+  const livres=IDX?IDX.filter(q=>ok(q)&&!q.r&&(semE||!resp[q.id])).length:6800;
   /* semana 0 = diagnóstico: usa a SES-PE 2026.2 inteira e não tem teoria */
   const dg=!desde&&n>1,dgN=dg&&IDX?IDX.filter(q=>!q.x&&!q.r&&q.p==="SES-PE"&&q.e==="2026.2"&&(semE||!resp[q.id])).length:0;
   const verba=Math.max(0,livres-dgN-Math.max(0,simQ-res));
@@ -2895,7 +2935,7 @@ async function usarModelo(k,alvo,prova){
   render();renderQ();renderPlano();
 }
 $("plmod").addEventListener("change",ev=>{if(ev.target.id==="plmodsel"){plModSel=null;const v=ev.target.value;$("plmod").querySelector(".pc").textContent=descMod(v)}});
-function descMod(k){return MODELOS[k].desc+" "+(MODELOS[k].gerar?"Questões de "+CICLO[k].de.join(", ")+", com os temas que mais caem na SES-PE primeiro.":"O plano se estende até a semana da prova, repetindo o ciclo das 5 áreas com o banco "+CICLO[k].de.join(", ")+".")}
+function descMod(k){return MODELOS[k].desc+" "+(MODELOS[k].gerar?"Questões de "+(bancoTodo(CICLO[k].de)?"todas as provas do banco, e as que entrarem depois também":CICLO[k].de.join(", "))+", na proporção em que os temas caem na SES-PE.":"O plano se estende até a semana da prova, repetindo o ciclo das 5 áreas com o banco "+CICLO[k].de.join(", ")+".")}
 $("plmod").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="plmodgo"){plModSel=$("plmodsel").value;renderPlMod();return}
   if(b.id==="plmodno"){plModSel=null;renderPlMod();return}
@@ -2910,8 +2950,7 @@ $("plmod").addEventListener("click",async ev=>{const b=ev.target.closest("button
 const TIPOS={int:["Rodízio do internato","Rodízio"],fac:["Faculdade, disciplina do período","Faculdade"]};
 /* Provas novas no banco (USP, SUS-SP, AMRIGS...): acrescentar as questões em banco/indice.json ({id,p,e,n,a,t,s,g,x,r}),
    o texto em banco/q/<PROVA>_<edição>.json e, se houver, o comentário em banco/c/<PROVA>_<edição>.json. O plano adaptado,
-   o Treino, os simulados e o refazer passam a usá-las sozinhos; BANCOS só diz a ordem de preferência das provas já conhecidas. */
-const BANCOS=["SES-PE","ENARE","REVALIDA","ENAMED"];
+   o Treino, os simulados e o refazer passam a usá-las sozinhos; BANCOS (perto de pool) só diz a ordem de preferência das provas já conhecidas. */
 let rotConf=false,rotMsg="";
 /* por fase: fração das questões que cabem nas horas e cards novos do Anki por dia */
 const FQ=[.6,1,1,1.2],FN=[10,15,10,0];
@@ -2957,9 +2996,9 @@ function montarAdapt(prova){
   prova=prova||(provaOk(prep.prova)?prep.prova:PROVA0);
   const n=Math.min(250,semanasAte(prova)),seg=rotSeg(),atual=Math.max(0,semIdx(seg)),W=pesosAreas();
   const dia=[0,1,2,3,4].map(i=>Math.min(50,Math.round(rot.h[i]*rot.qh))),sab=Math.min(50,Math.round(rot.h[5]*rot.qh));
-  const base=(CICLO[perfil().modelo]||CICLO.padrao).de.filter(p=>IDX.some(q=>q.p===p));
   /* todas as provas do banco (as conhecidas primeiro): prova nova que entrar em banco/indice.json já vale aqui, sem mudar o código */
   const todos=[...new Set(IDX.map(q=>q.p))].sort((x,y)=>((BANCOS.indexOf(x)+1)||99)-((BANCOS.indexOf(y)+1)||99));
+  let base=(CICLO[perfil().modelo]||CICLO.padrao).de.filter(p=>IDX.some(q=>q.p===p));if(bancoTodo(base))base=todos;
   const livres=(a,de,tema)=>IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===a&&(!tema||q.t===tema)&&de.includes(q.p)).length;
   const usoB={},usoT={},cont={};AREAS.forEach(([k])=>{cont[k]=0;usoB[k]=0});
   const S=PLANO.semanas.slice(0,Math.min(atual,n-1)).map(s=>JSON.parse(JSON.stringify(s)));
