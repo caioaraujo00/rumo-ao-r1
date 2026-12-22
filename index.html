@@ -1266,11 +1266,11 @@ function render(){
       body=`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="anki"${v.anki?" checked":""}><span>Anki Osler<small>${s&&s.av?"só revisões (AV)":"revisões + "+novosDe(s)+" novos"}</small></span></label></div>${tx&&!diaZero(s,i)?`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="teo"${v.teo?" checked":""}><span>Teoria · ${esc(teoH(tx))}<small>${esc(tx.f?"pontos fracos":teoTxt(tx))}</small></span></label></div>`:""}
       <div class="task qrow"><b>Questões</b><small>${s&&s.banco&&!s.av?(porDe(s,i)?"meta "+porDe(s,i)+(mixDia(s,i)?" · 5 áreas":"")+" · contam sozinhas":ehDiag(s)?"diagnóstico: questões na "+diasDiag(s):"dia sem questões na sua rotina"):"contam sozinhas"}</small><div class="qin"><label><input id="q_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="q" value="${v.q??""}">feitas</label><label><input id="a_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="ac" value="${v.ac??""}">certas</label></div></div>
       <div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="erros"${v.erros?" checked":""}><span>Erros anotados<small>no caderno</small></span></label></div>`;
-    }else if(i===5){
+    }else if(!diaLivre(s,i)){
       body=(s&&s.sim&&!s.av?`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="sim"${v.sim?" checked":""}><span>Simulado<small>${s.sim.n} questões no Modo prova</small></span></label></div>`:"")+`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="rev"${v.rev?" checked":""}><span>Revisar os erros<small>30 min · os da semana</small></span></label></div>`;
       if(s&&s.sabado&&!s.av)body+=`<div class="task qrow"><b>Questões de ${esc(nome(s.sabado.area))}</b><small>meta ${s.sabado.porDia||5} · contam sozinhas</small><div class="qin"><label><input id="q_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="q" value="${v.q??""}">feitas</label><label><input id="a_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="ac" value="${v.ac??""}">certas</label></div></div>`;
     }else body=`<div class="free">Livre</div>`;
-    h+=`<div class="day${d===hoje?" today":""}${d===alvo()?" agora":""}"><button class="dh" type="button" data-dia="${d}" aria-expanded="${d===diaAb}" aria-controls="b_${d}"${i===6?" disabled":""}><small>${DN[i]}</small><b>${add(cur,i).getDate()}</b><span id="s_${d}"></span></button><div class="dbody" id="b_${d}"${d===diaAb?"":" hidden"}><h3>${DNL[i]}, ${add(cur,i).getDate()} de ${MESL[add(cur,i).getMonth()]}</h3>${body}</div></div>`;
+    h+=`<div class="day${d===hoje?" today":""}${d===alvo()?" agora":""}"><button class="dh" type="button" data-dia="${d}" aria-expanded="${d===diaAb}" aria-controls="b_${d}"${diaLivre(s,i)?" disabled":""}><small>${DN[i]}</small><b>${add(cur,i).getDate()}</b><span id="s_${d}"></span></button><div class="dbody" id="b_${d}"${d===diaAb?"":" hidden"}><h3>${DNL[i]}, ${add(cur,i).getDate()} de ${MESL[add(cur,i).getMonth()]}</h3>${body}</div></div>`;
   }
   $("grid").innerHTML=h;
   figs();renderPrep();renderErros();renderAreas();
@@ -1300,7 +1300,9 @@ const diaZero=(s,i)=>!!(s&&s.banco&&Array.isArray(s.banco.dia)&&!porDe(s,i));
 let alvoSel=null;
 const diaR=r=>r.pl||r.data;
 const baseDia=()=>hoje<PLANO.inicio?PLANO.inicio:hoje;
-const temDia=k=>pd(k)>=ini&&(pd(k).getDay()+6)%7<6&&!!semana(mon(pd(k)));
+/* dia livre: domingo e, na semana de AV, também o sábado (nela é só o Anki, que no fim de semana é opcional) */
+const diaLivre=(s,i)=>i===6||i===5&&!!(s&&s.av);
+const temDia=k=>{const s=pd(k)>=ini?semana(mon(pd(k))):null;return !!s&&!diaLivre(s,(pd(k).getDay()+6)%7)};
 /* cumprido de verdade: o dia está feito e as questões previstas também (feito() aceita qualquer número de questões) */
 function completo(k){const s=semana(mon(pd(k))),i=(pd(k).getDay()+6)%7,v=dias[k]||{};if(!s||!feito(i,v,s))return false;
   return (+v.q||0)>=(i<5?porDe(s,i):s.sabado&&!s.av?(s.sabado.porDia||5):0)}
@@ -1335,7 +1337,7 @@ function extraDe(k){const x=(lsJ(EXK())||{})[k];return x?Math.max(0,feitasDe(k)>
 function extraMais(){const k=alvo();extra++;lsSet(EXK(),JSON.stringify({...(lsJ(EXK())||{}),[k]:{n:extra,b:feitasDe(k)}}))}
 const semDe=k=>{const m=mon(pd(k));return m<ini?new Date(ini):m};
 function irDia(k){if(!k)return;alvoSel=k;extra=extraDe(k);cur=semDe(k);diaAb=null;render();renderQ()}
-const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)&&(!(s&&s.sim)||v.sim)):false;
+const feito=(i,v,s)=>s&&s.av?i<5&&!!v.anki:i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)&&(!(s&&s.sim)||v.sim)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
 const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0)+(s.sim?s.sim.n:0):0;
 function figs(){
@@ -1343,7 +1345,7 @@ function figs(){
   for(let i=0;i<7;i++){
     const d=ds(add(cur,i)),v=dias[d]||{},f=feito(i,v,s),sp=$("s_"+d);if(!sp)continue;
     const algo=!!(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo);
-    sp.className=f?"ok":"";sp.textContent=f?"✓":i===6?"livre":algo?"parcial":d===hoje?"hoje":"";
+    sp.className=f?"ok":"";sp.textContent=f?"✓":diaLivre(s,i)?"livre":algo?"parcial":d===hoje?"hoje":"";
     sp.closest(".day").classList.toggle("feito",f);
     sp.parentNode.setAttribute("aria-label",`${DNL[i]}, ${add(cur,i).getDate()}${f?", feito":algo?", parcial":""}`);
   }
@@ -1377,7 +1379,7 @@ function renderHoje(){
   }else if(dow===5){
     if(s&&s.sim&&!s.av)P.push({ok:!!v.sim,t:"Simulado de "+s.sim.n+" questões",sub:"As 5 áreas misturadas, em "+Math.round(s.sim.n*2.4)+" minutos, sem ver o gabarito até entregar. Este passo fica marcado sozinho no fim.",
       a:`<button class="btn${v.sim?"":" pri"}" type="button" data-hj="sim">${v.sim?"Ver resultado":"Começar simulado"}</button>`+chk("sim","Feito")});
-    P.push({ok:!!v.rev,t:"Revisar os erros da semana",sub:"30 minutos relendo o caderno de erros da semana.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("rev","Feito")});
+    if(!diaLivre(s,dow))P.push({ok:!!v.rev,t:"Revisar os erros da semana",sub:"30 minutos relendo o caderno de erros da semana.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("rev","Feito")});
     if(s&&s.sabado&&!s.av)passoQ(s.sabado.porDia||5,s.sabado.area);
   }
   const ok=P.filter(p=>p.ok).length,tot=P.length;
@@ -1387,7 +1389,7 @@ function renderHoje(){
   const antes=hoje<PLANO.inicio,tudo=tot?ok===tot:true,N=adiantados().length,ant=vizinho(K,-1),dep=vizinho(K,1),px=tudo?proxDia(K):null;
   const inic=`1º de ${MESL[ini.getMonth()]}`.replace("1º",ini.getDate()===1?"1º":ini.getDate());
   const sem=!s?"":s.av?"Semana de AV":ehDiag(s)?"Semana de diagnóstico":"Semana de "+nome(s.area)+(s.banco&&(s.banco.mix===true||mixDia(s,dow))?", com questões das 5 áreas":"");
-  const cab=`<div class="hjh"><div><h2>${!tot?(dow===6?"Domingo livre":"Nada planejado para hoje"):tudo?(adi&&!antes?"Dia adiantado":"Tudo feito hoje"):adi&&!antes?"Adiantando o plano":"O que fazer hoje"}</h2><p class="hjd">${esc((adi?"No cronograma: ":"")+(adi?ext(dt):cap(ext(dt)))+(sem?". "+sem:"")+".")}</p></div>
+  const cab=`<div class="hjh"><div><h2>${!tot?(dow===6?"Domingo livre":diaLivre(s,dow)?"Sábado livre":"Nada planejado para hoje"):tudo?(adi&&!antes?"Dia adiantado":"Tudo feito hoje"):adi&&!antes?"Adiantando o plano":"O que fazer hoje"}</h2><p class="hjd">${esc((adi?"No cronograma: ":"")+(adi?ext(dt):cap(ext(dt)))+(sem?". "+sem:"")+".")}</p></div>
     <div class="hjnav"><button class="btn" type="button" data-hj="ant" aria-label="Dia anterior do plano"${ant||(!antes&&adi)?"":" disabled"}>‹</button><button class="btn" type="button" data-hj="dep" aria-label="Próximo dia do plano"${dep?"":" disabled"}>›</button></div></div>`;
   /* uma mensagem só: quando o plano começa e quantos dias a pessoa está à frente */
   const av=N?`<b>Você está ${dd(N)} à frente do plano.</b>${antes?` O início oficial continua em ${inic}.`:""}`:antes?`<b>O plano começa em ${inic}</b>, mas já está aberto. O que você fizer antes conta como adiantado.`:"";
@@ -1599,7 +1601,7 @@ function comentario(id,r){
   <p class="qm"><i>Fonte: ${esc(c.fonte||"não informada")} · ${c.curto?"comentário curto escrito pelo Claude a partir do gabarito oficial":"comentário escrito pelo Claude com os livros da Biblioteca"}; na dúvida, confira na fonte.</i></p></details>`;
 }
 /* o que vale hoje: no sábado, a área do sabado (se houver); nos outros dias, o banco da semana */
-function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null,rv:x&&!x.f?vistosAntes(s,dow):null}}
+function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null,puxa:x&&!x.f?puxadas(x):null,rv:x&&!x.f?vistosAntes(s,dow):null}}
 /* assuntos de teoria (tema, subtema do banco) dados antes deste dia: quando o assunto do dia tem poucas ou nenhuma questão, são as próximas da fila */
 function vistosAntes(s,dow){const w=PLANO.semanas.indexOf(s),V=[];if(w<0)return V;
   for(let j=0;j<=w;j++){const td=!PLANO.semanas[j].av&&PLANO.semanas[j].banco&&PLANO.semanas[j].banco.td;if(Array.isArray(td))td.forEach((x,k)=>{if(x&&!x.f&&Array.isArray(x.i)&&(j<w||k<dow))V.push(...x.i)})}
@@ -1628,10 +1630,13 @@ function ordemPool(l){
 function pool(s){
   const b=s.banco,area=b.area||s.area,tudo=bancoTodo(b.de),de=b.de.map(x=>x.split(" "));
   /* dia com assunto de teoria: as questões desse assunto vêm primeiro, depois o resto da área */
-  if(s.foco){const inF=q=>s.foco.some(([t,ss])=>q.t===t&&(!ss||q.s===ss)),R=new Set((s.rv||[]).map(p=>p.join(">"))),inR=q=>R.has(q.t+">"+q.s),L=pool({...s,foco:null,rv:null});
+  if(s.foco){const inF=q=>s.foco.some(([t,ss])=>q.t===t&&(!ss||q.s===ss)),R=new Set((s.rv||[]).map(p=>p.join(">"))),inR=q=>R.has(q.t+">"+q.s),L=pool({...s,foco:null,puxa:null,rv:null});
     /* o assunto do dia vale para todas as provas do banco, também as que entraram depois que o plano foi salvo */
     if(!s.mix){const ja=new Set(L.map(q=>q.id));L.push(...IDX.filter(q=>!q.x&&!q.r&&q.a===area&&inF(q)&&!ja.has(q.id)))}
-    return[...L.filter(inF),...L.filter(q=>!inF(q)&&inR(q)),...L.filter(q=>!inF(q)&&!inR(q))]}
+    const r=[...L.filter(inF),...L.filter(q=>!inF(q)&&inR(q)),...L.filter(q=>!inF(q)&&!inR(q))],px=(s.puxa&&s.puxa.l||[]).map(id=>IDM[id]).filter(q=>q&&!q.x&&!q.r);
+    if(!px.length)return r;
+    /* aula com poucas questões (PUXA): na 1ª volta, as dela vêm antes do resto do assunto; nas revisões, depois do assunto do dia */
+    const S=new Set(px),o=r.filter(q=>!S.has(q)),k=s.puxa.v===1?0:o.filter(inF).length;return[...o.slice(0,k),...px,...o.slice(k)]}
   if(s.mix){const L=AREAS.map(([k])=>pool({area:k,banco:{...b,area:k,tema:undefined}})).map(l=>[...l.filter(q=>!jaFoi(q.id)),...l.filter(q=>jaFoi(q.id))]),out=[];
     /* misturado: uma de cada área por vez, cada área na sua ordem (ver ordemPool) */
     for(let i=0;L.some(l=>i<l.length);i++)L.forEach(l=>{if(i<l.length)out.push(l[i])});return out}
@@ -2319,7 +2324,7 @@ function renderTL(){
     let pl=0,ok=0,qp=0,qf=0;
     for(let d=new Date(B[0]);ds(d)<=hoje;d=add(d,1)){
       const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d)),v=dias[k]||{};qf+=+v.q||0;
-      if(!s||dow===6)continue;
+      if(!s||diaLivre(s,dow))continue;
       const f=feito(dow,v,s);if(k<hoje||f){pl++;if(f)ok++}
       if(!s.av){if(dow<5)qp+=porDe(s,dow);else if(dow===5){if(s.sabado)qp+=s.sabado.porDia||5;if(s.sim)qp+=s.sim.n}}
     }
@@ -2528,7 +2533,7 @@ const MESL=["janeiro","fevereiro","março","abril","maio","junho","julho","agost
 let cMes=null,cSel=null;
 function estadoDia(k){
   const d=pd(k),dow=(d.getDay()+6)%7,s=d>=ini?semana(mon(d)):null,v=dias[k]||{};
-  if(!s||dow===6)return{st:"livre",s,dow,v};
+  if(!s||diaLivre(s,dow))return{st:"livre",s,dow,v};
   const f=feito(dow,v,s),algo=!!(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo);
   if(f)return{st:"ok",s,dow,v};
   if(k===hoje)return{st:"now",s,dow,v};
@@ -2645,7 +2650,7 @@ function tarefasDia(k){
   const e=estadoDia(k),{s,dow,v}=e,T=[];if(!s||e.st==="livre")return{e,T};
   const R=Object.values(resp).filter(r=>diaR(r)===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
   const q=+v.q||0,ac=+v.ac||0;
-  if(s.av){if(dow<5)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);else if(dow===5)T.push([!!v.rev,"Revisar os erros","30 min"]);}
+  if(s.av)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);
   else if(dow<5&&diaZero(s,dow))T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos · "+(ehDiag(s)?"diagnóstico: questões na "+diasDiag(s):"dia sem questões na sua rotina")]);
   else if(dow<5){const meta=porDe(s,dow);
     T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos"]);
@@ -2700,7 +2705,7 @@ function renderCalDet(){
   const k=cSel||(pd(hoje)<ini?PLANO.inicio:hoje),d=pd(k),{e,T,R,ra,E}=tarefasDia(k);
   const ST={ok:["Concluído","var(--cok)"],no:["Não concluído","var(--cno)"],parc:["Incompleto","var(--cno)"],now:["Em andamento","var(--cnow);color:light-dark(#fff,#241600)"],fut:["Planejado","var(--mute)"],livre:["Dia livre","var(--mute)"]}[e.st];
   const tit=`${DN[(d.getDay()+6)%7]}, ${d.getDate()} de ${MESL[d.getMonth()]}`;
-  if(e.st==="livre"){D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span><p>${d<ini?"Antes do início do plano.":"Domingo é livre."}</p>`;return}
+  if(e.st==="livre"){D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span><p>${d<ini?"Antes do início do plano.":(d.getDay()+6)%7===6||!e.s?"Domingo é livre.":"Sábado de semana de AV: livre."}</p>`;return}
   const fut=e.st==="fut";
   D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span>
     <p>${e.s.av?"Semana de AV":"Semana de <b>"+esc(nome(e.s.area))+"</b>"}${e.s.fonte&&!e.s.av?" · "+esc(e.s.fonte):""}</p>
@@ -2836,6 +2841,21 @@ PREV:[
 ["Saude do trabalhador",["Saúde do trabalhador|Saude do trabalhador"]],
 ["Doencas cronicas e promocao da saude",["Promoção da saúde e determinantes sociais|Promocao da saude e determinantes","Doenças crônicas e autocuidado|Doencas cronicas e autocuidado"]],
 ["Saude mental",["Saúde mental na APS e luto|Transtornos mentais+Luto"]]]};
+/* aulas com poucas questões no próprio assunto: as que falam dela primeiro, depois as que o banco guarda em outro tema ou em outra área.
+   A questão continua na área dela (Desempenho, refazer e simulado não mudam); só entra também no dia desta aula. Chave: tema|aula do CURR.
+   Prova nova com questão de uma destas aulas: acrescente o id aqui. Id que não existe, anulado ou reservado é ignorado */
+const PUXA={
+"Cardiologia|Síncope e morte súbita":"SUSSP-2026-CM-029 SCSP-2026-010 REVALIDA-2022.2-001 AMPPR-2027-048 IAMSPE-2026-002 IAMSPE-2026-006 REVALIDA-2020-099 ENARE-2020-2021-054 SUSSP-2026-046 UEL-2027-090",
+"Cardiologia|Miocardiopatias":"SUSSP-2025-CM-045 SUSSP-2026-016 SCSP-2026-003 SCSP-2026-010 ENARE-2020-2021-054 ENARE-2022-2023-024 SESPE-2017.1-018 AMPPR-2027-056",
+"Endocrinologia|Hipófise: prolactinoma, acromegalia e diabetes insipidus":"SESPE-2013-003 SESPE-2011-007 SUSSP-2026-CM-011 SCSP-2023-011 SESPE-2022.1-052 SESPE-2023.1-055 SESPE-2012-059 SESPE-2017.1-034 ENARE-2024-2025-061 UEL-2027-018 SCSP-2021-061 SIRIO-2027-074 SIRIO-2025-057 ENARE-2022-2023-069 ENARE-2022-2023-085 REVALIDA-2012-096 REVALIDA-2012-052",
+"Gastroenterologia e hepatologia|Nutrição e desnutrição":"ENARE-2020-2021-036 REVALIDA-2023.1-061 REVALIDA-2025.2-078 SESRJ-2026-010 IAMSPE-2027-033 SESPE-2027-024 SESPE-2026.2-039 SESPE-2026.1-037 SESPE-2025.2-026 SESPE-2021.1-029 SUSSP-2027-029 SIRIO-2026-021 SCSP-2025-028 REVALIDA-2017-047 SCSP-2023-018 SCSP-2022-063",
+"Infectologia|Infecções de pele, partes moles e osteomielite":"SESPE-2024.2-004 PUCPR-2027-067 ENARE-2021-2022-039 REVALIDA-2015-070 REVALIDA-2012-105 SESPE-2027-022 SESPE-2023.1-035 SCSP-2026-036 IAMSPE-2026-029 REVALIDA-2024.2-052 REVALIDA-2024.1-057 REVALIDA-2013-074 REVALIDA-2012-090",
+"Neurologia|Epilepsia e estado de mal epiléptico":"SUSSP-2026-CM-033 SESRJ-2026-007 PUCPR-2027-061 SESPE-2024.2-078 ENARE-2023-2024-046 AMPPR-2027-015 SUSSP-2026-044 SCSP-2023-052 REVALIDA-2022.1-038 REVALIDA-2020-030 REVALIDA-2022.1-044 REVALIDA-2015-064",
+"Emergencias clinicas e terapia intensiva|Choque":"SESPE-2021.1-003 SUSSP-2027-011 AMPPR-2026-060 SUSSP-2025-CM-014 SUSSP-2025-CM-015 SESPE-2027-017 SESPE-2026.2-012 SESPE-2026.1-015 SESPE-2023.1-001 UEL-2027-063 PUCPR-2027-068 REVALIDA-2026.1-046 SIRIO-2026-022 IAMSPE-2027-086 IAMSPE-2026-009 SESRJ-2026-021 SESRJ-2026-003 SESRJ-2025-001 SESPE-2019.1-027 SUSSP-2024-001 REVALIDA-2025.2-072 ENARE-2020-2021-031",
+"Emergencias clinicas e terapia intensiva|Rebaixamento de consciência e coma":"ENARE-2022-2023-028 REVALIDA-2024.2-016 SCSP-2022-069 SESPE-2017.1-022 SESPE-2019.1-030 SESPE-2023.1-009 SESPE-2015-035 REVALIDA-2026.1-057 IAMSPE-2026-019 SIRIO-2027-019 ENARE-2021-2022-026 SCSP-2023-018 REVALIDA-2021-017 REVALIDA-2011-026 REVALIDA-2011-061",
+"Trauma|Trauma na criança, na gestante e no idoso":"SIRIO-2027-025 PUCPR-2027-060 SCSP-2025-030 SESPE-2023.2-036 SESPE-2013-065 SESPE-2011-078 REVALIDA-2026.1-043 REVALIDA-2024.1-037 AMPPR-2027-020 AMPPR-2024-008 SUSSP-2025-058 SUSSP-2026-060 SIRIO-2027-045 SCSP-2027-057 SCSP-2023-056 SCSP-2022-037 SCSP-2026-031 IAMSPE-2025-037 IAMSPE-2025-023 REVALIDA-2025.2-074 REVALIDA-2023.2-013 REVALIDA-2017-097 REVALIDA-2016-078 REVALIDA-2015-046 REVALIDA-2012-049",
+"Ortopedia e cirurgia pediatrica|Cirurgia pediátrica: estenose de piloro, invaginação, hérnias e malformações":"SESPE-2011-038 SESPE-2025.1-074 SESPE-2024.2-079 SESPE-2023.2-068 SESPE-2023.1-066 SESPE-2017.1-080 SESPE-2019.2-071 SESPE-2014-069 UEL-2027-027 IAMSPE-2027-051 SCSP-2025-055 AMPPR-2026-009 AMPPR-2025-009 REVALIDA-2026.1-023 REVALIDA-2025.1-072 REVALIDA-2025.1-012 REVALIDA-2024.2-033 REVALIDA-2024.1-013 REVALIDA-2023.2-078 REVALIDA-2023.2-018 REVALIDA-2023.1-073 REVALIDA-2022.2-038 REVALIDA-2022.1-078 REVALIDA-2022.1-077 REVALIDA-2020-088 REVALIDA-2020-075 REVALIDA-2015-082 REVALIDA-2015-068 REVALIDA-2014-036 REVALIDA-2013-022 REVALIDA-2012-098 REVALIDA-2012-060 REVALIDA-2011-084"};
+const puxadas=x=>({v:x.v||1,l:[...new Set((Array.isArray(x.n)?x.n:[]).flatMap(n=>(PUXA[n.join("|")]||"").split(" ").filter(Boolean)))]});
 /* nome do tema com acento, para mostrar (no banco e no código o tema fica sem acento) */
 const TEMAN={"Gastroenterologia e hepatologia":"Gastroenterologia e hepatologia","Emergencias clinicas e terapia intensiva":"Emergências clínicas e terapia intensiva","Oncologia clinica":"Oncologia clínica","Otorrinolaringologia e oftalmologia":"Otorrinolaringologia e oftalmologia","Etica e comunicacao":"Ética e comunicação","Abdome agudo":"Abdome agudo","Vias biliares e pancreas":"Vias biliares e pâncreas","Aparelho digestivo e oncologia cirurgica":"Aparelho digestivo e oncologia cirúrgica","Pre e pos-operatorio":"Pré e pós-operatório","Cirurgia de cabeca, pescoco e torax":"Cirurgia de cabeça, pescoço e tórax","Ortopedia e cirurgia pediatrica":"Ortopedia e cirurgia pediátrica","Cirurgia plastica e pele":"Cirurgia plástica e pele","Crescimento, desenvolvimento e puericultura":"Crescimento, desenvolvimento e puericultura","Infectologia pediatrica":"Infectologia pediátrica","Emergencias pediatricas":"Emergências pediátricas","Doencas pediatricas por sistema":"Doenças pediátricas por sistema","Saude da crianca e do adolescente":"Saúde da criança e do adolescente","Pre-natal e gestacao normal":"Pré-natal e gestação normal","Doencas e intercorrencias da gestacao":"Doenças e intercorrências da gestação","Parto e puerperio":"Parto e puerpério","Oncologia ginecologica e mama":"Oncologia ginecológica e mama","Violencia sexual e etica em GO":"Violência sexual e ética em GO","SUS e politicas de saude":"SUS e políticas de saúde","Vigilancia em saude":"Vigilância em saúde","Etica e medicina legal":"Ética e medicina legal","Medicina de familia e comunidade":"Medicina de família e comunidade","Saude do trabalhador":"Saúde do trabalhador","Doencas cronicas e promocao da saude":"Doenças crônicas e promoção da saúde","Saude mental":"Saúde mental"};
 const temaN=t=>TEMAN[t]||capT(t);
@@ -3380,10 +3400,10 @@ function lembrete(){
   clearTimeout(lembT);const old=$("lemb");if(old)old.remove();
   if(!metas.hora||!/^\d{2}:\d{2}$/.test(metas.hora)||hoje<PLANO.inicio)return;
   const [h,m]=metas.hora.split(":").map(Number),alvo=new Date();alvo.setHours(h,m,0,0);
-  const d=pd(hoje),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||dow===6)return;
+  const d=pd(hoje),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||diaLivre(s,dow))return;
   const falta=()=>!feito(dow,dias[hoje]||{},s);
   const mostra=()=>{if(!falta()||$("lemb"))return;
-    const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(teoDia(s,dow)&&!v.teo)f.push("teoria");if(!(+v.q>0))f.push("questões");if(!v.erros)f.push("caderno de erros")}else{if(s.sim&&!s.av&&!v.sim)f.push("simulado");if(!v.rev)f.push("revisão dos erros")}
+    const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(teoDia(s,dow)&&!v.teo)f.push("teoria");if(!s.av){if(!(+v.q>0))f.push("questões");if(!v.erros)f.push("caderno de erros")}}else{if(s.sim&&!s.av&&!v.sim)f.push("simulado");if(!v.rev)f.push("revisão dos erros")}
     const txt="Lembrete: hoje ainda falta "+f.join(", ")+".";
     $("hj").insertAdjacentHTML("afterend",`<div class="lemb" id="lemb"><b>⏰ ${esc(txt)}</b><button class="btn" type="button" onclick="this.parentNode.remove()">Ok</button></div>`);
     if(metas.notif&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("Rumo ao R1",{body:txt})}catch(e){}}};
