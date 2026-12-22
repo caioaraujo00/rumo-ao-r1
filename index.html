@@ -326,6 +326,31 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .sg em{font-style:normal}
 @media(max-width:760px){.dsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr) auto;padding:8px 6px}.drow .dbar{grid-column:1/-1;grid-row:2}.dgrid,.dscale{display:none}}
+/* grande área aberta: as matérias dela, com escala própria */
+.drow.ar{cursor:pointer}.drow.ar .sg{cursor:pointer}
+.dab{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;line-height:1.25;text-align:left;cursor:pointer;border-radius:10px}
+.dab:focus-visible{outline:3px solid var(--dac);outline-offset:2px}
+.dab svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.dab[aria-expanded=true] svg{transform:rotate(90deg);stroke:var(--dac)}
+.dsub{position:relative;align-self:start;display:grid;grid-template-rows:0fr;visibility:hidden;margin-top:-4px;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1),visibility .35s}
+.dsub.on{grid-template-rows:1fr;visibility:visible}
+.dsub>div{overflow:hidden;min-height:0}
+.dsin{margin:4px 0 12px;padding:10px 0 14px;background:var(--card);border-radius:var(--rs)}
+.dsub .dplot{gap:0}
+.dsub .drow{min-height:50px;padding:5px 6px}
+.dsub .drow .n{padding-left:28px;font-size:14px;font-weight:600}
+.dsub .drow .n small{font-size:12px}
+.dsub .dbar{height:22px}
+.dsub .dbar .sg{font-size:12px}
+.dsub .dbar .sg:first-child{border-radius:7px 0 0 7px}.dsub .dbar .sg:last-child{border-radius:0 7px 7px 0}.dsub .dbar .sg:only-child{border-radius:7px}
+.dsub .dpill{padding:4px 10px;font-size:13px}
+.dsem{margin:10px 20px 0 34px;font-size:13px;line-height:1.5;color:var(--mute)}
+.dsem b{color:var(--ink)}
+.dtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
+.dsub.abre .sg{animation:dW .6s calc(.08s + var(--j)*.03s) cubic-bezier(.2,.7,.2,1) both}
+.dsub.abre .sg em,.dsub.abre .dpill{animation:dIn .3s calc(.35s + var(--j)*.03s) ease-out both}
+.tb tr.mt td:first-child{padding-left:28px}.tb tr.mt td{color:var(--mute)}.tb tr.ga td{font-weight:700}
+@media(prefers-reduced-motion:reduce){.dsub,.dab svg{transition:none}.dsub.abre .sg,.dsub.abre .sg em,.dsub.abre .dpill{animation:none}}
 .ftemas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .ftema{display:inline-flex;flex-direction:column;padding:10px 16px;border-radius:var(--rs);background:var(--redbg);font-weight:600;font-size:14px;line-height:1.3}
 .ftema small{font-weight:400;color:var(--mute);font-size:12px}
@@ -347,7 +372,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .rtag.f{background:var(--paper);color:var(--ink);border:1px solid var(--rule)}
 .simcfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
 .simcfg select{min-height:44px;font-size:16px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink)}
-@media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr) 5.5em}.drow .dbar{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr) 5.5em}.drow .dbar{grid-column:1/-1;grid-row:2}.dsub .drow{padding:8px 14px}.dsub .drow .n{padding-left:0}.dsem{margin:10px 14px 0}}
 
 /* usuário */
 .uchip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-left:12px;padding:0 14px 0 4px;border:1px solid var(--rule);border-radius:999px;background:var(--card);cursor:pointer;font-weight:700;font-size:14px;transition:border-color .2s}
@@ -866,14 +891,14 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 <section class="band pane" id="p_des" role="tabpanel" aria-labelledby="t_des" hidden><div class="wrap">
   <div id="dwrap">
   <p class="dbrand da" style="--d:0s">RUMO AO R1</p>
-  <div class="qh dhd da" style="--d:.08s"><h2>Desempenho por matéria</h2><span id="destot"></span></div>
+  <div class="qh dhd da" style="--d:.08s"><h2>Desempenho por área e matéria</h2><span id="destot"></span></div>
   <div class="dfil" id="dfil" role="group" aria-label="Quais questões contar" hidden><button type="button" data-df="tudo">Tudo</button><button type="button" data-df="site">Só o banco do site</button></div>
   <div class="dsum" id="dsum"></div>
   <div class="dcard da" style="--d:.45s;--y:24px">
-    <div class="dleg"><span><i style="--c:var(--dac)"></i>Acertos</span><span><i style="--c:var(--der)"></i>Erros</span></div>
+    <div class="dtop"><div class="dleg"><span><i style="--c:var(--dac)"></i>Acertos</span><span><i style="--c:var(--der)"></i>Erros</span><span>Toque numa grande área para ver as matérias</span></div><button class="btn" type="button" id="dtodas">Abrir todas</button></div>
     <div class="dchart" id="dchart"></div>
   </div>
-  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada matéria. Desde o início: questões respondidas aqui e as digitadas à mão na semana<span id="dfilt"></span>.</span></div>
+  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada área e matéria. Desde o início: questões respondidas aqui e as digitadas à mão na semana<span id="dfilt"></span>.</span></div>
   <div id="dtable" hidden></div>
   </div>
   <div class="qh"><h2>Simulado extra: pontos fracos<span class="qfogo off" data-qf aria-live="polite"></span></h2><span id="simres"></span></div>
@@ -1360,6 +1385,26 @@ function contaAreas(site=soSite()){
   Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
   return t;
 }
+/* matérias (temas do banco) dentro de cada grande área. Mesma conta de contaAreas(): o que sobra do total da área
+   são as questões digitadas à mão na semana, que não têm matéria */
+const semAc=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function contaMaterias(site,t){
+  const M={},nomes={},sub={};AREAS.forEach(([k])=>{M[k]={};nomes[k]={};sub[k]={}});
+  if(IDX)IDX.forEach(q=>{if(!M[q.a]||q.x||!q.t||q.t===OUT)return;nomes[q.a][semAc(q.t)]=q.t;if(q.s&&q.s!==OUT)sub[q.a][semAc(q.s)]=q.t});
+  const soma=(a,m,ac)=>{const x=M[a][m]||(M[a][m]={q:0,ac:0});x.q++;if(ac)x.ac++};
+  Object.values(resp).forEach(r=>{if(!M[r.area])return;const m=IDM[r.id],tm=m&&m.a===r.area?m.t:r.tema;soma(r.area,tm&&tm!==OUT?tm:"",r.acertou)});
+  /* outros bancos: o tema anotado costuma ser um subtema do banco; o que não bate com nada fica com o nome escrito */
+  if(!site)Object.values(erros).forEach(e=>{if(!e.ext||!M[e.area])return;const c=semAc(e.tema);soma(e.area,nomes[e.area][c]||sub[e.area][c]||String(e.tema||"").trim(),e.tipo==="e")});
+  const R={};AREAS.forEach(([k])=>{
+    const l=Object.entries(M[k]).filter(([m])=>m).map(([m,x])=>({n:nomeMat(m),q:x.q,ac:x.ac,er:x.q-x.ac})).sort((a,b)=>b.q-a.q||b.er-a.er||a.n.localeCompare(b.n,"pt"));
+    const q=t[k].q-l.reduce((a,x)=>a+x.q,0),ac=t[k].ac-l.reduce((a,x)=>a+x.ac,0);
+    if(q>0)l.push({n:"Sem matéria definida",q,ac,er:q-ac,sm:1});
+    R[k]={l,falta:Object.values(nomes[k]).filter(m=>!M[k][m]).map(nomeMat).sort((a,b)=>a.localeCompare(b,"pt"))}});
+  return R;
+}
+/* o banco guarda os temas sem acento: aqui só o que aparece na tela */
+const ACENTO={emergencias:"emergências",clinicas:"clínicas",clinica:"clínica",etica:"ética",comunicacao:"comunicação",oncologica:"oncológica",ginecologica:"ginecológica",cirurgica:"cirúrgica",pre:"pré",pos:"pós","operatorio":"operatório",pancreas:"pâncreas",pediatrica:"pediátrica",pediatricas:"pediátricas",cabeca:"cabeça",pescoco:"pescoço",torax:"tórax",plastica:"plástica",cientifica:"científica",doencas:"doenças",intercorrencias:"intercorrências",gestacao:"gestação",puerperio:"puerpério",violencia:"violência",saude:"saúde",crianca:"criança",vigilancia:"vigilância",politicas:"políticas",familia:"família",cronicas:"crônicas",promocao:"promoção"};
+const nomeMat=s=>s.replace(/[A-Za-z]+(?![A-Za-zÀ-ÿ])/g,w=>{const a=ACENTO[w.toLowerCase()];return !a?w:w[0]===w[0].toUpperCase()?a[0].toUpperCase()+a.slice(1):a});
 function renderAreas(){
   const t=contaAreas();
   $("areas").innerHTML=AREAS.map(([k,n])=>{const x=t[k],p=x.q?Math.round(x.ac/x.q*100):0;
@@ -2136,36 +2181,53 @@ $("tlprova").addEventListener("change",ev=>{
 });
 
 /* ---- Desempenho por matéria (gráfico) ---- */
+const desAb=new Set(); /* grandes áreas abertas no gráfico (só nesta visita) */
 function renderDes(){
+  const fa=document.activeElement,foc=fa&&$("dchart").contains(fa)&&fa.dataset.ar;
   const temX=Object.values(erros).some(e=>e.ext),site=temX&&soSite();
   $("dfil").hidden=!temX;$("dfil").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.df==="site")===site));
   $("dfilt").textContent=temX?(site?" (sem as questões de outros bancos)":" e, em Tudo, as questões de outros bancos anotadas no caderno (só erros e chutes, por isso puxam o acerto para baixo)"):"";
-  const t=contaAreas(site),L=AREAS.map(([k,n])=>({k,n,q:t[k].q,ac:t[k].ac,er:t[k].q-t[k].ac}));
+  const t=contaAreas(site),L=AREAS.map(([k,n])=>({k,n,q:t[k].q,ac:t[k].ac,er:t[k].q-t[k].ac})),MT=contaMaterias(site,t);
   const tq=L.reduce((a,x)=>a+x.q,0),ta=L.reduce((a,x)=>a+x.ac,0),te=tq-ta,pg=tq?Math.round(ta/tq*100):0;
-  const mx=Math.max(1,...L.map(x=>x.q)),st=[1,2,5,10,20,25,50,100,200,250,500,1000].find(v=>mx/v<=5)||Math.ceil(mx/5),top=Math.ceil(mx/st)*st,tk=[];for(let v=0;v<=top;v+=st)tk.push(v);
+  const escala=l=>{const mx=Math.max(1,...l.map(x=>x.q)),st=[1,2,5,10,20,25,50,100,200,250,500,1000].find(v=>mx/v<=5)||Math.ceil(mx/5),top=Math.ceil(mx/st)*st,tk=[];for(let v=0;v<=top;v+=st)tk.push(v);return{top,tk}};
   $("destot").textContent=tq?`${tq} questões · ${pct(ta,tq)} de acerto`:"";
   $("dsum").innerHTML=`<div class="dsc" style="--i:0"><svg class="dring" viewBox="0 0 40 40" aria-hidden="true"><circle class="bg" cx="20" cy="20" r="15.5" pathLength="100"/><circle class="fg" cx="20" cy="20" r="15.5" pathLength="100" style="stroke-dasharray:${tq?pg:0} 100"/></svg><div><b>${tq?pg+"%":"–"}</b><span>acerto geral</span></div></div>
     <div class="dsc" style="--i:1"><div><b>${tq}</b><span>questões feitas</span></div></div>
     <div class="dsc ac" style="--i:2"><div><b>${ta}</b><span>acertos</span></div></div>
     <div class="dsc er" style="--i:3"><div><b>${te}</b><span>erros</span></div></div>`;
   const pl=(v,w)=>v===1?"1 "+w:v+" "+w+"s";
-  const sg=(v,c,cl,x,rot)=>v?`<span class="sg ${cl}" style="--c:var(${c});width:${v/top*100}%" data-t1="${esc(x.n)} · ${pl(v,rot)}" data-t2="${Math.round(v/x.q*100)}% das ${x.q} questões"><em>${v/top>.04?v:""}</em></span>`:"";
-  $("dchart").innerHTML=`<div class="dplot"><div class="dgrid">${tk.map(v=>`<i style="left:${v/top*100}%"></i>`).join("")}</div>${L.map((x,i)=>{const p=x.q?Math.round(x.ac/x.q*100):0;
-    return `<div class="drow" style="--i:${i}"><span class="n">${esc(x.n)}<small>${pl(x.q,"questão").replace("questãos","questões")}</small></span><div class="dbar" style="--i:${i}">${x.q?sg(x.ac,"--dac","a",x,"acerto")+sg(x.er,"--der","e",x,"erro"):`<span class="vazio" data-t1="${esc(x.n)}" data-t2="nenhuma questão ainda"></span>`}</div><span class="v">${x.q?`<span class="dpill${p<70?" bx":""}">${p}% <small>${p<70?"▼":"▲"} meta</small></span>`:'<span class="dpill nd">–</span>'}</span></div>`}).join("")}</div>
-    <div class="dscale">${tk.map(v=>`<span style="left:${v/top*100}%">${v}</span>`).join("")}</div>`;
-  $("dchart").querySelectorAll(".drow").forEach((r,i)=>{r.querySelectorAll(".sg,.dpill").forEach(e=>e.style.setProperty("--i",i))});
-  $("dtable").innerHTML=`<table class="tb"><tr><th>Matéria</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>Acerto</th></tr>${L.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.q}</td><td>${x.ac}</td><td>${x.er}</td><td>${pct(x.ac,x.q)}</td></tr>`).join("")}<tr><td><b>Total</b></td><td><b>${tq}</b></td><td><b>${ta}</b></td><td><b>${te}</b></td><td><b>${pct(ta,tq)}</b></td></tr></table>`;
+  const qs=v=>v===1?"1 questão":v+" questões";
+  const sg=(v,c,cl,x,rot,top)=>v?`<span class="sg ${cl}" style="--c:var(${c});width:${v/top*100}%" data-t1="${esc(x.n)} · ${pl(v,rot)}" data-t2="${Math.round(v/x.q*100)}% ${x.q===1?"da única questão":"das "+x.q+" questões"}"><em>${v/top>.04?v:""}</em></span>`:"";
+  const linha=(x,i,j,top,nm,cl)=>{const p=x.q?Math.round(x.ac/x.q*100):0;
+    return `<div class="drow${cl}" style="--i:${i};--j:${j}"${cl?` data-ar="${x.k}"`:""}><span class="n">${nm}</span><div class="dbar">${x.q?sg(x.ac,"--dac","a",x,"acerto",top)+sg(x.er,"--der","e",x,"erro",top):`<span class="vazio" data-t1="${esc(x.n)}" data-t2="nenhuma questão ainda"></span>`}</div><span class="v">${x.q?`<span class="dpill${p<70?" bx":""}">${p}% <small>${p<70?"▼":"▲"} meta</small></span>`:'<span class="dpill nd">–</span>'}</span></div>`};
+  const grade=tk=>`<div class="dgrid">${tk.map(v=>`<i style="left:${v/tk[tk.length-1]*100}%"></i>`).join("")}</div>`,regua=tk=>`<div class="dscale" aria-hidden="true">${tk.map(v=>`<span style="left:${v/tk[tk.length-1]*100}%">${v}</span>`).join("")}</div>`;
+  const E=escala(L);
+  $("dchart").innerHTML=`<div class="dplot">${grade(E.tk)}${L.map((x,i)=>{const m=MT[x.k],e=escala(m.l),ab=desAb.has(x.k);
+    return linha(x,i,0,E.top,`<button class="dab" type="button" data-ar="${x.k}" aria-expanded="${ab}" aria-controls="dsub_${x.k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>${esc(x.n)}<small>${qs(x.q)}</small></span></button>`," ar")+
+      `<div class="dsub${ab?" on":""}" id="dsub_${x.k}" role="group" aria-label="Matérias de ${esc(x.n)}"><div><div class="dsin">${m.l.length?`<div class="dplot">${grade(e.tk)}${m.l.map((y,j)=>linha(y,(i+j*.4).toFixed(1),j,e.top,`${esc(y.n)}<small>${qs(y.q)}${y.sm?", digitadas na semana ou sem tema":""}</small>`,"")).join("")}</div>${regua(e.tk)}`:""}${m.falta.length?`<p class="dsem"><b>Ainda sem questões:</b> ${m.falta.map(esc).join(", ")}.</p>`:m.l.length?"":'<p class="dsem">Nenhuma questão ainda.</p>'}</div></div></div>`}).join("")}</div>
+    ${regua(E.tk)}`;
+  desBotao();if(foc){const b=$("dchart").querySelector(`.dab[data-ar="${foc}"]`);if(b)b.focus({preventScroll:true})}
+  $("dtable").innerHTML=`<table class="tb"><tr><th>Área e matéria</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>Acerto</th></tr>${L.map(x=>[x,...MT[x.k].l].map((y,j)=>`<tr class="${j?"mt":"ga"}"><td>${esc(y.n)}</td><td>${y.q}</td><td>${y.ac}</td><td>${y.er}</td><td>${pct(y.ac,y.q)}</td></tr>`).join("")).join("")}<tr><td><b>Total</b></td><td><b>${tq}</b></td><td><b>${ta}</b></td><td><b>${te}</b></td><td><b>${pct(ta,tq)}</b></td></tr></table>`;
+}
+function desBotao(){$("dtodas").textContent=desAb.size===AREAS.length?"Fechar todas":"Abrir todas"}
+/* abre ou fecha sem redesenhar o gráfico: as outras barras não se mexem */
+function desAbre(k,ab){
+  if(desAb.has(k)===ab)return;ab?desAb.add(k):desAb.delete(k);
+  const s=$("dsub_"+k),b=$("dchart").querySelector(`.dab[data-ar="${k}"]`);
+  s.classList.toggle("on",ab);s.classList.toggle("abre",ab);b.setAttribute("aria-expanded",ab);desBotao();
 }
 let dTimer=0;
 function tocarDes(){const w=$("dwrap");if(!w||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  clearTimeout(dTimer);w.classList.remove("dplay");void w.offsetWidth;w.classList.add("dplay");dTimer=setTimeout(()=>w.classList.remove("dplay"),4600)}
+  clearTimeout(dTimer);w.querySelectorAll(".abre").forEach(e=>e.classList.remove("abre"));w.classList.remove("dplay");void w.offsetWidth;w.classList.add("dplay");dTimer=setTimeout(()=>w.classList.remove("dplay"),4600)}
 (()=>{const ch=$("dchart");let tip=null,row=null;
   const fim=()=>{if(tip){tip.remove();tip=null}if(row){row.classList.remove("hov");row=null}};
   ch.addEventListener("pointermove",ev=>{const s=ev.target.closest("[data-t1]");if(!s)return fim();
-    if(!tip){tip=document.createElement("div");tip.className="dtip";ch.appendChild(tip)}
+    if(!tip||!tip.isConnected){tip=document.createElement("div");tip.className="dtip";ch.appendChild(tip)}
     const r=s.closest(".drow");if(r!==row){if(row)row.classList.remove("hov");row=r;r&&r.classList.add("hov")}
     tip.innerHTML=`<b>${esc(s.dataset.t1)}</b>${esc(s.dataset.t2)}`;const b=ch.getBoundingClientRect();tip.style.left=(ev.clientX-b.left)+"px";tip.style.top=(ev.clientY-b.top)+"px"});
   ch.addEventListener("pointerleave",fim);
+  ch.addEventListener("click",ev=>{const r=ev.target.closest(".drow.ar");if(!r)return;fim();desAbre(r.dataset.ar,!desAb.has(r.dataset.ar))});
+  $("dtodas").addEventListener("click",()=>{const ab=desAb.size<AREAS.length;AREAS.forEach(([k])=>desAbre(k,ab))});
   $("dfil").addEventListener("click",ev=>{const b=ev.target.closest("[data-df]");if(!b)return;lsSet(LS+"_desfil",b.dataset.df);renderAreas()});
   $("dtabbtn").addEventListener("click",()=>{const t=$("dtable"),ab=t.hidden;t.hidden=!ab;$("dtabbtn").setAttribute("aria-expanded",ab);$("dtabbtn").textContent=ab?"Esconder tabela":"Ver em tabela"});
 })();
