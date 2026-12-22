@@ -99,39 +99,93 @@ form input:focus,form select:focus,.ef2 select:focus,.ef2 input:focus,.err selec
 .tab.sec{padding:0 clamp(8px,.8vw,12px)}
 .tab.sec::after{left:clamp(8px,.8vw,12px);right:clamp(8px,.8vw,12px)}
 #st{margin-left:14px;max-width:11em;font-size:12px}
-/* aba Hoje: os passos do dia */
-.hj{background:var(--paper);border-radius:var(--r);padding:clamp(20px,3vw,36px)}
-.hjh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
-.hjd{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
-.hjs{margin:8px 0 0;color:var(--mute);max-width:60ch}
-.hjpr{flex:none;min-width:180px;text-align:right}
-.hjpr b{display:block;font:700 clamp(30px,4vw,40px)/1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.hjpr span{display:block;margin-top:4px;font-size:13px;font-weight:600;color:var(--mute)}
-.hjbar{height:8px;margin-top:10px;border-radius:999px;background:color-mix(in srgb,var(--mute) 18%,transparent);overflow:hidden}
-.hjbar i{display:block;height:100%;border-radius:999px;background:var(--blue);transition:width .5s cubic-bezier(.2,.7,.2,1)}
-.hjl{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px}
-.hjp{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 20px;background:var(--card);border-radius:var(--rs);transition:opacity .2s}
-.hjn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--rule);font:700 17px "Plus Jakarta Sans",sans-serif;color:var(--mute)}
-.hjp.fz .hjn{border-color:var(--blue);background:var(--blue);color:#fff}
-.hjp.fz .hjt b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
-.hjp.fz{opacity:.72}
-.hjopt:not(.fz){background:transparent;border:1.5px dashed var(--rule)}
-.hjopt:not(.fz) .hjn{border-style:dashed}
-.hjlink{border:0;background:none;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.hjt b{display:block;font:600 17px/1.3 "Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
-.hjt small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.4}
-.hja{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 12px}
-.hja .btn{min-height:40px;padding:0 18px;font-size:14px}
-.hja .chk{min-height:40px;align-items:center;padding:0 16px 0 10px;border:1.5px solid var(--rule);border-radius:999px;font-weight:700;font-size:14px}
+/* ===== Aba Hoje no mesmo painel escuro do topo: a barra das abas e a página continuam o azul-marinho ===== */
+.tabs,#p_hoje{color-scheme:dark;--bg:#061b2a;--ink:#fff;--mute:rgb(255 255 255/.68);--paper:rgb(255 255 255/.06);--card:rgb(255 255 255/.07);--rule:rgb(255 255 255/.15);
+  --blue:#2EE6CF;--bluebg:rgb(46 230 207/.12);--red:#ff8a96;--redbg:rgb(255 107 122/.14);--teal:#2EE6CF;--cok:#2EE6CF;--cno:#ff6b7a;color:var(--ink)}
+.tabs{background:#051726;border-bottom-color:rgb(255 255 255/.1)}
+.tabs .tab::after{background:#2EE6CF}
+body.naHoje{background:#04131F}
+#p_hoje{min-height:70vh;padding-bottom:72px;background:linear-gradient(180deg,#04131F 0,#08263a 420px,#04131F 100%)}
+#p_hoje select option{background:#0A2E45;color:#fff}
+#p_hoje .btn.pri{background:#2EE6CF;border-color:#2EE6CF;color:#04131F}
+#p_hoje .btn.pri:hover{background:#7df3e4;border-color:#7df3e4}
+#p_hoje .btn:not(.pri){border-color:rgb(255 255 255/.32)}
+#p_hoje .btn:not(.pri):not(:disabled):hover{background:rgb(255 255 255/.12);color:#fff;border-color:#fff}
+#p_hoje .chk input:checked::after{border-color:#04131F}
+#p_hoje .qc,#p_hoje .note,#p_hoje .hjp{border:1px solid var(--rule);border-radius:20px;background:var(--card)}
+#p_hoje .qc.fx-ok .res.sim::before{color:#04131F}
+#p_hoje .qh{margin-top:48px}
+#p_hoje .fx-allset{--ink:#fff}
+.lk{border:0;background:none;padding:0;min-height:44px;color:var(--mute);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.lk:hover{color:var(--ink)}
+/* o dia: cabeçalho, uma mensagem e os passos em cartões, como as fases do topo */
+.hjh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px}
+.hjh h2{font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-.03em}
+.hjd{margin:10px 0 0;color:var(--mute);font-size:16px}
+.hjnav{flex:none;display:flex;gap:8px}
+.hjnav .btn{width:44px;padding:0;font-size:20px}
+.hjav{margin:18px 0 0;padding:14px 18px;border-radius:16px;background:rgb(46 230 207/.1);border:1px solid rgb(46 230 207/.3);color:#d6fbf6;font-size:15px;line-height:1.5}
+.hjav b{color:#fff}
+.hjl{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.hjp{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:22px}
+.hjp::after{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:#2EE6CF;transform-origin:left;transform:scaleX(.18);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#p_hoje .hjp.fz{border-color:rgb(46 230 207/.5);background:rgb(46 230 207/.08)}
+.hjp.fz::after{transform:scaleX(1)}
+@media(min-width:601px){.hjp:only-child{flex-direction:row;align-items:center}}
+.tabs .fpill,.tabs .uchip{background:#0b2a3e}
+.hjopt:not(.fz)::after{background:var(--mute)}
+.hjt{flex:1}
+.hjt b{display:block;font:700 19px/1.3 "Plus Jakarta Sans",sans-serif;letter-spacing:-.015em}
+.hjt small{display:block;margin-top:6px;color:var(--mute);font-size:14px;line-height:1.5}
+.hjt small b{display:inline;font:inherit;font-weight:600;color:var(--ink);letter-spacing:0}
+.hja{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.hja .btn{min-height:44px;padding:0 18px;font-size:14px}
+.hja .chk{min-height:44px;align-items:center;padding:0 16px 0 10px;border:1.5px solid var(--rule);border-radius:999px;font-weight:700;font-size:14px}
 .hja .chk:hover{border-color:var(--ink)}
+.hjp.fz .chk{border-color:rgb(46 230 207/.5)}
 .hjq{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
-.hjlivre{margin:20px 0 0;font-size:17px}
-#hjsem{margin-top:8px}
-#hjsem,#qd{scroll-margin-top:72px}
-#wkslot .wkb{padding:0;margin:10px 0 16px}
-#wkslot .wkbar>.wrap,#wkslot .wkb>.wrap{max-width:none}
-#wkslot .wkbar .sub{font-size:16px}
-@media(max-width:600px){.hjp{grid-template-columns:36px minmax(0,1fr);padding:14px 16px;gap:12px}.hjn{width:34px;height:34px;font-size:15px}.hja{grid-column:1/-1;justify-content:flex-start}.hjpr{text-align:left;min-width:0;width:100%}}
+.hjlivre{margin:18px 0 0;font-size:17px}
+.hjprox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:18px}
+.hjprox b{font:700 18px "Plus Jakarta Sans",sans-serif}
+.hjfogo{display:flex;align-items:center;gap:10px;margin-top:16px}
+.hjfogo .fogo{font-size:22px}
+.hjfogo p{margin:0;font-size:14.5px;line-height:1.45;color:var(--mute)}.hjfogo p b{color:var(--ink)}
+#hjsem{scroll-margin-top:72px}#qd{scroll-margin-top:40px}
+/* preparo: some quando tudo estiver marcado */
+.prepb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:16px;font-size:15px}
+.prepb .chk{align-items:center;padding:0}
+/* sua semana: uma faixa de 7 dias; o dia tocado abre para marcar */
+.semh{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+#wkslot{flex:1 1 320px}
+#wkslot .wkb{padding:0;margin:0}
+#wkslot .wkbar{max-width:none}
+#wkslot .wkbar .sub{font:500 15px Inter,sans-serif;letter-spacing:0;color:var(--mute)}
+#wkslot .wkbar .sub b{color:var(--ink)}
+#wkslot .wkbar .sub .fonte{display:none}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+#grid .day{display:contents}
+#grid .dh{grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:92px;padding:12px 4px;border:1px solid var(--rule);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s}
+#grid .dh:hover{border-color:rgb(255 255 255/.5)}
+#grid .dh:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
+#grid .dh small{font-size:13px;font-weight:600;color:var(--mute)}
+#grid .dh b,#grid .day.today .dh b{font:700 20px/1.1 "Plus Jakarta Sans",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+#grid .day.today .dh b::after{content:none}
+#grid .dh span{min-height:18px;font-size:13px;line-height:18px;font-weight:700;color:var(--mute)}
+#grid .dh span.ok{color:#2EE6CF}
+#grid .day.feito .dh{background:rgb(46 230 207/.12);border-color:rgb(46 230 207/.45)}
+#grid .day.agora .dh{border-color:#2EE6CF;box-shadow:0 0 0 1px #2EE6CF}
+#grid .dh[aria-expanded=true]{background:rgb(255 255 255/.16)}
+#grid .day.fx-done .dh{animation:fxDay .6s cubic-bezier(.2,.7,.2,1)}
+#grid .dbody{grid-row:2;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 36px;padding:18px 20px;border:1px solid var(--rule);border-radius:16px;background:var(--card)}
+#grid .dbody>h3{flex:1 0 100%;margin:0}
+#grid .task{padding:0}
+#grid .free{padding:0}
+#metas .mt{margin-top:20px;padding:0;background:none}
+#metas .mtg{margin-top:0}
+#metas .bar i{background:#2EE6CF}
+#metas .mtp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 20px;margin-top:6px}
+#metas .corte{margin:0}
+@media(max-width:600px){#p_hoje .hjp{padding:18px}#grid{gap:5px}#grid .dh{min-height:80px;padding:10px 0;border-radius:12px}#grid .dh small{font-size:12px}#grid .dh b,#grid .day.today .dh b{font-size:17px}#wkslot{flex-basis:100%}.prepb{flex-direction:column;align-items:flex-start}}
 /* semana */
 .wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
@@ -141,16 +195,7 @@ form input:focus,form select:focus,.ef2 select:focus,.ef2 input:focus,.err selec
 .note{margin:16px 0 0;padding:18px 22px;background:var(--redbg);border-radius:var(--r)}
 .note ul{margin:6px 0 0;padding:0;list-style:none}
 .note li{display:flex;gap:10px;align-items:center;min-height:40px}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.55fr);gap:10px;margin-top:24px}
-.day{background:var(--paper);border-radius:var(--rs);display:flex;flex-direction:column;padding-bottom:8px;transition:box-shadow .2s}
-.dh{padding:14px 14px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.dh b{font:600 16px "Plus Jakarta Sans",sans-serif;white-space:nowrap}
-.dh span{font-size:13px;color:var(--mute);white-space:nowrap}
-.day.today{background:var(--card);box-shadow:inset 0 0 0 2px var(--ink),var(--shadow)}
-.day.today .dh b{color:var(--ink)}
-.day.today .dh b::after{content:"Hoje";margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 11px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
 .ok{color:var(--blue);font-weight:700;font-size:13px}
-.task{padding:6px 14px}
 .chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:44px;padding-top:2px}
 .chk input{appearance:none;flex:none;width:24px;height:24px;border:2px solid color-mix(in srgb,var(--mute) 70%,transparent);border-radius:50%;margin:0;background:var(--card);cursor:pointer;display:grid;place-items:center;transition:background .15s,border-color .15s}
 .chk input:hover{border-color:var(--ink)}
@@ -161,7 +206,7 @@ form input:focus,form select:focus,.ef2 select:focus,.ef2 input:focus,.err selec
 .qin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;max-width:180px}
 .qin label{display:grid;gap:2px;font-size:12px;color:var(--mute);text-align:center}
 .qin input{width:100%;text-align:center;padding:0 4px}
-.free{padding:6px 14px;color:var(--mute)}
+.free{color:var(--mute)}
 /* questões */
 .qh{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-top:56px}
 .pane>.wrap>.qh:first-child{margin-top:0}
@@ -602,9 +647,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .chk input.fx-pop{animation:fxPop .4s cubic-bezier(.2,.7,.2,1)}
 .chk input.fx-pop:checked::after{animation:fxDraw .3s .08s ease-out both}
 .chk input:checked+span{transition:opacity .3s}
-.day .chk input:checked+span{opacity:.55}
 .ok{display:inline-block}
-.day.fx-done{animation:fxDay .6s cubic-bezier(.2,.7,.2,1)}
 .day.fx-done .ok{animation:fxPop .5s cubic-bezier(.2,.7,.2,1)}
 /* números que mudam */
 .fx-bump{display:inline-block;animation:fxBump .45s cubic-bezier(.2,.7,.2,1)}
@@ -689,20 +732,16 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .qfogo.qf-lv{animation:qfLv 1.2s ease-out}
 @keyframes qfUp{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-2px)}100%{transform:none}}
 @keyframes qfLv{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--fgc,#ffa928) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
-/* aba Hoje: a sequência do dia */
-.hjfogo{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:var(--rs);background:var(--card);border:1px solid var(--rule)}
-.hjfogo .fogo{font-size:28px}
-.hjfogo p{margin:0;font-size:14.5px;line-height:1.45;color:var(--mute)}.hjfogo p b{color:var(--ink)}
-.hjfogo.ok{border-color:color-mix(in srgb,var(--fgc,#ffa928) 55%,var(--rule))}
 /* Calendário: os níveis */
 .flv{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;color:var(--mute)}
 .flv span{display:inline-flex;align-items:center;gap:4px}.flv .fogo{font-size:16px}.flv .on{color:var(--ink);font-weight:700}
 @media(max-width:600px){.fpill .fl{display:none}.fpill{padding:0 12px 0 8px;margin-left:8px}.qfogo small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#fxcv,.fx-float,.fx-rip{display:none!important}}
 @media(prefers-reduced-motion:reduce){.fbig{display:none!important}}
-@media(max-width:980px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+/* textos longos da rotina quebram a linha: sem isso a aba Plano fica mais larga que a tela do celular */
+@media(max-width:600px){.rtag{white-space:normal}}
 @media(max-width:760px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}.big{text-align:left}.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7.5em minmax(0,1fr) 4.2em}form{grid-template-columns:minmax(0,1fr)}.ef2{grid-template-columns:minmax(0,1fr)}.wkf .w2{grid-column:auto}#st{display:none}}
+@media(max-width:600px){.row{grid-template-columns:7.5em minmax(0,1fr) 4.2em}form{grid-template-columns:minmax(0,1fr)}.ef2{grid-template-columns:minmax(0,1fr)}.wkf .w2{grid-column:auto}#st{display:none}}
 @media(max-width:600px){.fase p{display:none}.fase{padding:12px 14px}}
 </style>
 </head>
@@ -802,20 +841,14 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <div id="hj"></div>
   <div id="prep"></div>
   <div id="ankifila"></div>
+  <section id="hjsem">
+    <div class="qh semh"><h2>Sua semana</h2><div id="wkslot"></div></div>
+    <div class="grid" id="grid"></div>
+    <div id="metas"></div>
+  </section>
   <section id="qd">
     <div class="qh"><h2>Questões de hoje<span class="qfogo off" data-qf aria-live="polite"></span></h2><span id="qres"></span></div>
     <div id="qlist"><p class="qmsg">Carregando questões…</p></div>
-  </section>
-  <section id="hjsem">
-    <div class="qh"><h2>Sua semana</h2><span>marque aqui também os dias anteriores</span></div>
-    <div id="wkslot"></div>
-    <div class="figs">
-      <div class="fig"><b id="fq">0</b><span id="fqm">questões</span></div>
-      <div class="fig"><b id="fa">–</b><span>de acerto</span></div>
-      <div class="fig"><b id="fd">0/6</b><span>dias cumpridos</span></div>
-    </div>
-    <div id="metas"></div>
-    <div class="grid" id="grid"></div>
   </section>
 </div></section>
 
@@ -967,7 +1000,9 @@ const MODELOS={
 /* banco (opcional por semana): de = provas ("SES-PE 2026.2" ou "ENARE" para todas as edições), area (padrão: a da semana), tema, porDia (padrão 5).
    Nunca entram questões anuladas, reservadas para simulado ou já respondidas; questões do mesmo grupo vêm juntas.
    sabado (opcional por semana): questões de outra área no sábado, ex.: sabado:{area:"PED",de:["SES-PE"],porDia:5}; mesmos campos do banco, area obrigatória. */
-const PREP=[["osler","Osler no Anki com limite de 10 cards novos por dia"],["deck","Deck Residência criado no Anki"],["prova","Prova SES-PE 2026.2 e gabarito baixados"]];
+const PREP=[["osler","Osler no Anki com limite de 10 cards novos por dia"],["deck","Deck Residência criado no Anki"],["provapdf","Prova SES-PE 2026.2 e gabarito baixados"]];
+/* prep.prova é só a data da prova; antes a caixa "Prova baixada" gravava true nela, e esse true antigo ainda vale como marcada */
+const prepOk=k=>!!(prep[k]??(k==="provapdf"&&prep.prova===true));
 const DN=["seg","ter","qua","qui","sex","sáb","dom"];
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const $=id=>document.getElementById(id);
@@ -1185,9 +1220,10 @@ const semIdx=m=>Math.round((m-ini)/6048e5);
 const semana=m=>PLANO.semanas[semIdx(m)]||null;
 function st(t){$("st").textContent=t}
 
+let diaAb=null; /* dia aberto na faixa da semana */
 function render(){
   const s=semana(cur),fim=add(cur,6);
-  $("sub").innerHTML=esc(cur.getDate()+" "+MES[cur.getMonth()]+" a "+fim.getDate()+" "+MES[fim.getMonth()]+" "+fim.getFullYear())+" · "+(s?"<b>"+(ehDiag(s)?"Diagnóstico, 5 áreas":esc(nome(s.area)))+"</b> · "+esc(s.fonte):"<b>semana sem plano</b> · monte na aba Plano");
+  $("sub").innerHTML=esc(cur.getDate()+" "+MES[cur.getMonth()]+" a "+fim.getDate()+" "+MES[fim.getMonth()]+" "+fim.getFullYear())+" · "+(s?"<b>"+(ehDiag(s)?"Diagnóstico, 5 áreas":esc(nome(s.area)))+"</b><span class=\"fonte\"> · "+esc(s.fonte)+"</span>":"<b>semana sem plano</b> · monte na aba Plano");
   $("prev").disabled=cur<=ini;
   let h="";
   for(let i=0;i<7;i++){
@@ -1202,11 +1238,14 @@ function render(){
       body=(s&&s.sim&&!s.av?`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="sim"${v.sim?" checked":""}><span>Simulado<small>${s.sim.n} questões no Modo prova</small></span></label></div>`:"")+`<div class="task"><label class="chk"><input type="checkbox" data-d="${d}" data-k="rev"${v.rev?" checked":""}><span>Revisar os erros<small>30 min · os da semana</small></span></label></div>`;
       if(s&&s.sabado&&!s.av)body+=`<div class="task qrow"><b>Questões de ${esc(nome(s.sabado.area))}</b><small>meta ${s.sabado.porDia||5} · contam sozinhas</small><div class="qin"><label><input id="q_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="q" value="${v.q??""}">feitas</label><label><input id="a_${d}" type="number" min="0" inputmode="numeric" data-d="${d}" data-k="ac" value="${v.ac??""}">certas</label></div></div>`;
     }else body=`<div class="free">Livre</div>`;
-    h+=`<div class="day${d===hoje?" today":""}"><div class="dh"><b>${DN[i]} ${add(cur,i).getDate()}</b><span id="s_${d}"></span></div>${body}</div>`;
+    h+=`<div class="day${d===hoje?" today":""}${d===alvo()?" agora":""}"><button class="dh" type="button" data-dia="${d}" aria-expanded="${d===diaAb}" aria-controls="b_${d}"${i===6?" disabled":""}><small>${DN[i]}</small><b>${add(cur,i).getDate()}</b><span id="s_${d}"></span></button><div class="dbody" id="b_${d}"${d===diaAb?"":" hidden"}><h3>${DNL[i]}, ${add(cur,i).getDate()} de ${MESL[add(cur,i).getMonth()]}</h3>${body}</div></div>`;
   }
   $("grid").innerHTML=h;
   figs();renderPrep();renderErros();renderAreas();
 }
+$("grid").addEventListener("click",ev=>{const b=ev.target.closest("[data-dia]");if(!b)return;
+  diaAb=diaAb===b.dataset.dia?null:b.dataset.dia;
+  $("grid").querySelectorAll("[data-dia]").forEach(x=>{const on=x.dataset.dia===diaAb;x.setAttribute("aria-expanded",on);$("b_"+x.dataset.dia).hidden=!on})});
 /* questões de um dia útil (i = 0 seg ... 4 sex): banco.dia, quando a rotina define por dia, ou porDia */
 const porDe=(s,i)=>!s||!s.banco||s.av?0:Array.isArray(s.banco.dia)&&s.banco.dia.length===5?(+s.banco.dia[i]||0):(s.banco.porDia||5);
 const novosDe=s=>s&&s.novos!=null?s.novos:PLANO.novos;
@@ -1222,20 +1261,45 @@ function teoTxt(x){
 const teoVolta=x=>x&&!x.f?(x.v===1?"1ª volta":x.v+"ª volta, revisão")+(x.m>1?", parte "+x.k+" de "+x.m:""):"";
 const teoH=x=>x.h>=60?(x.h===60?"1 hora":x.h/60+" horas"):x.h+" min";
 const diaZero=(s,i)=>!!(s&&s.banco&&Array.isArray(s.banco.dia)&&!porDe(s,i));
+/* ---- Dia do plano em uso na aba Hoje (alvo) ----
+   As datas do cronograma não mudam. Antes do início, a aba já abre os dias do plano, a partir do primeiro que falta;
+   depois do início, abre o dia de hoje, e dá para seguir para os próximos. O que é feito num dia adiantado fica em dias/<data do plano>;
+   respostas, refeitas e erros guardam em data o dia real (a revisão espaçada depende dele) e em pl a data do plano a que pertencem */
+let alvoSel=null;
+const diaR=r=>r.pl||r.data;
+const baseDia=()=>hoje<PLANO.inicio?PLANO.inicio:hoje;
+const temDia=k=>pd(k)>=ini&&(pd(k).getDay()+6)%7<6&&!!semana(mon(pd(k)));
+/* cumprido de verdade: o dia está feito e as questões previstas também (feito() aceita qualquer número de questões) */
+function completo(k){const s=semana(mon(pd(k))),i=(pd(k).getDay()+6)%7,v=dias[k]||{};if(!s||!feito(i,v,s))return false;
+  return (+v.q||0)>=(i<5?porDe(s,i):s.sabado&&!s.av?(s.sabado.porDia||5):0)}
+const vizinho=(k,p)=>{for(let j=1;j<4;j++){const x=ds(add(pd(k),p*j));if(x<baseDia())return null;if(temDia(x))return x}return null};
+const adiantados=()=>Object.keys(dias).filter(k=>(hoje<PLANO.inicio?k>=PLANO.inicio:k>hoje)&&temDia(k)&&completo(k)).sort();
+/* próximo dia a fazer: o que vem depois do último já cumprido */
+function proxDia(de){const A=adiantados(),u=A[A.length-1];return vizinho(u&&u>de?u:de,1)}
+function alvo(){
+  if(alvoSel&&alvoSel>=baseDia()&&(alvoSel===hoje||temDia(alvoSel)))return alvoSel;
+  alvoSel=baseDia();
+  if(hoje<PLANO.inicio&&adiantados().length)alvoSel=proxDia(alvoSel)||adiantados().pop();
+  return alvoSel;
+}
+const plDe=k=>k===hoje?{}:{pl:k};
+/* soma uma questão respondida ao dia do plano (ou a hoje) */
+function somaQ(k,ac){const v={...(dias[k]||{}),d:k};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[k]=v;save("dias/"+k,v);
+  const qi=$("q_"+k),ai=$("a_"+k);if(qi)qi.value=v.q;if(ai)ai.value=v.ac}
+const semDe=k=>{const m=mon(pd(k));return m<ini?new Date(ini):m};
+function irDia(k){if(!k)return;alvoSel=k;extra=0;cur=semDe(k);diaAb=null;render();renderQ()}
 const feito=(i,v,s)=>s&&s.av?(i<5?!!v.anki:i===5?!!v.rev:false):i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)&&(!(s&&s.sim)||v.sim)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
 const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0)+(s.sim?s.sim.n:0):0;
 function figs(){
-  let q=0,ac=0,ok=0;const s=semana(cur);
+  const s=semana(cur);
   for(let i=0;i<7;i++){
-    const d=ds(add(cur,i)),v=dias[d]||{},f=feito(i,v,s);
-    q+=+v.q||0;ac+=+v.ac||0;if(f)ok++;
-    const sp=$("s_"+d);
-    if(sp){sp.className=f?"ok":"";sp.textContent=f?"✓ feito":d===hoje?"hoje":""}
+    const d=ds(add(cur,i)),v=dias[d]||{},f=feito(i,v,s),sp=$("s_"+d);if(!sp)continue;
+    const algo=!!(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo);
+    sp.className=f?"ok":"";sp.textContent=f?"✓":i===6?"livre":algo?"parcial":d===hoje?"hoje":"";
+    sp.closest(".day").classList.toggle("feito",f);
+    sp.parentNode.setAttribute("aria-label",`${DNL[i]}, ${add(cur,i).getDate()}${f?", feito":algo?", parcial":""}`);
   }
-  $("fq").textContent=q;$("fqm").textContent="questões"+(metaSem(s)?" · meta "+metaSem(s):"");
-  $("fa").textContent=q?Math.round(ac/q*100)+"%":"–";
-  $("fd").textContent=ok+"/6";
   renderTL();renderHoje();fogoAtualiza();
 }
 /* ---- Aba Hoje: o que fazer hoje, em passos numerados (sempre o dia de hoje, qualquer que seja a semana aberta abaixo) ---- */
@@ -1243,59 +1307,67 @@ const DNL=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
 function renderHoje(){
   const B=$("hj");if(!B)return;
   const ae=document.activeElement,foco=ae&&B.contains(ae)?(ae.dataset.k?'[data-k="'+ae.dataset.k+'"]':ae.dataset.hj?'[data-hj="'+ae.dataset.hj+'"]':null):null;
-  const dt=pd(hoje),dow=(dt.getDay()+6)%7,v=dias[hoje]||{},data=DNL[dow]+", "+dt.getDate()+" de "+MESL[dt.getMonth()];
-  if(hoje<PLANO.inicio){
-    const d0=pd(PLANO.inicio),n=Math.round((d0-dt)/864e5);
-    B.innerHTML=`<div class="hj"><p class="hjd">Hoje · ${esc(data)}</p><h2>Seu plano começa ${DNL[(d0.getDay()+6)%7]}, ${d0.getDate()} de ${MESL[d0.getMonth()]}</h2><p class="hjs">Falta${n>1?"m":""} ${n} dia${n>1?"s":""}. A partir daí, esta aba mostra em ordem o que fazer em cada dia: Anki, questões e caderno de erros. Até lá, deixe pronto o preparo abaixo.</p></div>`;
-    return;
-  }
-  const s=semana(mon(dt)),chk=(k,t)=>`<label class="chk"><input type="checkbox" data-d="${hoje}" data-k="${k}"${v[k]?" checked":""}><span>${t}</span></label>`;
+  const K=alvo(),adi=K!==hoje,dt=pd(K),dow=(dt.getDay()+6)%7,v=dias[K]||{};
+  const s=semana(mon(dt)),chk=(k,t)=>`<label class="chk"><input type="checkbox" data-d="${K}" data-k="${k}"${v[k]?" checked":""}><span>${t}</span></label>`;
   const P=[];
   const passoQ=(meta,area)=>{
-    const R=Object.values(resp).filter(r=>!r.sim&&r.data===hoje).length,q=Math.max(+v.q||0,R),o=IDX?doDia():null;
+    if(qErro){P.push({ok:+v.q>=meta,t:"Questões"+(area?" de "+nome(area):""),sub:esc(semQs),a:`<span class="hjq">${+v.q||0} de ${meta}</span><button class="btn pri" type="button" data-hj="denovo">Tentar de novo</button>`});return}
+    const R=Object.values(resp).filter(r=>!r.sim&&diaR(r)===K).length,q=Math.max(+v.q||0,R),o=IDX?doDia():null;
     /* banco sem questões novas para hoje: a meta vira o que sobrou, e sem nenhuma o passo não fica pendente */
     /* lista do dia menor que a meta: o banco da área acabou, ou as novas estão repartidas até a prova e faltam erradas para refazer */
     const curta=!!(o&&o.c&&o.lista.length<meta),acabou=curta&&!o.resta,m=curta?o.lista.length:o&&o.c?Math.max(o.lista.length,meta):meta;
     if(curta&&!m){P.push({ok:true,t:"Questões"+(area?" de "+nome(area):""),sub:(acabou?"Acabaram as questões novas desta área, e não há":"As questões novas estão repartidas para durar até a prova, e hoje não há")+" questões para refazer hoje. Use o tempo para a teoria"+(acabou?" ou faça questões de outra área na aba Treino.":"; se quiser questões, peça mais na lista abaixo."),a:""});return}
     const nr=o&&o.redo?o.lista.filter(id=>o.redo.has(id)).length:0,nn=o&&o.lista?o.lista.length-nr:0;
     P.push({ok:m?q>=m:q>0,t:"Questões"+(area?" de "+nome(area):""),
-      sub:m?(nr?`Hoje: ${nn} ${nn===1?"nova":"novas"} e ${nr} para refazer (erradas, chutadas ou com dúvida: voltam em 7 dias e, acertando com certeza, em 30 e 90). `:"")+(acabou?"São as últimas questões desta área no banco. ":curta?"Com o banco repartido até a prova, hoje são só estas; o resto do tempo vai para a teoria. ":"")+"Responda aqui embaixo: a correção vem na hora e o que errar ou chutar vai sozinho para o caderno.":"Hoje sem meta de questões. Se fizer em outro lugar, anote no quadro da semana.",
+      sub:m?(nr?`Hoje: ${nn} ${nn===1?"nova":"novas"} e ${nr} para refazer (erradas, chutadas ou com dúvida: voltam em 7 dias e, acertando com certeza, em 30 e 90). `:"")+(acabou?"São as últimas questões desta área no banco. ":curta?"Com o banco repartido até a prova, hoje são só estas; o resto do tempo vai para a teoria. ":"")+"A correção vem na hora, e o que você errar ou chutar vai sozinho para o caderno.":"Sem meta de questões. Se fizer em outro lugar, anote no dia, em Sua semana.",
       a:`<span class="hjq">${q} de ${m||"–"}</span><button class="btn${m&&q<m?" pri":""}" type="button" data-hj="q">${q&&m&&q>=m?"Ver respostas":"Responder"}</button>`});
   };
   if(dow<5){
     P.push({ok:!!v.anki,t:"Revisões do Anki",sub:s&&s.av?"Semana de AV: só as revisões do dia, sem cards novos.":"As revisões do dia e "+novosDe(s)+" cards novos do Osler.",a:chk("anki","Feito")});
-    {const x=teoDia(s,dow);if(x&&!diaZero(s,dow))P.push({ok:!!v.teo,t:"Teoria · "+teoH(x),sub:x.f?"Revisão dos seus pontos fracos: <b>"+esc(teoTxt(x))+"</b>. Releia a teoria desses temas e os seus erros neles no caderno.":"<b>"+esc(teoTxt(x))+"</b> ("+teoVolta(x)+"). Estude pelo seu material (Osler, apostila, livro). "+(x.i&&x.i.length?"As questões de hoje vêm deste assunto primeiro.":"O banco ainda não tem questões deste assunto: as de hoje vêm primeiro dos assuntos que você já estudou, como revisão."),a:chk("teo","Feito")})}
+    {const x=teoDia(s,dow);if(x&&!diaZero(s,dow))P.push({ok:!!v.teo,t:"Teoria · "+teoH(x),sub:x.f?"Revisão dos seus pontos fracos: <b>"+esc(teoTxt(x))+"</b>. Releia a teoria desses temas e os seus erros neles no caderno.":"<b>"+esc(teoTxt(x))+"</b> ("+teoVolta(x)+"). "+(x.i&&x.i.length?"As questões vêm deste assunto primeiro.":"O banco ainda não tem questões deste assunto: elas vêm dos que você já estudou."),a:chk("teo","Feito")})}
     if(!(s&&s.av)&&!diaZero(s,dow))passoQ(porDe(s,dow));
-    if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Os erros e chutes já entram sozinhos, com o ponto-chave do comentário como o que levar. Abra o caderno, escolha o tipo de cada erro e, se quiser, troque o texto pelo seu.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
+    if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Abra o caderno e escolha o tipo de cada erro. Eles já entraram lá sozinhos.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
   }else if(dow===5){
-    if(s&&s.sim&&!s.av)P.push({ok:!!v.sim,t:"Simulado de "+s.sim.n+" questões",sub:"As 5 áreas misturadas, com tempo correndo e sem ver o gabarito até entregar ("+Math.round(s.sim.n*2.4)+" minutos, o ritmo da prova). Faça de uma vez, como no dia da prova. Ao entregar, este passo fica marcado sozinho e os erros vão para o caderno.",
+    if(s&&s.sim&&!s.av)P.push({ok:!!v.sim,t:"Simulado de "+s.sim.n+" questões",sub:"As 5 áreas misturadas, em "+Math.round(s.sim.n*2.4)+" minutos, sem ver o gabarito até entregar. Este passo fica marcado sozinho no fim.",
       a:`<button class="btn${v.sim?"":" pri"}" type="button" data-hj="sim">${v.sim?"Ver resultado":"Começar simulado"}</button>`+chk("sim","Feito")});
     P.push({ok:!!v.rev,t:"Revisar os erros da semana",sub:"30 minutos relendo o caderno de erros da semana.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("rev","Feito")});
     if(s&&s.sabado&&!s.av)passoQ(s.sabado.porDia||5,s.sabado.area);
   }
   const ok=P.filter(p=>p.ok).length,tot=P.length;
   /* sábado e domingo: Anki opcional; aparece, mas não conta nos passos nem como falta */
-  const opt=dow>=5&&s?`<li class="hjp hjopt${v.anki?" fz":""}"><span class="hjn" aria-hidden="true">${v.anki?"✓":"+"}</span><div class="hjt"><b>Revisões do Anki (opcional)</b><small>Fazer as revisões hoje deixa a segunda mais leve. Se não der, elas ficam para segunda e o dia não conta como falta.</small></div><div class="hja">${chk("anki","Feito")}</div></li>`:"";
-  const cab=`<div class="hjh"><div><p class="hjd">Hoje · ${esc(data)}</p><h2>${!tot?"Domingo livre":ok===tot?"Tudo feito hoje":"O que fazer hoje"}</h2>${s?`<p class="hjs">${ehDiag(s)?"Semana de <b>diagnóstico</b>: a "+esc(s.banco.de.join(", "))+" inteira, das 5 áreas misturadas, com questões na "+diasDiag(s)+(diaZero(s,dow)?"; hoje é só o Anki":""):s.banco&&s.banco.mix===true?"Semana de teoria de <b>"+esc(nome(s.area))+"</b>, questões das 5 áreas misturadas":"Semana de <b>"+esc(nome(s.area))+"</b>"+(mixDia(s,dow)?"; hoje as questões são das 5 áreas, misturadas":"")}. ${tot&&ok<tot?"Siga os passos em ordem e marque cada um quando terminar. ":""}<button class="hjlink" type="button" data-hj="sem">Ver a semana</button></p>`:""}</div>${tot?`<div class="hjpr" aria-label="${ok} de ${tot} passos feitos"><b>${ok}/${tot}</b><span>passos feitos</span><div class="hjbar"><i style="width:${Math.round(ok/tot*100)}%"></i></div></div>`:""}</div>`;
-  /* foguinho: o dia conta na sequência quando o calendário o marca como concluído */
-  const S=seqDias(),fl=fgNivel(S.n,FG_D),dd=n=>n===1?"1 dia":n+" dias",px=FG_D[fl],pz=px?" Faltam "+dd(px-S.n)+" para o foguinho "+FG_N[fl+1]+".":"";
-  const fogo=`<div class="hjfogo${S.hojeOk?" ok":""}" style="--fgc:${FG_C[fl]}">${fgSvg(fl,S.n>0)}<p>${!tot?`Domingo não conta nem quebra a sua sequência${S.n?" de <b>"+dd(S.n)+"</b>":""}.`
-    :S.hojeOk?`<b>Dia contado!</b> Sequência de <b>${dd(S.n)}</b> de estudo.${ok<tot?" O que faltar hoje é bônus: a sequência já está garantida.":pz}`
-    :dow===5?`Sábado: concluindo, a sequência vai para <b>${dd(S.n+1)}</b>. Se não der, ela não quebra.`
-    :`Conclua os passos de hoje para a sequência ir para <b>${dd(S.n+1)}</b>.${S.n?" Se o dia passar sem concluir, ela recomeça do zero.":""}`}</p></div>`;
-  B.innerHTML=`<div class="hj">${cab}${fogo}${tot?`<ol class="hjl">${P.map((p,i)=>`<li class="hjp${p.ok?" fz":""}"><span class="hjn" aria-hidden="true">${p.ok?"✓":i+1}</span><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}${opt}</ol>`:`<p class="hjlivre">Descanse. Amanhã a semana recomeça.</p>${opt?`<ol class="hjl">${opt}</ol>`:""}`}</div>`;
+  const opt=dow>=5&&s?`<li class="hjp hjopt${v.anki?" fz":""}"><div class="hjt"><b>Revisões do Anki (opcional)</b><small>Deixa a segunda mais leve. Se não der, o dia não conta como falta.</small></div><div class="hja">${chk("anki","Feito")}</div></li>`:"";
+  const dd=n=>n===1?"1 dia":n+" dias",ext=d=>DNL[(d.getDay()+6)%7]+", "+d.getDate()+" de "+MESL[d.getMonth()],cap=x=>x[0].toUpperCase()+x.slice(1);
+  const antes=hoje<PLANO.inicio,tudo=tot?ok===tot:true,N=adiantados().length,ant=vizinho(K,-1),dep=vizinho(K,1),px=tudo?proxDia(K):null;
+  const inic=`1º de ${MESL[ini.getMonth()]}`.replace("1º",ini.getDate()===1?"1º":ini.getDate());
+  const sem=!s?"":s.av?"Semana de AV":ehDiag(s)?"Semana de diagnóstico":"Semana de "+nome(s.area)+(s.banco&&(s.banco.mix===true||mixDia(s,dow))?", com questões das 5 áreas":"");
+  const cab=`<div class="hjh"><div><h2>${!tot?(dow===6?"Domingo livre":"Nada planejado para hoje"):tudo?(adi&&!antes?"Dia adiantado":"Tudo feito hoje"):adi&&!antes?"Adiantando o plano":"O que fazer hoje"}</h2><p class="hjd">${esc((adi?"No cronograma: ":"")+(adi?ext(dt):cap(ext(dt)))+(sem?". "+sem:"")+".")}</p></div>
+    <div class="hjnav"><button class="btn" type="button" data-hj="ant" aria-label="Dia anterior do plano"${ant||(!antes&&adi)?"":" disabled"}>‹</button><button class="btn" type="button" data-hj="dep" aria-label="Próximo dia do plano"${dep?"":" disabled"}>›</button></div></div>`;
+  /* uma mensagem só: quando o plano começa e quantos dias a pessoa está à frente */
+  const av=N?`<b>Você está ${dd(N)} à frente do plano.</b>${antes?` O início oficial continua em ${inic}.`:""}`:antes?`<b>O plano começa em ${inic}</b>, mas já está aberto. O que você fizer antes conta como adiantado.`:"";
+  /* foguinho: o dia conta na sequência quando o calendário o marca como concluído; nos dias adiantados, só quando a data chegar */
+  const S=seqDias(),fl=fgNivel(S.n,FG_D);
+  const fogo=adi?"":`<div class="hjfogo">${fgSvg(fl,S.n>0)}<p>${!tot?`Hoje não conta nem quebra a sua sequência${S.n?" de <b>"+dd(S.n)+"</b>":""}.`
+    :S.hojeOk?`<b>Dia contado!</b> Sequência de <b>${dd(S.n)}</b> de estudo.`
+    :dow===5?`Concluindo hoje, a sequência vai para <b>${dd(S.n+1)}</b>. Se não der, ela não quebra.`
+    :`Conclua os passos para a sequência ir para <b>${dd(S.n+1)}</b>.`}</p></div>`;
+  const prox=!tudo?"":px?`<div class="hjprox"><button class="btn pri" type="button" data-hj="prox" data-k="prox">${N&&!antes?"Continuar adiantando":"Adiantar o próximo dia"}: ${esc(ext(pd(px)))}</button></div>`
+    :`<p class="hjlivre">Não há mais dias planejados depois deste. Para continuar, monte as próximas semanas na aba Plano.</p>`;
+  B.innerHTML=`<div class="hj">${cab}${av?`<p class="hjav" role="status">${av}</p>`:""}${tot||opt?`<ol class="hjl">${P.map(p=>`<li class="hjp${p.ok?" fz":""}"><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}${opt}</ol>`:""}${prox}${fogo}</div>`;
   if(foco){const x=B.querySelector(foco);if(x)x.focus()}
 }
 $("hj").addEventListener("click",ev=>{
   const b=ev.target.closest("[data-hj]");if(!b)return;
+  if(b.dataset.hj==="denovo"){nvRecarregar();return}
   if(b.dataset.hj==="q")$("qd").scrollIntoView({behavior:"smooth",block:"start"});
-  else if(b.dataset.hj==="sem")$("hjsem").scrollIntoView({behavior:"smooth",block:"start"});
-  else if(b.dataset.hj==="sim"){const sm=(semana(mon(pd(hoje)))||{}).sim;if(sm){pvN=sm.n;pvA="";pvMin=2.4}aba("tr");renderTreino();renderProva();setTimeout(()=>{const x=$("pvbox");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)}
+  else if(b.dataset.hj==="ant")irDia(vizinho(alvo(),-1)||(hoje>=PLANO.inicio?hoje:null));
+  else if(b.dataset.hj==="dep")irDia(vizinho(alvo(),1));
+  else if(b.dataset.hj==="prox")irDia(proxDia(alvo()));
+  else if(b.dataset.hj==="sim"){const sm=(semana(mon(pd(alvo())))||{}).sim;if(sm){pvN=sm.n;pvA="";pvMin=2.4}aba("tr");renderTreino();renderProva();setTimeout(()=>{const x=$("pvbox");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)}
   else if(b.dataset.hj==="erros"){aba("erros");const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})}
 });
 function renderPrep(){
-  if(hoje>=PLANO.inicio&&PREP.every(p=>prep[p[0]])){$("prep").innerHTML="";return}
-  $("prep").innerHTML=`<div class="note"><b>Antes de ${pd(PLANO.inicio).getDate()} de ${MESL[pd(PLANO.inicio).getMonth()]}</b><ul>${PREP.map(p=>`<li><label class="chk"><input type="checkbox" data-p="${p[0]}"${prep[p[0]]?" checked":""}><span>${esc(p[1])}</span></label></li>`).join("")}</ul></div>`;
+  if(PREP.every(p=>prepOk(p[0]))){$("prep").innerHTML="";return}
+  $("prep").innerHTML=`<div class="prepb"><b>Deixe pronto:</b>${PREP.map(p=>`<label class="chk"><input type="checkbox" data-p="${p[0]}"${prepOk(p[0])?" checked":""}><span>${esc(p[1])}</span></label>`).join("")}</div>`;
 }
 /* erro que vira card (fila do Anki): questão do banco errada ou no chute, ou erro anotado à mão de conteúdo (a ou b); ainda não exportado */
 const doBanco=e=>/^[A-Z0-9]+-\S+-\d+$/.test(e.fonte||"");
@@ -1310,7 +1382,7 @@ function renderErros(){
   if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
   const s=semana(cur);if(s&&document.activeElement!==a)a.value=s.area;
   const fim=ds(add(cur,6)),c=ds(cur);
-  const l=Object.values(erros).filter(e=>e.data>=c&&e.data<=fim||c===PLANO.inicio&&e.data<c).sort((x,y)=>x.t-y.t);
+  const l=Object.values(erros).filter(e=>{const d=diaR(e);return d>=c&&d<=fim||c===PLANO.inicio&&d<c}).sort((x,y)=>x.t-y.t);
   const pend=Object.values(erros).filter(paraCard).length;
   $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
   $("ankiout").disabled=$("ankitxt").disabled=!pend;
@@ -1377,9 +1449,9 @@ $("xf").addEventListener("submit",ev=>{
 function contaAreas(site=soSite()){
   /* questões do banco: pela área da própria questão (respostas); digitadas à mão (dias.q além das respondidas aqui): área da semana */
   const t={},rd={};AREAS.forEach(a=>t[a[0]]={q:0,ac:0,e:0});
-  Object.values(resp).forEach(r=>{const x=rd[r.data]||(rd[r.data]={q:0,ac:0});x.q++;if(r.acertou)x.ac++;if(t[r.area]){t[r.area].q++;if(r.acertou)t[r.area].ac++}});
+  Object.values(resp).forEach(r=>{const k=diaR(r),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++;if(t[r.area]){t[r.area].q++;if(r.acertou)t[r.area].ac++}});
   /* refeitas: entram no contador do dia, mas o desempenho por área fica com a primeira resposta */
-  Object.values(ref).forEach(f=>{const x=rd[f.data]||(rd[f.data]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
+  Object.values(ref).forEach(f=>{const k=diaR(f),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
   for(const [d,v] of Object.entries(dias)){const s=semana(mon(pd(d))),x=rd[d]||{q:0,ac:0},mq=Math.max(0,(+v.q||0)-x.q);if(s&&t[s.area]&&mq){t[s.area].q+=mq;t[s.area].ac+=Math.min(mq,Math.max(0,(+v.ac||0)-x.ac))}}
   /* questões de outros bancos (só as anotadas, erros e chutes): contam como questão feita, a não ser no filtro "só o banco do site" */
   Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
@@ -1451,17 +1523,13 @@ $("elist").addEventListener("click",async ev=>{
 });
 /* ---- Questões de hoje ---- */
 const OUT="Outros / nao classificado",CONF=[["certeza","Certeza"],["duvida","Dúvida"],["chute","Chute"]];
-let IDX=null,IDM={},ED={},resp={},ref={},extra=0,sel={},teste=null,qErro="";
-/* arquivos do banco: no claude.ai (e em servidor), fetch do .json; aberta direto do disco (file:), o navegador bloqueia fetch, então carrega o .js gerado por gerar_pagina_pc.py, que faz window.__RES["banco/....json"]=dados */
-window.__RES=window.__RES||{};
-function carregar(p){
-  if(location.protocol!=="file:")return fetch(p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-  const k=decodeURIComponent(p);
-  if(k in window.__RES)return Promise.resolve(window.__RES[k]);
-  return new Promise((ok,no)=>{const s=document.createElement("script");s.src=p.replace(/\.json$/,".js");
-    s.onload=()=>{s.remove();k in window.__RES?ok(window.__RES[k]):no(new Error("vazio"))};s.onerror=()=>{s.remove();no(new Error("sem arquivo"))};document.head.appendChild(s)});
-}
-const idxP=carregar("banco/indice.json");
+let IDX=null,IDM={},ED={},resp={},ref={},extra=0,sel={},qErro="";
+/* arquivos do banco: no site (e em servidor), fetch do .json ao lado da página. Aberta direto do disco (dois cliques no index.html),
+   o navegador bloqueia a leitura dos arquivos da pasta: aí as questões vêm do site publicado, que precisa de internet */
+const SITE="https://caioaraujo00.github.io/rumo-ao-r1/",DISCO=location.protocol==="file:";
+const carregar=p=>fetch(DISCO?SITE+p:p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const semQs=DISCO?"Não consegui abrir as questões. Com o arquivo aberto direto do computador, elas vêm do site e precisam de internet. Confira a conexão e tente de novo, ou use o site: "+SITE:"Não consegui abrir as questões. Confira a conexão e tente de novo.";
+const idxP=carregar("banco/indice.json");idxP.catch(()=>{}); /* o erro é tratado em initQ */
 async function edicao(p,e){const k=p+"_"+e;if(!ED[k])ED[k]=Object.fromEntries((await carregar("banco/q/"+encodeURIComponent(k)+".json")).map(x=>[x.id,x]));return ED[k]}
 const full=id=>{const m=IDM[id];return ED[m.p+"_"+m.e][id]};
 /* gabarito comentado (opcional por edição): banco/c/<PROVA>_<edição>.json = {id:{gab,concorda,certa,erradas:{L:texto},chave,fonte,obs}}; curto:1 = resolução econômica, sem a explicação das erradas; sem arquivo, a questão fica sem comentário */
@@ -1507,12 +1575,12 @@ function pool(s){
   return l.sort((x,y)=>(inc[y.t+">"+y.s]||0)-(inc[x.t+">"+x.s]||0)||y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n);
 }
 function doDia(){
-  const s=semana(mon(pd(hoje))),dow=(pd(hoje).getDay()+6)%7,c=cfgDia(s,dow);
+  const K=alvo(),s=semana(mon(pd(K))),dow=(pd(K).getDay()+6)%7,c=cfgDia(s,dow);
   if(!c)return{s,dow};
   /* atrasadas: de segunda a sexta, o que faltou nos dias úteis anteriores da semana vem junto hoje */
-  const por=c.banco.porDia||5,seg=ds(mon(pd(hoje)));
+  const por=c.banco.porDia||5,seg=ds(mon(pd(K)));
   /* feitas antes nesta semana: as novas e também as refeitas (elas contam na meta do dia; sem elas, todo dia parecia ter atrasadas) */
-  const util=r=>r.data>=seg&&r.data<hoje&&(pd(r.data).getDay()+6)%7<5;
+  const util=r=>{const d=diaR(r);return d>=seg&&d<K&&(pd(d).getDay()+6)%7<5};
   const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&util(r)).length+Object.values(ref).filter(util).length:0;
   let prev=0;for(let j=0;j<dow&&dow<5;j++)prev+=porDe(s,j);
   /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
@@ -1521,8 +1589,8 @@ function doDia(){
   /* novas do dia: o plano adaptado reparte as questões novas do banco até a prova (banco.nov / sabado.nov);
      o resto da meta vem das questões erradas que já voltaram (refazer, em degraus de 7, 30 e 90 dias); sem erradas para refazer, entram novas */
   const nv=c.sab?c.banco.nov:Array.isArray(c.banco.nov)?c.banco.nov[dow]:null,cota=nv==null?meta:Math.min(meta,(+nv||0)+atr+extra*por);
-  const novasHoje=Object.values(resp).filter(r=>!r.sim&&r.data===hoje&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
-  const refHoje=Object.values(ref).filter(f=>f.data===hoje&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
+  const novasHoje=Object.values(resp).filter(r=>!r.sim&&diaR(r)===K&&IDM[r.id]).sort((a,b)=>a.t-b.t).map(r=>r.id);
+  const refHoje=Object.values(ref).filter(f=>diaR(f)===K&&IDM[f.id]).sort((a,b)=>a.t-b.t).map(f=>f.id);
   const lista=[...novasHoje,...refHoje],redo=new Set(refHoje);
   const P=pool(c),usada=id=>resp[id]||lista.includes(id);
   const poeNovas=lim=>{let n=novasHoje.length;for(const q of P){if(n>=lim||lista.length>=meta)break;if(usada(q.id))continue;
@@ -1563,7 +1631,7 @@ function card(id,r,n,rd){
     fim=`<div class="conf"><span>Responder com:</span>${CONF.map(([k,t])=>`<button class="btn${k==="certeza"?" pri":""}" type="button" data-conf="${k}" data-q="${esc(id)}"${rd?' data-rd="1"':""}${sl?"":" disabled"}>${t}</button>`).join("")}</div>`;
   }else{
     const e=r.erro&&erros[r.erro],ct=(CONF.find(c=>c[0]===r.confianca)||["",""])[1].toLowerCase();
-    fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${r.erro?(teste?" Fora do teste, ela entraria no caderno de erros.":" Entrou no caderno de erros: escolha o tipo de erro."):""}</small></p>`;
+    fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${r.erro?" Entrou no caderno de erros: escolha o tipo de erro.":""}</small></p>`;
     fim+=comentario(id,r);
     if(e)fim+=`<div class="ef2"><label>Tipo de erro<select data-eid="${esc(e.id)}" data-f="tipo"><option value="">escolha</option>${$("e_tipo").innerHTML.replace(`value="${e.tipo}"`,`value="${e.tipo}" selected`)}</select></label><label>O que levar desta questão (opcional, já vem com o ponto-chave)<input data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" autocomplete="off"></label></div>`;
   }
@@ -1574,28 +1642,20 @@ function card(id,r,n,rd){
   ${q.ocr?`<p class="qm"><i>Texto lido por OCR: pode ter erro de digitação.</i></p>`:""}
   <div class="alts">${alts}</div>${fim}</article>`;
 }
+/* as questões não abriram: diz o motivo e deixa tentar de novo, aqui e no cartão "Questões" */
+const qFalha=()=>`<p class="qmsg" role="alert">${esc(semQs)}<br><button class="btn pri" type="button" id="qdenovo">Tentar de novo</button></p>`;
 async function renderQ(){
   const L=$("qlist"),R=$("qres");renderHoje();
-  if(qErro){L.innerHTML=`<p class="qmsg">${esc(qErro)}</p>`;return}
+  if(qErro){L.innerHTML=qFalha();return}
   if(!IDX)return;
-  if(hoje<PLANO.inicio){
-    const s=PLANO.semanas[0],d0=pd(PLANO.inicio);
-    R.textContent="começa em "+d0.getDate()+" "+MES[d0.getMonth()]+" "+d0.getFullYear();
-    const ML=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-    const DL=["segunda","terça","quarta","quinta","sexta"],dd=s&&s.banco&&!s.av&&Array.isArray(s.banco.dia)?[0,1,2,3,4].filter(i=>porDe(s,i)>0):null;
-    let h=`<p class="qmsg">A partir de segunda, ${d0.getDate()} de ${ML[d0.getMonth()]} de ${d0.getFullYear()}: ${dd?`a 1ª semana ${/diagn/i.test(s.fonte)?"é de diagnóstico, com ":"tem "}${dd.map(i=>porDe(s,i)+" questões na "+DL[i]).join(" e ")}${s.banco.mix?", das 5 áreas misturadas":", de "+esc(nome(s.banco.area||s.area))} (${esc(s.banco.de.join(", "))}); nos outros dias, só o Anki. Se faltar uma sessão, as questões dela vêm na seguinte.`:`${s&&s.banco?(s.banco.porDia||5)+" questões":"as questões"} por dia, de segunda a sexta, da área da semana; se faltar um dia, as questões dele vêm no dia seguinte.${s?` 1ª semana: ${esc(nome(s.area))}${s.banco?", questões de "+esc(s.banco.de.join(", ")):""}.`:""}`} Você marca a resposta e a confiança, a correção vem na hora, o contador do dia se preenche e os erros e chutes entram no caderno.</p>`;
-    if(!teste)h+=`<p class="qmsg"><button class="btn" type="button" id="qtest">Experimentar com uma questão (não salva)</button></p>`;
-    else{await edicao(IDM[teste.id].p,IDM[teste.id].e);await comentarios(IDM[teste.id].p+"_"+IDM[teste.id].e);h+=card(teste.id,teste.r,"Teste, não salva")+`<p class="qmsg"><button class="btn" type="button" id="qtest">Outra questão de teste</button></p>`}
-    L.innerHTML=h;return;
-  }
-  const o=doDia();
+  const K=alvo(),o=doDia();
   if(!o.c){R.textContent="";L.innerHTML=`<p class="qmsg">${o.s&&o.s.av?"Semana de AV: sem questões, só as revisões do Anki.":o.dow===6&&o.s?"Domingo livre.":o.dow===5&&o.s?"Sábado: hoje é dia de revisar o caderno de erros.":"Nenhuma questão programada nesta semana. Monte a semana na aba Plano."}</p>`;return}
-  const resH=id=>o.redo.has(id)?(ref[id]&&ref[id].data===hoje?ref[id]:null):resp[id];
+  const resH=id=>o.redo.has(id)?(ref[id]&&diaR(ref[id])===K?ref[id]:null):resp[id];
   const antes=id=>{if(!o.redo.has(id))return null;const r=resH(id);return r?{data:r.antes,marcada:r.antesM,acertou:r.antesA,confianca:r.antesC}:(ref[id]||resp[id])};
   const feitas=o.lista.filter(resH),certas=feitas.filter(id=>resH(id).acertou).length,nr=o.lista.filter(id=>o.redo.has(id)).length;
   R.textContent=o.lista.length?`${feitas.length} de ${o.lista.length} respondidas · ${certas} certas${nr?" · "+nr+" para refazer":""}${o.atr&&o.lista.length>o.por?" · inclui as de dias anteriores":""}`:"";
   try{const ks=[...new Set(o.lista.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
-  catch(e){L.innerHTML=`<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>`;return}
+  catch(e){L.innerHTML=qFalha();return}
   let h=o.lista.map((id,i)=>card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id))).join("");
   const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
   if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`;
@@ -1606,29 +1666,27 @@ function registrar(id,L,conf,sim,extra){
   const m=IDM[id],q=full(id),t=Date.now()+Math.floor(Math.random()*1000),ac=L===q.gabarito;
   const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n,sim:!!sim,...(extra||{})};
   if(!ac||conf==="chute")r.erro="e"+t;
-  if(r.erro){const e={id:r.erro,t,data:hoje,area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e)}
+  if(r.erro){const e={id:r.erro,t,data:hoje,...(r.pl?{pl:r.pl}:{}),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e)}
   resp[id]=r;save("respostas/"+id,r);
-  const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
+  somaQ(r.pl||hoje,ac);
   return r;
 }
 function responder(id,conf,sim){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
-  if(resp[id]&&!(teste&&!sim&&teste.id===id))return; /* já respondida: evita contar duas vezes num clique duplo */
-  const t=Date.now(),ac=L===q.gabarito;
-  const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n};
+  if(resp[id])return; /* já respondida: evita contar duas vezes num clique duplo */
+  const t=Date.now(),ac=L===q.gabarito,K=sim?hoje:alvo(); /* treino e simulado extra contam no dia real; as questões da aba Hoje, no dia do plano */
+  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n};
   if(!ac||conf==="chute")r.erro="e"+t;
   if(sim)r.sim=true;
   window.FX_last={id,ac};
-  if(teste&&!sim&&teste.id===id){teste.r=r;renderQ();return}
-  if(r.erro){const e={id:r.erro,t,data:hoje,area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
+  if(r.erro){const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   resp[id]=r;save("respostas/"+id,r);
-  const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
-  const qi=$("q_"+hoje),ai=$("a_"+hoje);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
+  somaQ(K,ac);
   figs();renderAreas();renderQ();if(sim){renderSim();renderTreino()}qfogoAtualiza(true);
 }
 $("qlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
-  if(b.id==="qtest"){const c=IDX.filter(q=>q.p==="SES-PE"&&q.e==="2011"&&!q.x);teste={id:c[Math.floor(Math.random()*c.length)].id,r:null};delete sel[teste.id];renderQ();return}
+  if(b.id==="qdenovo"){nvRecarregar();return}
   if(b.id==="qmais"){extra++;renderQ();return}
   const id=b.dataset.q;if(!id)return;
   if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");
@@ -1640,17 +1698,16 @@ $("qlist").addEventListener("click",ev=>{
 function responderRef(id,conf){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
   const ant=ref[id]||resp[id];if(!ant||ant.data===hoje)return;
-  const t=Date.now(),ac=L===q.gabarito;
-  const r={id,t,data:hoje,marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?(ref[id]?degrau(ant):0)+1:0};
-  if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
+  const t=Date.now(),ac=L===q.gabarito,K=alvo();
+  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?(ref[id]?degrau(ant):0)+1:0};
+  if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   window.FX_last={id,ac};
   ref[id]=r;save("refeitas/"+id,r);
-  const v={...(dias[hoje]||{}),d:hoje};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[hoje]=v;save("dias/"+hoje,v);
-  const qi=$("q_"+hoje),ai=$("a_"+hoje);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
+  somaQ(K,ac);
   figs();renderAreas();renderQ();qfogoAtualiza(true);
 }
 async function initQ(){
-  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas();setTimeout(offGuardar,1500)}catch(e){qErro="Não consegui carregar o banco de questões. Recarregue a página."}
+  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));xTemas();setTimeout(offGuardar,1500)}catch(e){qErro=semQs}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
   if(IDX){await migrarInicio();rotAuto()}
 }
@@ -1880,19 +1937,19 @@ const pct=(a,n)=>n?Math.round(a/n*100)+"%":"–";
 const temaDe=r=>r.subtema&&r.subtema!==OUT?r.tema+" > "+r.subtema:(r.tema||"sem tema");
 function calcRev(m){
   const s=semana(m),c=ds(m),f=ds(add(m,6));
-  const R=Object.values(resp).filter(r=>r.data>=c&&r.data<=f);
+  const R=Object.values(resp).filter(r=>diaR(r)>=c&&diaR(r)<=f);
   const A={};AREAS.forEach(a=>A[a[0]]={q:0,ac:0});
   R.forEach(r=>{if(A[r.area]){A[r.area].q++;if(r.acertou)A[r.area].ac++}});
   /* digitadas à mão: o que passa das respondidas na página, por dia; contam na área da semana */
   let mq=0,mac=0;
-  const RF=Object.values(ref).filter(x=>x.data>=c&&x.data<=f);
-  for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=[...R.filter(r=>r.data===d),...RF.filter(r=>r.data===d)],xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
+  const RF=Object.values(ref).filter(x=>diaR(x)>=c&&diaR(x)<=f);
+  for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=[...R.filter(r=>diaR(r)===d),...RF.filter(r=>diaR(r)===d)],xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
   if(mq&&s&&A[s.area]){A[s.area].q+=mq;A[s.area].ac+=mac}
   const grupo=L=>{const G={};L.forEach(r=>{const k=r.area+"|"+temaDe(r),x=G[k]||(G[k]={area:r.area,tema:temaDe(r),q:0,ac:0});x.q++;if(r.acertou)x.ac++});return Object.values(G)};
   const cal=L=>CONF.map(([k,t])=>{const x=L.filter(r=>r.confianca===k);return{k,t,q:x.length,ac:x.filter(r=>r.acertou).length}});
   const todos=Object.values(resp);
   const fracos=grupo(todos).filter(x=>x.q>=3&&x.ac/x.q<0.7).sort((a,b)=>a.ac/a.q-b.ac/b.q||b.q-a.q).slice(0,5);
-  const E=Object.values(erros).filter(e=>e.data>=c&&e.data<=f).sort((a,b)=>a.t-b.t);
+  const E=Object.values(erros).filter(e=>diaR(e)>=c&&diaR(e)<=f).sort((a,b)=>a.t-b.t);
   const rfa=RF.filter(x=>x.acertou&&x.confianca!=="chute").length;
   return{s,c,f,A,mq,q:R.length+mq+RF.length,ac:R.filter(r=>r.acertou).length+mac+RF.filter(x=>x.acertou).length,meta:metaSem(s),rf:{q:RF.length,ac:rfa},
     T:grupo(R).sort((a,b)=>a.area.localeCompare(b.area)||b.q-a.q),calS:cal(R),calT:cal(todos),fracos,E};
@@ -1987,7 +2044,7 @@ function deRasc(r){
 function pcInfo(i){
   const r=rasc[i],el=$("pc_"+i);if(!r)return false;
   /* disponíveis = ainda não respondidas + as já respondidas dentro desta mesma semana (contam para a meta dela) */
-  const c0=ds(add(ini,7*i)),c1=ds(add(ini,7*i+6)),livres=P=>P.filter(q=>!resp[q.id]||(resp[q.id].data>=c0&&resp[q.id].data<=c1)).length;
+  const c0=ds(add(ini,7*i)),c1=ds(add(ini,7*i+6)),livres=P=>P.filter(q=>!resp[q.id]||(diaR(resp[q.id])>=c0&&diaR(resp[q.id])<=c1)).length;
   const b=parseDe(r.de),sb=parseDe(r.sde),msg=[];let bloq=false,aviso=false;
   if(r.av)msg.push("Semana de AV: sem questões e sem cards novos.");
   else{
@@ -2072,7 +2129,7 @@ $("plsave").onclick=async()=>{
 
 $("prev").onclick=()=>{cur=add(cur,-7);if(cur<ini)cur=new Date(ini);render()};
 $("next").onclick=()=>{cur=add(cur,7);render()};
-$("hoje").onclick=()=>{cur=mon(new Date());if(cur<ini)cur=new Date(ini);render()};
+$("hoje").onclick=()=>{cur=semDe(alvo());render()};
 
 /* ---- Backup: baixar tudo num .json e restaurar (leva os dados do claude.ai para a cópia do PC e de volta) ---- */
 const BKK=LS+"_ultimoBackup"+PS();
@@ -2154,10 +2211,10 @@ function renderTL(){
   $("fases").innerHTML=FASES.map((f,i)=>{const a=B[i],b=B[i+1];let s;
     if(b<=a)s="não se aplica à sua etapa";else if(h<a)s="começa em "+fmtD(a);else if(h>=b)s="concluída";else{fa=i;s="em andamento · "+Math.floor((h-a)/(b-a)*100)+"%"}
     return`<div class="fase${h>=a&&h<b?" on":""}" style="--c:${f[2]}"><span class="fn">Fase ${i+1}</span><b>${f[0]}</b><div class="dt">${i<3?fmtM(a)+" a "+fmtM(add(b,-1)):fmtM(a)+" até a prova"}</div><p>${f[1]}</p><div class="stt">${s}</div></div>`}).join("");
-  $("tlsub").innerHTML=h<B[0]?`Começa em <b>${fmtD(B[0])}</b> · faltam ${dias1(Math.round((B[0]-h)/864e5))}`:
+  $("tlsub").innerHTML=h<B[0]?`Faltam <b>${dias1(falta)}</b> para a prova${est?" (data estimada)":""}`:
     h>B[4]?`Prova em ${fmtD(B[4])}`:`Fase <b>${FASES[fa<0?3:fa][0]}</b> · faltam ${dias1(falta)} para a prova${est?" (data estimada)":""}`;
   /* cumprido até hoje: dias com plano (seg a sáb) até ontem, mais hoje se já está feito; questões previstas até hoje */
-  if(h<B[0])$("tlad").textContent="Os dias cumpridos começam a contar em "+fmtD(B[0])+".";
+  if(h<B[0])$("tlad").textContent="";
   else{
     let pl=0,ok=0,qp=0,qf=0;
     for(let d=new Date(B[0]);ds(d)<=hoje;d=add(d,1)){
@@ -2483,7 +2540,7 @@ function qfogoAtualiza(anima){
 $("fpill").addEventListener("click",()=>{$("t_cal").click();const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})});
 function tarefasDia(k){
   const e=estadoDia(k),{s,dow,v}=e,T=[];if(!s||e.st==="livre")return{e,T};
-  const R=Object.values(resp).filter(r=>r.data===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>x.data===k).length;
+  const R=Object.values(resp).filter(r=>diaR(r)===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
   const q=+v.q||0,ac=+v.ac||0;
   if(s.av){if(dow<5)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);else if(dow===5)T.push([!!v.rev,"Revisar os erros","30 min"]);}
   else if(dow<5&&diaZero(s,dow))T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos · "+(ehDiag(s)?"diagnóstico: questões na "+diasDiag(s):"dia sem questões na sua rotina")]);
@@ -3086,6 +3143,8 @@ function renderPvBox(){
   ${H.length?`<div class="pvhist"><h3>Provas feitas</h3><table class="tb"><tr><th>Data</th><th>Questões</th><th>Nota</th><th>Corte</th><th>Tempo</th></tr>${H.slice().reverse().map(x=>`<tr><td>${esc(x.data.split("-").reverse().join("/"))}</td><td>${x.n}</td><td><b>${x.nota}%</b></td><td>${x.corte?x.corte+"%":"–"}</td><td>${x.min} min</td></tr>`).join("")}</table></div>`:""}`;
 }
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+/* prova que cumpre o simulado de um sábado adiantado: guarda a data do plano */
+const plSim=n=>{const K=alvo(),s=semana(mon(pd(K)));return K!==hoje&&!pvA&&s&&s.sim&&!s.av&&(pd(K).getDay()+6)%7===5&&n>=s.sim.n&&!(dias[K]||{}).sim?{pl:K}:{}};
 async function renderProva(){
   const L=$("pvlist"),R=$("pvres");if(!L||!IDX)return;clearInterval(pvTick);
   const st=lsJ(PVK);
@@ -3121,12 +3180,12 @@ function entregar(porTempo){
   let ac=0;const ar={};
   /* a nota sai da marcação da prova; questão já respondida em outro lugar (Hoje, Treino) durante a prova não é gravada de novo */
   st.ids.forEach(id=>{const m=IDM[id],q=full(id),L=st.m[id],x=ar[m.a]||(ar[m.a]={q:0,ac:0});x.q++;
-    if(L){if(!resp[id])registrar(id,L,"certeza",true,{modo:"prova"});if(L===q.gabarito){ac++;x.ac++}}});
+    if(L){if(!resp[id])registrar(id,L,"certeza",true,{modo:"prova",...(st.pl?{pl:st.pl}:{})});if(L===q.gabarito){ac++;x.ac++}}});
   const n=st.ids.length,nota=Math.round(ac/n*100),min=Math.round(Math.min(st.dur,(Date.now()-st.ini)/1000)/60);
   st.fim=Date.now();st.res={ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte()};lsSetS(PVK,JSON.stringify(st));
   const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSetS(PVH,JSON.stringify(H.slice(-30)));
   /* sábado de simulado do plano: uma prova das 5 áreas com pelo menos o tamanho pedido marca o passo do dia */
-  {const sw=semana(mon(pd(hoje))),dw=(pd(hoje).getDay()+6)%7;if(sw&&sw.sim&&!sw.av&&dw===5&&!st.area&&n>=sw.sim.n&&!(dias[hoje]||{}).sim){const v={...(dias[hoje]||{}),d:hoje,sim:true};dias[hoje]=v;save("dias/"+hoje,v)}}
+  {const K=st.pl||hoje,sw=semana(mon(pd(K))),dw=(pd(K).getDay()+6)%7;if(sw&&sw.sim&&!sw.av&&dw===5&&!st.area&&n>=sw.sim.n&&!(dias[K]||{}).sim){const v={...(dias[K]||{}),d:K,sim:true};dias[K]=v;save("dias/"+K,v)}}
   window.FX_last=null;figs();renderAreas();renderErros();renderProva();
   if(window.FX&&nota>=(pvCorte()||70)){const r=$("pvlist").getBoundingClientRect();FX.confete(innerWidth/2,Math.max(80,r.top),90,1.6)}
 }
@@ -3160,7 +3219,7 @@ $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(
   for(const [a,n] of porArea){const res=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&q.r)),liv=sorteia(IDX.filter(q=>ok(q)&&q.a===a&&!q.r));
     ids=ids.concat(comGrupo([...res,...liv],ok).filter(id=>!ids.includes(id)).slice(0,n))}
   if(!ids.length)return;
-  lsSetS(PVK,JSON.stringify({ids,m:{},ini:Date.now(),dur:Math.round(ids.length*pvMin*60),area:pvA||undefined}));renderProva();
+  lsSetS(PVK,JSON.stringify({ids,m:{},ini:Date.now(),dur:Math.round(ids.length*pvMin*60),area:pvA||undefined,...plSim(ids.length)}));renderProva();
   $("p_tr").scrollIntoView({behavior:"smooth"});
 });
 
@@ -3172,11 +3231,11 @@ function renderMetas(){
   const pa=q?Math.round(ac/q*100):0,R=Object.values(resp),ger=R.length?Math.round(R.filter(r=>r.acertou).length/R.length*100):null;
   const it=(t,v,m,suf,txt)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<div class="it${v>=m&&m?" ok":""}"><div>${t}<span>${txt||v+suf+" de "+m+suf}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`};
   const dif=ger===null||!metas.corte?"":ger-metas.corte;
-  B.innerHTML=`<div class="mt"><div class="mth"><h3>Metas da semana</h3><button class="btn" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div>
+  B.innerHTML=`<div class="mt">
   ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem??""}" placeholder="a do plano: ${metaSem(s)||100}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
     <div class="acts"><button class="btn pri" type="button" id="mtsave">Salvar metas</button><button class="btn" type="button" id="mtnot">${metas.notif?"Desligar avisos do navegador":"Ligar avisos do navegador"}</button></div></div>`:""}
-  <div class="mtg">${it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
-  ${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:""}</div>`;
+  <div class="mtg"${mtEdit?' style="margin-top:20px"':""}>${it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
+  <div class="mtp">${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:"<span></span>"}<button class="lk" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div></div>`;
 }
 async function salvarMetas(){if(!db)return;try{await db.doc("metas/atual").set(metas);st("Metas salvas")}catch(e){st("Não consegui salvar as metas.")}}
 $("metas").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
@@ -3195,7 +3254,7 @@ function lembrete(){
   const mostra=()=>{if(!falta()||$("lemb"))return;
     const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(teoDia(s,dow)&&!v.teo)f.push("teoria");if(!(+v.q>0))f.push("questões");if(!v.erros)f.push("caderno de erros")}else{if(s.sim&&!s.av&&!v.sim)f.push("simulado");if(!v.rev)f.push("revisão dos erros")}
     const txt="Lembrete: hoje ainda falta "+f.join(", ")+".";
-    $("metas").insertAdjacentHTML("beforebegin",`<div class="lemb" id="lemb"><b>⏰ ${esc(txt)}</b><button class="btn" type="button" onclick="this.parentNode.remove()">Ok</button></div>`);
+    $("hj").insertAdjacentHTML("afterend",`<div class="lemb" id="lemb"><b>⏰ ${esc(txt)}</b><button class="btn" type="button" onclick="this.parentNode.remove()">Ok</button></div>`);
     if(metas.notif&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("Rumo ao R1",{body:txt})}catch(e){}}};
   const ms=alvo-Date.now();if(ms<=0)mostra();else lembT=setTimeout(mostra,ms);
 }
@@ -3210,6 +3269,7 @@ function aba(n,foco){
   /* a barra da semana fica dentro de "Sua semana" na aba Hoje e no topo das abas Caderno de erros e Revisão da semana */
   const W=$("wkbar");W.hidden=["plano","bk","des","user","cal","tr"].includes(n);
   if(n==="hoje"){if(W.parentNode!==$("wkslot"))$("wkslot").appendChild(W)}else if(W.parentNode!==document.querySelector("main").parentNode)document.querySelector("main").before(W);
+  document.body.classList.toggle("naHoje",n==="hoje");
   $("uchip").classList.toggle("on",n==="user");
   if(foco)$("t_"+n).focus();
   lsSet(LS+"_aba",n);try{sessionStorage.setItem(LS+"_aba",n)}catch(e){}
@@ -3245,6 +3305,7 @@ render();
     try{const rf=await db.collection("refeitas").get();rf.docs.forEach(x=>{const v=x.data();if(v&&v.id)ref[v.id]={...v}})}catch(e){}
     try{const fv=await db.doc("sequencia/dias").get();if(fv.exists)FOGO.visto=fv.data()}catch(e){}
     FOGO.pronto=true;qfogoAtualiza(false);
+    alvoSel=null;cur=semDe(alvo()); /* com os dados na mão: abre no dia do plano em que a pessoa parou */
     renderMetas();lembrete();
     st(modo==="local"?(NV.u&&NV.off?"Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.":NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
@@ -3307,7 +3368,7 @@ function conta(el,de,para,suf){
   replay(el,"fx-bump");
 }
 const num=s=>{const m=String(s).match(/^(\d+)/);return m?+m[1]:null};
-["fq","fa","fd","tlpct"].forEach(id=>{const el=$(id);if(!el)return;
+["tlpct"].forEach(id=>{const el=$(id);if(!el)return;
   new MutationObserver(ms=>{if(busy.has(el))return;let old=null;for(const m of ms)for(const n of m.removedNodes)old=n.textContent;
     const novo=el.textContent;if(old===null||old===novo)return;const a=num(old),b=num(novo);
     if(a!==null&&b!==null){const suf=novo.slice(String(b).length);conta(el,a,b,suf)}else replay(el,"fx-bump");
