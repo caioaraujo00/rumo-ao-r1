@@ -738,8 +738,23 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 @media(max-width:600px){.fpill .fl{display:none}.fpill{padding:0 12px 0 8px;margin-left:8px}.qfogo small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#fxcv,.fx-float,.fx-rip{display:none!important}}
 @media(prefers-reduced-motion:reduce){.fbig{display:none!important}}
+/* guia de primeiro acesso: escurece a página, destaca a parte explicada e mostra um cartão com o texto */
+.guia{position:fixed;inset:0;z-index:80;overflow:hidden;overscroll-behavior:contain;touch-action:none;animation:fxFade .3s}
+.gfoco{position:absolute;border-radius:var(--r);box-shadow:0 0 0 2px #2EE6CF,0 0 0 200vmax rgb(3 14 24/.68);pointer-events:none}
+.gaba{position:absolute;border-radius:12px;box-shadow:0 0 0 2px #2EE6CF;pointer-events:none}
+.gcard{position:absolute;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;touch-action:pan-y;padding:22px 24px 20px;border-radius:var(--r);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+.gcard h2{font-size:22px;outline:none}
+.gcard p{margin:10px 0 0;font-size:15px;line-height:1.55}
+.gtopo{display:flex;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;font-weight:600;color:var(--mute)}
+.gtopo i{width:22px;height:4px;border-radius:4px;background:var(--rule)}
+.gtopo i.on{background:var(--ink)}
+.gtopo span{margin-left:auto}
+.gnav{display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.gnav .gpular{margin-right:auto;min-height:44px;padding:0;border:0;background:none;color:var(--mute);font-weight:600;font-size:15px;cursor:pointer}
+.gnav .gpular:hover{color:var(--ink)}
 /* textos longos da rotina quebram a linha: sem isso a aba Plano fica mais larga que a tela do celular */
 @media(max-width:600px){.rtag{white-space:normal}}
+@media(max-width:600px){.gcard{padding:18px 18px 16px}.gnav .btn{padding:0 16px}}
 @media(max-width:760px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}.big{text-align:left}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:7.5em minmax(0,1fr) 4.2em}form{grid-template-columns:minmax(0,1fr)}.ef2{grid-template-columns:minmax(0,1fr)}.wkf .w2{grid-column:auto}#st{display:none}}
 @media(max-width:600px){.fase p{display:none}.fase{padding:12px 14px}}
@@ -2389,7 +2404,10 @@ function renderUser(){
     ${p.id===PID?"":`<button class="btn" type="button" data-entrar="${esc(p.id)}">Entrar</button>`}${p.id!==PID&&p.id!=="p1"?`<button class="x" type="button" data-apagar="${esc(p.id)}" aria-label="Apagar o perfil ${esc(p.nome)}">×</button>`:""}</div>`).join("")}</div>
   ${uApagar?`<div class="note"><b>Apagar o perfil ${esc((PERFIS.find(p=>p.id===uApagar)||{}).nome)}?</b> Some tudo dele: semana, questões, erros e plano. Não dá para desfazer; se quiser guardar, entre nele e baixe um backup antes.<div class="nav"><button class="btn pri" type="button" id="uapok">Apagar perfil</button><button class="btn" type="button" id="uapno">Cancelar</button></div></div>`:""}
   <div class="unovo"><input id="unovo" placeholder="Nome do novo perfil" maxlength="40" autocomplete="off" aria-label="Nome do novo perfil"><label class="umodl">Data da prova<input type="date" id="unovodata" class="umod" value="${PROVA0}"></label><select id="unovomod" class="umod" aria-label="Plano do novo perfil">${Object.entries(MODELOS).map(([k,m])=>`<option value="${k}">Plano ${esc(m.nome)}</option>`).join("")}</select><button class="btn pri" type="button" id="ucriar">Criar perfil e entrar</button></div>
-  <p class="pc" id="unovodesc">${esc(MODELOS.padrao.desc)}</p>`;
+  <p class="pc" id="unovodesc">${esc(MODELOS.padrao.desc)}</p>
+  <div class="qh"><h2>Guia do site</h2></div>
+  <p class="qmsg">Os 3 passos que aparecem no primeiro acesso.</p>
+  <div class="nav"><button class="btn" type="button" id="uguia">Ver o guia</button></div>`;
 }
 async function apagarPerfil(id){
   const pre="u/"+id+"/";
@@ -2397,7 +2415,7 @@ async function apagarPerfil(id){
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
     for(const d of ["preparo/itens","plano/atual","metas/atual","rotina/atual","sequencia/dias"])await rawDb.doc(pre+d).delete();
   }catch(e){}
-  try{["_simulado","_ultimoBackup","_treino","_prova","_provas"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
+  try{["_simulado","_ultimoBackup","_treino","_prova","_provas","_guia"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
 }
 $("uchip").addEventListener("click",()=>aba("user"));
@@ -3282,6 +3300,93 @@ $("tabs").addEventListener("keydown",ev=>{
 });
 aba(ssGet(LS+"_aba")||"hoje");if(ssGet(LS+"_aba")==="des")setTimeout(tocarDes,0);addEventListener("introfim",()=>{if(!$("p_des").hidden)tocarDes()});
 
+/* ---- Guia de primeiro acesso: 3 passos, uma vez por perfil, só para quem ainda não usou o site.
+   "_guia" fica só neste aparelho (não sincroniza); dá para rever na aba Usuário ---- */
+const GUIAK=LS+"_guia"+PS();
+const guiaUsou=()=>[dias,erros,resp,ref].some(o=>Object.keys(o).length)||PREP.some(p=>prepOk(p[0]))||(PID==="p1"&&!!PLRAW)||!!(perfil().editado||perfil().adapt);
+const GUIA=[
+  {aba:"hoje",alvo:"hj",t:"Comece pela aba Hoje",
+    x:()=>"Cada cartão é um passo do dia: Anki, teoria, questões ou caderno de erros. Marque quando terminar. "+(hoje<PLANO.inicio?"O plano começa em <b>"+fmtD(ini)+"</b>, mas já está aberto: o que você fizer antes conta como <b>adiantado</b>.":"Terminou tudo? Dá para <b>adiantar</b> o próximo dia.")},
+  {aba:"tr",alvo:"trbox",t:"Treine o assunto que quiser",
+    x:()=>"Além das questões do dia, escolha área e tema e responda quando quiser. A correção vem na hora, e o que você errar ou chutar vai sozinho para o <b>Caderno de erros</b>."},
+  {aba:"plano",alvo:"plmod",t:"Deixe o plano com a sua cara",
+    x:()=>guiaPlanoOk()?"O seu plano já vai até a semana da prova. Se a data mudar, troque no topo da página; para outro ritmo, escolha outro modelo aqui."
+      :"Por enquanto o plano não chega até a sua prova. Confira a data no topo da página, escolha um modelo aqui e toque em <b>Usar este modelo</b> e confirme."}];
+const guiaPlanoOk=()=>PLANO.semanas.length>=semanasAte(provaOk(prep.prova)?prep.prova:PROVA0);
+let guia=null;
+function guiaAbrir(){
+  if(guia)return;
+  const el=document.createElement("div");el.className="guia";el.id="guia";
+  el.innerHTML='<div class="gfoco"></div><div class="gaba"></div><div class="gcard" role="dialog" aria-modal="true" aria-labelledby="gtit" aria-describedby="gtxt"></div>';
+  document.body.appendChild(el);guia={el,i:0,t:0,raf:0,volta:document.activeElement};
+  el.addEventListener("click",ev=>{const b=ev.target.closest("[data-g]");if(b)guiaAcao(b.dataset.g)});
+  /* a página atrás fica parada; só o cartão rola, se não couber na tela */
+  const para=ev=>{if(!ev.target.closest(".gcard"))ev.preventDefault()};
+  el.addEventListener("wheel",para,{passive:false});el.addEventListener("touchmove",para,{passive:false});
+  document.addEventListener("keydown",guiaTecla,true);
+  guiaPasso(0);guiaSegue();
+}
+function guiaPasso(i){
+  const g=guia,p=GUIA[i],fim=i===GUIA.length-1;g.i=i;g.t=performance.now();
+  $("t_"+p.aba).click();
+  g.el.querySelector(".gcard").innerHTML=`<div class="gtopo" aria-hidden="true">${GUIA.map((_,k)=>`<i${k<=i?' class="on"':""}></i>`).join("")}<span>${i+1} de ${GUIA.length}</span></div>
+    <h2 id="gtit" tabindex="-1">${p.t}</h2><p id="gtxt">${p.x()}</p>
+    <div class="gnav">${fim?"":'<button class="gpular" type="button" data-g="sair">Pular guia</button>'}${i?'<button class="btn" type="button" data-g="volta">Voltar</button>':""}<button class="btn pri" type="button" data-g="${fim?"fim":"vai"}">${!fim?"Próximo":guiaPlanoOk()?"Começar":"Escolher meu plano"}</button></div>`;
+  $("gtit").focus({preventScroll:true});
+  const W=$("tabs"),T=$("t_"+p.aba);W.scrollLeft=T.offsetLeft-W.offsetLeft-(W.clientWidth-T.offsetWidth)/2;
+  guiaRola();
+}
+const guiaBarra=()=>document.querySelector("nav.tabs").offsetHeight;
+function guiaRola(){const r=$(GUIA[guia.i].alvo).getBoundingClientRect();scrollTo({top:scrollY+r.top-guiaBarra()-18,behavior:"instant"})}
+/* acompanha a parte destacada, que muda de tamanho enquanto as questões carregam ou a tela gira */
+function guiaSegue(){
+  const g=guia;if(!g)return;
+  const p=GUIA[g.i],vw=document.documentElement.clientWidth,vh=innerHeight,c=g.el.querySelector(".gcard"),m=12;
+  let r=$(p.alvo).getBoundingClientRect();
+  if(performance.now()-g.t<2500&&Math.abs(r.top-guiaBarra()-18)>2){guiaRola();r=$(p.alvo).getBoundingClientRect()}
+  const x=Math.max(6,r.left-10),w=Math.min(vw-6,r.right+10)-x,y=Math.max(guiaBarra()+6,r.top-10),b=Math.min(vh-m,r.bottom+10);
+  const ch=c.offsetHeight,cw=c.offsetWidth,cabe=b+14+ch<=vh-m;
+  const f=g.el.querySelector(".gfoco").style,a=g.el.querySelector(".gaba").style,t=$("t_"+p.aba).getBoundingClientRect();
+  /* parte alta demais: o destaque para antes do cartão, que fica no pé da tela */
+  const fim=cabe?b:Math.max(y+40,Math.min(b,vh-m-ch-14));
+  f.left=x+"px";f.top=y+"px";f.width=w+"px";f.height=Math.max(0,fim-y)+"px";
+  a.left=t.left+"px";a.top=t.top+6+"px";a.width=t.width+"px";a.height=t.height-12+"px";
+  c.style.left=(vw<=600?(vw-cw)/2:Math.min(x,vw-cw-m))+"px";c.style.top=Math.max(m,cabe?b+14:vh-m-ch)+"px";
+  g.raf=requestAnimationFrame(guiaSegue);
+}
+function guiaAcao(k){
+  /* clique duplo não pula um passo */
+  if(!guia||performance.now()-guia.t<350)return;
+  if(k==="vai")guiaPasso(Math.min(guia.i+1,GUIA.length-1));
+  else if(k==="volta")guiaPasso(Math.max(guia.i-1,0));
+  else guiaFechar(k==="fim");
+}
+function guiaFechar(fim){
+  const g=guia;guia=null;cancelAnimationFrame(g.raf);g.el.remove();document.removeEventListener("keydown",guiaTecla,true);
+  lsSet(GUIAK,"1");
+  if(fim&&guiaPlanoOk()){$("t_hoje").click();const r=$("hj").getBoundingClientRect();scrollTo({top:scrollY+r.top-guiaBarra()-18,behavior:"instant"});$("t_hoje").focus({preventScroll:true})}
+  else if(fim&&$("plmodsel"))$("plmodsel").focus({preventScroll:true});
+  else if(g.volta&&g.volta.isConnected&&g.volta.offsetParent)g.volta.focus({preventScroll:true});
+}
+function guiaTecla(ev){
+  if(!guia)return;const k=ev.key;
+  if(k==="Escape"||k==="ArrowRight"||k==="ArrowLeft"){ev.preventDefault();ev.stopPropagation();if(ev.repeat)return;
+    if(k==="Escape")guiaAcao("sair");else if(k==="ArrowLeft")guiaAcao("volta");else if(guia.i<GUIA.length-1)guiaAcao("vai");return}
+  if(k==="Enter"&&ev.repeat){ev.preventDefault();return}
+  if(k==="Tab"){const B=[...guia.el.querySelectorAll("button")],i=B.indexOf(document.activeElement);ev.preventDefault();
+    B[ev.shiftKey?(i<=0?B.length-1:i-1):(i+1)%B.length].focus();return}
+  if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(k)||k===" "&&document.activeElement.tagName!=="BUTTON")ev.preventDefault();
+}
+/* abre sozinho depois da abertura animada, sem interromper quem já começou a mexer */
+function guiaAuto(){
+  if(guia||lsGet(GUIAK)||guiaUsou())return;
+  lsSet(LS+"_t","1");if(lsGet(LS+"_t")!=="1")return;try{localStorage.removeItem(LS+"_t")}catch(e){} /* sem poder lembrar que já viu, não abre sozinho */
+  if($("intro")){addEventListener("introfim",()=>setTimeout(guiaAuto,900),{once:true});if(!$("intro").classList.contains("fora"))return}
+  if(nvDigitando()){setTimeout(guiaAuto,2000);return}
+  guiaAbrir();
+}
+$("user").addEventListener("click",ev=>{if(ev.target.closest("#uguia"))guiaAbrir()});
+
 render();
 (async()=>{
   const to=setTimeout(()=>st("Sem resposta do servidor: o que marcar agora pode não ser salvo."),10000);
@@ -3307,7 +3412,7 @@ render();
     FOGO.pronto=true;qfogoAtualiza(false);
     alvoSel=null;cur=semDe(alvo()); /* com os dados na mão: abre no dia do plano em que a pessoa parou */
     renderMetas();lembrete();
-    st(modo==="local"?(NV.u&&NV.off?"Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.":NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();
+    st(modo==="local"?(NV.u&&NV.off?"Sem internet: salvando neste aparelho; sobe para a sua conta quando a conexão voltar.":NV.u?"Tudo salvo e sincronizado com a sua conta":NV.falhou&&nvJ("_nvdono",null)?"Sem conexão com a nuvem agora: salvando neste navegador; sobe quando a conexão voltar.":"Tudo salvo automaticamente neste navegador"):"Tudo salvo automaticamente");render();initQ();bkInfo();guiaAuto();
   }catch(e){clearTimeout(to);db=null;modo="";st("Não consegui carregar os dados salvos. Recarregue a página: o que responder agora não será salvo.");initQ();bkInfo()}
 })();
 }
