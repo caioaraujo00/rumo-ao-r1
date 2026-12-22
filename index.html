@@ -290,7 +290,7 @@ form input[type=file]{padding:10px 14px}
 .crono .cvs{display:flex;gap:6px;flex-wrap:wrap}.crono .cvs i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bluebg,#eef2ff);white-space:nowrap}
 .crono .cvs i.ok{background:#dff5e7;color:#14532d}.crono .cvs i.atr{background:#fde8e8;color:#7f1d1d}
 .crono .sq{font-style:normal;font-size:11px;color:var(--mute,#666);margin-left:6px;white-space:nowrap}
-.pteo{list-style:none;margin:8px 0;padding:0;font-size:13px}.pteo li{padding:6px 10px;border-radius:12px;background:var(--bluebg,#eef2ff);margin:4px 0}.pteo li.fora{background:#fde8e8}
+.pteo{list-style:none;margin:8px 0;padding:0;font-size:13px}.pteo li{padding:6px 10px;border-radius:12px;background:var(--bluebg,#eef2ff);margin:4px 0}.pteo li.fora{background:light-dark(#fde8e8,#3a1a1e);color:light-dark(#7f1d1d,#ffd3d7)}.pteo li small{display:block;font-size:13px}
 /* revisão */
 .rev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;margin-top:20px}
 .rev>*{background:var(--paper);border-radius:var(--r);padding:clamp(18px,2.4vw,28px)}
@@ -491,13 +491,13 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 .cd.c-ok{background:var(--cok);color:#fff}
 .cd.c-no{background:var(--cno);color:#fff}
 .cd.c-parc{background:linear-gradient(135deg,var(--cno) 0 60%,color-mix(in srgb,var(--cno) 55%,var(--card)) 60%);color:#fff}
-.cd.c-now{background:var(--cnow);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--cnow) 30%,transparent)}
+.cd.c-now{background:var(--cnow);color:light-dark(#fff,#241600);box-shadow:0 0 0 3px color-mix(in srgb,var(--cnow) 30%,transparent)}
 .cd.c-fut{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--rule)}
 .cd.c-livre{background:transparent;color:var(--mute);cursor:default}
 .cd.c-livre:hover{transform:none;box-shadow:none}
 .cd.c-vazio{visibility:hidden}
 .cd .ct{font-style:normal;font-size:10.5px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--teal,#0f9d8a) 16%,transparent);color:inherit}
-.cd.c-ok .ct,.cd.c-no .ct,.cd.c-parc .ct,.cd.c-now .ct{background:rgba(255,255,255,.22)}
+.cd.c-ok .ct,.cd.c-no .ct,.cd.c-parc .ct,.cd.c-now .ct{background:rgba(255,255,255,.22)}.cd.c-now .ct{color:inherit}
 .cd .ct.ok::before{content:"✓ "}
 .cleg i.t{border-radius:50%;background:var(--teal,#0f9d8a)}
 .cd.sel{outline:3px solid var(--ink);outline-offset:2px}
@@ -1141,7 +1141,7 @@ function nvAplicar(paths){
   nvRedesenha();return true;
 }
 const nvDigitando=()=>{const a=document.activeElement;return !!(a&&(a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|file)$/.test(a.type)))};
-function nvRedesenha(){const r=NV.redes;if(!r)return;NV.redes=null;render();renderQ();if(r.pl)renderPlano();if(r.ex){renderSim();renderTreino();renderProva()}if(rawDb)renderUser()}
+function nvRedesenha(){const r=NV.redes;if(!r)return;NV.redes=null;render();renderQ();if(r.pl){if(!rascSujo){rasc=null;rascN=null} /* plano veio de outro aparelho: o editor mostra o novo */renderPlano()}if(r.ex){renderSim();renderTreino();renderProva()}if(rawDb)renderUser()}
 document.addEventListener("focusout",()=>setTimeout(()=>{if(NV.redes&&!nvDigitando())nvRedesenha()},0));
 /* com a página aberta e à vista: ao voltar para ela e a cada minuto e meio, sobe o pendente e traz o que o outro aparelho marcou */
 async function nvPuxar(){
@@ -1602,7 +1602,7 @@ function comentario(id,r){
 function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null,rv:x&&!x.f?vistosAntes(s,dow):null}}
 /* assuntos de teoria (tema, subtema do banco) dados antes deste dia: quando o assunto do dia tem poucas ou nenhuma questão, são as próximas da fila */
 function vistosAntes(s,dow){const w=PLANO.semanas.indexOf(s),V=[];if(w<0)return V;
-  for(let j=0;j<=w;j++){const td=PLANO.semanas[j].banco&&PLANO.semanas[j].banco.td;if(Array.isArray(td))td.forEach((x,k)=>{if(x&&!x.f&&Array.isArray(x.i)&&(j<w||k<dow))V.push(...x.i)})}
+  for(let j=0;j<=w;j++){const td=!PLANO.semanas[j].av&&PLANO.semanas[j].banco&&PLANO.semanas[j].banco.td;if(Array.isArray(td))td.forEach((x,k)=>{if(x&&!x.f&&Array.isArray(x.i)&&(j<w||k<dow))V.push(...x.i)})}
   return V}
 /* dia misturado: questões das 5 áreas intercaladas (banco.mix = true para todos os dias úteis, ou [seg..sex] com 1 nos dias misturados) */
 const mixDia=(s,dow)=>{const m=s&&s.banco&&!s.av&&dow<5?s.banco.mix:null;return Array.isArray(m)?!!m[dow]:m===true}
@@ -1810,12 +1810,14 @@ let PLRAW=null;
 async function migrarInicio(){
   if(!db||!PLRAW||PLRAW.ini===PLANO.inicio||hoje>=PLANO.inicio)return;
   const me=rawDb?perfil():null,prova=provaOk(prep.prova)?prep.prova:PROVA0;let p;
+  /* cada semana fica na sua data: conta a partir do início novo (as de AV marcadas dependem disso) */
+  const k=Math.round((pd(PLANO.inicio)-pd(PLRAW.ini||INI_ANTIGO))/6048e5);PLANO.semanas=PLANO.semanas.slice(Math.max(0,k));
   if(me&&me.adapt&&!me.editado)p=montarAdapt(prova).P;
   else if(me&&me.modelo&&MODELOS[me.modelo]&&!me.editado)p=gerarPlano(me.modelo,prova);
-  else{const k=Math.round((pd(PLANO.inicio)-pd(PLRAW.ini||INI_ANTIGO))/6048e5),x=limpaPlano(PLRAW);if(!x)return;
-    x.semanas=x.semanas.slice(Math.max(0,k));if(x.semanas.length)x.semanas[0]=diagSem();else x.semanas=[diagSem()];p=x}
+  else{const x=limpaPlano(PLRAW);if(!x)return;
+    x.semanas=x.semanas.slice(Math.max(0,k));if(x.semanas.length){if(!x.semanas[0].av)x.semanas[0]=diagSem()}else x.semanas=[diagSem()];p=x}
   p={...p,t:Date.now(),ini:PLANO.inicio};
-  try{await db.doc("plano/atual").set(p)}catch(e){return}
+  try{await db.doc("plano/atual").set(p)}catch(e){aplicarPlano(PLRAW);return}
   PLRAW=p;aplicarPlano(p);rasc=null;rascN=null;
   st("Plano ajustado para começar em "+fmtD(ini)+", com a semana de diagnóstico");
   render();renderQ();renderPlano();
@@ -2097,7 +2099,7 @@ $("revmd").onclick=async()=>{
 };
 
 /* ---- Plano das semanas: editado aqui e salvo em plano/atual; quando existe, substitui o PLANO do código ---- */
-let rasc=null,rascN=null;
+let rasc=null,rascN=null,rascSujo=false; /* rascSujo = há mudança no editor ainda não salva */
 function limpaPlano(p){
   if(!p||!Array.isArray(p.semanas))return null;
   const AK=AREAS.map(a=>a[0]),n=(v,d,lo,hi)=>{v=parseInt(v,10);return isNaN(v)?d:Math.max(lo,Math.min(hi,v))};
@@ -2139,7 +2141,8 @@ function pcInfo(i){
   /* disponíveis = ainda não respondidas + as já respondidas dentro desta mesma semana (contam para a meta dela) */
   const c0=ds(add(ini,7*i)),c1=ds(add(ini,7*i+6)),livres=P=>P.filter(q=>!resp[q.id]||(diaR(resp[q.id])>=c0&&diaR(resp[q.id])<=c1)).length;
   const b=parseDe(r.de),sb=parseDe(r.sde),msg=[];let bloq=false,aviso=false;
-  if(r.av)msg.push("Semana de AV: sem questões e sem cards novos.");
+  if(r.av){msg.push("Semana de AV: sem questões e sem cards novos.");
+    if(Array.isArray(r.td)&&r.td.some(x=>x&&!x.f))msg.push("A teoria que estava nela só passa para outras semanas quando você clicar em Adaptar meu plano.")}
   else{
     if(b.bad.length){msg.push("Não conheço: "+b.bad.join(", ")+". Escreva o nome da prova (SES-PE, ENARE, REVALIDA, ENAMED) e, se quiser, a edição, como SES-PE 2023.2.");bloq=true}
     if(b.de.length){const s=deRasc(r),liv=livres(pool(s)),prec=r.dia&&r.por===r.por0?r.dia.reduce((a,b)=>a+b,0):r.por*5;if(r.dia&&r.por===r.por0)msg.push("Pela sua rotina: "+DN.slice(0,5).map((d,j)=>d+" "+r.dia[j]).join(", ")+".");msg.push(`${liv} questões disponíveis para as ${prec} da semana`+(liv<prec?": não dá. Acrescente provas ou tire o tema.":"."));if(liv<prec)aviso=true}
@@ -2154,7 +2157,7 @@ function renderPlano(){
   renderPlMod();renderRot();
   if(!IDX){$("plano").innerHTML='<p class="qmsg">Carregando…</p>';return}
   const d0=ini;$("plini").textContent=(hoje<PLANO.inicio?"começa em ":"começou em ")+d0.getDate()+" "+MES[d0.getMonth()]+" "+d0.getFullYear();
-  if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos}
+  if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos;rascSujo=false}
   const atual=semIdx(mon(pd(hoje)));
   const tc={};IDX.forEach(q=>{if(q.t!==OUT&&!q.x){const k=q.a+"|"+q.t;tc[k]=(tc[k]||0)+1}});
   const temas=a=>Object.entries(tc).filter(([k])=>k.startsWith(a+"|")).map(([k,n])=>[k.slice(a.length+1),n]).sort((x,y)=>y[1]-x[1]);
@@ -2179,7 +2182,7 @@ function renderPlano(){
     ${fut||'<p class="qmsg">Nenhuma semana planejada daqui para a frente. Clique em “+ Semana”.</p>'}`;
   rasc.forEach((r,i)=>pcInfo(i));
 }
-function sujo(){$("plmsg").innerHTML='<p class="qmsg alerta"><b>Alterações não salvas.</b></p>'}
+function sujo(){rascSujo=true;$("plmsg").innerHTML='<p class="qmsg alerta"><b>Alterações não salvas.</b></p>'}
 $("plano").addEventListener("input",ev=>{
   const el=ev.target;
   if(el.id==="plnovos"){rascN=Math.max(0,Math.min(100,parseInt(el.value,10)||0));sujo();return}
@@ -2195,7 +2198,7 @@ $("plano").addEventListener("input",ev=>{
   if(f==="area"||f==="sa"||f==="av"){const y=scrollY;renderPlano();scrollTo(0,y)}else pcInfo(i);
 });
 $("pladd").onclick=()=>{
-  if(!IDX)return;if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos}
+  if(!IDX)return;if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos;rascSujo=false}
   const atual=Math.max(0,semIdx(mon(pd(hoje))));
   const base=rasc.length?{...rasc[rasc.length-1],fonte:"",fedit:false}:{area:"CM",fonte:"",de:"SES-PE",tema:"",barea:"",por:4,sa:"",sde:"",stema:"",spor:5,av:false};
   while(rasc.length<atual)rasc.push({...base,de:"",tema:"",sa:"",sde:"",av:false,fonte:"Sem plano"});
@@ -2235,7 +2238,7 @@ function bkInfo(){
   $("bkinfo").innerHTML=esc(onde)+`<br><b${n&&(!u||dd>=7)?' class="alerta"':""}>${esc(ult)}</b>`;
 }
 $("bkout").onclick=async()=>{
-  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas}};
+  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas,ini:PLANO.inicio}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
@@ -2262,7 +2265,10 @@ $("bkmsg").addEventListener("click",async ev=>{
   if(o.preparo&&typeof o.preparo==="object"){const p={...prep,...o.preparo};it.push(["preparo/itens",p,()=>{prep=p}])}
   if(o.metas&&typeof o.metas==="object"){const m={...metas,...o.metas};it.push(["metas/atual",m,()=>{metas=m}])}
   if(o.rotina&&typeof o.rotina==="object"){const ro=limpaRot(o.rotina);it.push(["rotina/atual",ro,()=>{rot=ro}])}
-  const pl=limpaPlano(o.plano);if(pl){pl.t=Date.now();it.push(["plano/atual",pl,()=>{aplicarPlano(pl);rasc=null;rascN=null}])}
+  const pl=limpaPlano(o.plano);if(pl){pl.t=Date.now();
+    /* início do plano guardado: sem ele, a página acharia que é um plano antigo e mudaria as semanas de data. Backup sem "ini": vale o início atual se a 1ª semana é a de diagnóstico */
+    const bi=o.plano.ini;if(typeof bi==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(bi))pl.ini=bi;else if(ehDiag(pl.semanas[0])||String(o.exportado||"")>="2026-12-22")pl.ini=PLANO.inicio;
+    it.push(["plano/atual",pl,()=>{aplicarPlano(pl);rasc=null;rascN=null}])}
   let n=0;
   try{for(const [p,v,f] of it){await db.doc(p).set(v);f();if(++n%25===0)$("bkmsg").innerHTML=`<p class="qmsg">Restaurando… ${n} de ${it.length}</p>`}
     $("bkmsg").innerHTML=`<p class="qmsg"><b>Backup restaurado:</b> ${n} registros.</p>`}
@@ -2692,7 +2698,7 @@ function renderCal(play){
 function renderCalDet(){
   const D=$("cdet");if(!D)return;
   const k=cSel||(pd(hoje)<ini?PLANO.inicio:hoje),d=pd(k),{e,T,R,ra,E}=tarefasDia(k);
-  const ST={ok:["Concluído","var(--cok)"],no:["Não concluído","var(--cno)"],parc:["Incompleto","var(--cno)"],now:["Em andamento","var(--cnow)"],fut:["Planejado","var(--mute)"],livre:["Dia livre","var(--mute)"]}[e.st];
+  const ST={ok:["Concluído","var(--cok)"],no:["Não concluído","var(--cno)"],parc:["Incompleto","var(--cno)"],now:["Em andamento","var(--cnow);color:light-dark(#fff,#241600)"],fut:["Planejado","var(--mute)"],livre:["Dia livre","var(--mute)"]}[e.st];
   const tit=`${DN[(d.getDay()+6)%7]}, ${d.getDate()} de ${MESL[d.getMonth()]}`;
   if(e.st==="livre"){D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span><p>${d<ini?"Antes do início do plano.":"Domingo é livre."}</p>`;return}
   const fut=e.st==="fut";
@@ -2711,16 +2717,28 @@ document.addEventListener("click",ev=>{if(ev.target.closest("#t_cal"))renderCal(
 
 /* ---- Modelos de plano ---- */
 const CICLO={padrao:{por:12,de:["SES-PE","ENARE","REVALIDA","ENAMED"]},intensivo:{por:8,de:["SES-PE","ENARE","REVALIDA"],sab:{por:10,de:["ENARE","REVALIDA"]}},leve:{por:2,de:["SES-PE"]}};
+/* semanas de AV marcadas no editor: são datas da faculdade, então todo caminho que refaz o plano as mantém no lugar
+   (a última semana, de descanso antes da prova, também usa av, mas é sempre recriada: não conta como marcada). Volta {semana: s}. */
+const FIMTXT="Semana da prova: só as revisões do Anki, descanse";
+const avMarcada=s=>!!(s&&s.av&&s.fonte!==FIMTXT);
+/* a semana de AV guarda as questões que tinha, para voltarem se for desmarcada; a teoria e as atrasadas vão para as outras semanas */
+const semAV=s=>{const o=JSON.parse(JSON.stringify(s));delete o.rec;delete o.sim;if(o.banco)delete o.banco.td;return o};
+/* marcada no editor e ainda não salva também vale */
+function avMarcadas(){const M={};(rasc&&rascSujo?rasc.map(r=>r.av?deRasc(r):null):PLANO.semanas).forEach((s,i)=>{if(avMarcada(s))M[i]=semAV(s)});return M}
+/* depois de refazer: quantas semanas de AV ficaram, para a mensagem */
+const avTxt=()=>{const n=PLANO.semanas.filter(avMarcada).length;return n?` ${n===1?"A semana de AV que você marcou continua":"As "+n+" semanas de AV que você marcou continuam"} só com o Anki.`:""};
 function semanasAte(prova){return Math.max(1,Math.floor((pd(prova)-ini)/(7*864e5))+1)}
 function gerarPlano(k,prova,semE){
   if(MODELOS[k].gerar)return MODELOS[k].gerar(provaOk(prova)?prova:PROVA0,semE);
   const P=MODELOS[k].plano(),c=CICLO[k];if(!provaOk(prova))return P;
-  const n=Math.min(250,semanasAte(prova)),base=P.semanas.length;
-  if(n-1<base)P.semanas=P.semanas.slice(0,Math.max(1,n-1));
-  while(P.semanas.length<n-1){const i=P.semanas.length,[a,nm]=AREAS[i%AREAS.length],cy=Math.floor((i-base)/AREAS.length)+1;
+  /* as semanas de AV entram no lugar delas e empurram o ciclo das áreas, sem pular nenhuma */
+  const n=Math.min(250,semanasAte(prova)),base=P.semanas.length,AV=semE?{}:avMarcadas(),avs=Object.keys(AV).map(Number).filter(i=>i<n-1),m=n-1-avs.length;
+  if(m<base)P.semanas=P.semanas.slice(0,Math.max(avs.length?0:1,m));
+  while(P.semanas.length<m){const i=P.semanas.length,[a,nm]=AREAS[i%AREAS.length],cy=Math.floor((i-base)/AREAS.length)+1;
     const w={area:a,fonte:"Ciclo "+cy+": "+nm+" · "+c.de.join(", "),banco:{de:[...c.de],porDia:c.por}};
     if(c.sab)w.sabado={area:a,de:[...c.sab.de],porDia:c.sab.por};P.semanas.push(w)}
-  if(n>1)P.semanas.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
+  avs.forEach(i=>P.semanas.splice(i,0,AV[i]));
+  if(n>1)P.semanas.push({area:"CM",fonte:FIMTXT,av:true});
   return P;
 }
 /* Padrão por fase (Hábito, Base, Consolidação, Reta final, pelas datas da linha do tempo).
@@ -2730,26 +2748,26 @@ function gerarPlano(k,prova,semE){
 const P2={meta:[8,12,20,25],fr:[.625,.45,.27,.12],mix:[null,[0,0,0,0,1],true,true],sim:[[8,50],[8,50],[4,100],[2,100]],novos:[10,15,10,0]};
 function gerarPadrao2(prova,semE,desde){
   const n=Math.min(250,semanasAte(prova)),B=datasTL(prova,semE),fz=d=>{for(let j=0;j<4;j++)if(d<B[j+1])return j;return 3};
-  const de=CICLO.padrao.de,W=[];let ult=-99,simQ=0;
+  const de=CICLO.padrao.de,W=[],AV=semE?{}:avMarcadas();let ult=-99,simQ=0;
   for(let i=0;i<n-1;i++){const f=fz(add(add(ini,7*i),3)),[cada,sq]=P2.sim[f];
     /* simulado: a cada "cada" semanas na fase, nunca na 1ª semana do plano e nunca na véspera (a semana antes da de descanso) */
-    const sim=i>=3&&i<n-2&&i-ult>=cada;if(sim){ult=i;simQ+=sq}
+    const sim=i>=3&&i<n-2&&i-ult>=cada&&!AV[i];if(sim){ult=i;simQ+=sq}
     W.push({i,f,sim:sim?sq:0})}
   /* banco: questões novas que dá para usar (sem anuladas nem reservadas); os simulados usam primeiro as reservadas */
   const ok=q=>!q.x&&(bancoTodo(de)||de.includes(q.p)),res=IDX?IDX.filter(q=>ok(q)&&q.r).length:450;
   const livres=IDX?IDX.filter(q=>ok(q)&&!q.r&&(semE||!resp[q.id])).length:6800;
   /* semana 0 = diagnóstico: usa a SES-PE 2026.2 inteira e não tem teoria */
-  const dg=!desde&&n>1,dgN=dg&&IDX?IDX.filter(q=>!q.x&&!q.r&&q.p==="SES-PE"&&q.e==="2026.2"&&(semE||!resp[q.id])).length:0;
+  const dg=!desde&&n>1&&!AV[0],dgN=dg&&IDX?IDX.filter(q=>!q.x&&!q.r&&q.p==="SES-PE"&&q.e==="2026.2"&&(semE||!resp[q.id])).length:0;
   const verba=Math.max(0,livres-dgN-Math.max(0,simQ-res));
-  const pede=f=>P2.meta[f]*P2.fr[f]*5,hab=W.filter(w=>!w.f).reduce((a,w)=>a+pede(0),0),resto=W.filter(w=>w.f).reduce((a,w)=>a+pede(w.f),0);
+  const pede=f=>P2.meta[f]*P2.fr[f]*5,hab=W.filter(w=>!w.f&&!AV[w.i]).reduce((a,w)=>a+pede(0),0),resto=W.filter(w=>w.f&&!AV[w.i]).reduce((a,w)=>a+pede(w.f),0);
   const kh=hab>0?Math.min(1,verba/hab):1,k=resto>0?Math.max(0,Math.min(1,(verba-hab*kh)/resto)):1;
   /* teoria, como nos extensivos: Hábito e Base passam pelo currículo inteiro de cada área (teoriaSemanas), seg a qui um assunto
      por dia, e as questões do dia saem dele primeiro; a área de cada semana segue a teoria e os períodos da Minha rotina.
      Consolidação: 30 min nos seus temas mais fracos. Reta final: sem teoria nova.
      desde = semana a partir da qual refazer (as anteriores ficam como estão, e a teoria continua de onde parou). */
   desde=Math.max(0,Math.min(desde||0,PLANO.semanas.length,W.length));
-  const TS=IDX?teoriaSemanas(W.filter(w=>w.f<=1&&w.i>=Math.max(desde,dg?1:0)).map(w=>({i:w.i,mon:add(ini,7*w.i),use:[1,1,1,1]})),semE?[]:rot.per,desde?teoFeitas(PLANO.semanas.slice(0,desde)):null):{};
-  const S=W.map(({i,f,sim})=>{const ts=TS[i],a=ts?ts.a:AREAS[i%AREAS.length][0],nm=nome(a),m=P2.meta[f],nv=Math.max(f?1:0,Math.round(m*P2.fr[f]*(f?k:kh)));
+  const TS=IDX?teoriaSemanas(W.filter(w=>w.f<=1&&w.i>=Math.max(desde,dg?1:0)&&!AV[w.i]).map(w=>({i:w.i,mon:add(ini,7*w.i),use:[1,1,1,1]})),semE?[]:rot.per,desde?teoFeitas(PLANO.semanas.slice(0,desde)):null):{};
+  const S=W.map(({i,f,sim})=>{if(AV[i])return AV[i];const ts=TS[i],a=ts?ts.a:AREAS[i%AREAS.length][0],nm=nome(a),m=P2.meta[f],nv=Math.max(f?1:0,Math.round(m*P2.fr[f]*(f?k:kh)));
     const mx=P2.mix[f],pp=ts&&ts.p?" ("+(ts.p.tipo==="fac"?"disciplina":"rodízio")+(ts.p.tema?" de "+temaN(ts.p.tema):"")+")":"";
     const w={area:a,fonte:FASES[f][0]+" · teoria de "+nm+pp+(mx===true?" · questões das 5 áreas, misturadas":mx?" · questões de "+nm+", sexta misturada":" · questões de "+nm),
       banco:{de:[...de],porDia:m,nov:[nv,nv,nv,nv,nv]},novos:P2.novos[f]};
@@ -2757,9 +2775,9 @@ function gerarPadrao2(prova,semE,desde){
     if(ts)w.banco.td=[...ts.td.map(x=>x&&{...x,h:f?60:30}),null];
     else if(f===2&&IDX)w.banco.td=[{f:1,h:30},{f:1,h:30},{f:1,h:30},{f:1,h:30},null];
     if(sim){w.sim={n:sim};w.fonte+=" · sábado de simulado ("+sim+" questões)"}return w});
-  if(desde)S.splice(0,desde,...PLANO.semanas.slice(0,desde).map(s=>JSON.parse(JSON.stringify(s))));
+  if(desde)S.splice(0,desde,...PLANO.semanas.slice(0,desde).map((s,i)=>AV[i]||JSON.parse(JSON.stringify(s))));
   else if(dg)S[0]=diagSem();
-  if(n>1)S.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
+  if(n>1)S.push({area:"CM",fonte:FIMTXT,av:true});
   return{novos:P2.novos[0],semanas:S};
 }
 /* Currículo de teoria, como nos grandes extensivos (Medcurso, Medway, Eu Médico Residente): área > tema > aula.
@@ -2876,7 +2894,7 @@ function teoriaSemanas(W,per,feitas){
   return out;
 }
 /* aulas da 1ª volta já dadas nas semanas [0, ate) do plano */
-function teoFeitas(sem){const F=new Set();sem.forEach(s=>{const td=s&&s.banco&&s.banco.td;if(Array.isArray(td))td.forEach(x=>{if(x&&!x.f&&x.v===1&&Array.isArray(x.n))x.n.forEach(([t,n])=>F.add(t+"|"+n))})});return F}
+function teoFeitas(sem){const F=new Set();sem.forEach(s=>{const td=s&&!s.av&&s.banco&&s.banco.td;if(Array.isArray(td))td.forEach(x=>{if(x&&!x.f&&x.v===1&&Array.isArray(x.n))x.n.forEach(([t,n])=>F.add(t+"|"+n))})});return F}
 const fimPlano=()=>ds(add(ini,7*PLANO.semanas.length-1));
 let plModSel=null;
 function renderPlMod(){
@@ -2889,24 +2907,27 @@ function renderPlMod(){
     return Math.abs(PLANO.semanas.length-wk)>0?`<div class="note" style="background:var(--bluebg)"><b>O plano vai até ${fmtD(pd(fp))}, e a prova é em ${fmtD(pd(pv))}${provaOk(prep.prova)?"":" (data estimada)"}.</b> ${PLANO.semanas.length<wk?"Faltam "+(wk-PLANO.semanas.length)+" semanas sem plano.":"Sobram "+(PLANO.semanas.length-wk)+" semanas depois da prova."}<div class="nav"><button class="btn pri" type="button" id="plajuste">Ajustar o plano até a prova</button></div></div>`
       :`<p class="pc">O plano vai até a semana da prova (${fmtD(pd(pv))}).</p>`})()}
   ${cronoHTML()}
-  ${plModSel?`<div class="note"><b>Trocar para o modelo ${esc(MODELOS[plModSel].nome)}?</b> O plano das semanas deste perfil é substituído. Questões respondidas, erros e dias marcados continuam. <div class="nav"><button class="btn pri" type="button" id="plmodok">Trocar plano</button><button class="btn" type="button" id="plmodno">Cancelar</button></div></div>`:""}`;
+  ${plModSel?`<div class="note"><b>Trocar para o modelo ${esc(MODELOS[plModSel].nome)}?</b> O plano das semanas deste perfil é substituído. As semanas marcadas como AV, as questões respondidas, erros e dias marcados continuam. <div class="nav"><button class="btn pri" type="button" id="plmodok">Trocar plano</button><button class="btn" type="button" id="plmodno">Cancelar</button></div></div>`:""}`;
 }
 /* cronograma de teoria do plano: por área e tema, cada aula com as datas de cada volta e ✓ quando a teoria do dia foi marcada */
 const brD=d=>{const x=pd(d);return x.getDate()+" "+MES[x.getMonth()]+" "+String(x.getFullYear()).slice(2)};
 /* dias de teoria do plano: [{d: data, a: área da semana, x: item do td}] */
-function diasTeo(){const o=[];PLANO.semanas.forEach((s,w)=>{if(s.banco&&Array.isArray(s.banco.td))s.banco.td.forEach((x,i)=>{if(x&&!x.f)o.push({d:ds(add(ini,7*w+i)),a:s.area,x})})});return o}
-/* onde a teoria caiu em cada período da Minha rotina */
-function perTeo(){
-  const DT=diasTeo();if(!DT.length)return[];
+function diasTeo(sem){const o=[];(sem||PLANO.semanas).forEach((s,w)=>{if(s.banco&&Array.isArray(s.banco.td))s.banco.td.forEach((x,i)=>{if(x&&!x.f)o.push({d:ds(add(ini,7*w+i)),a:s.area,x})})});return o}
+/* onde a teoria caiu em cada período da Minha rotina: n = dias (tema) ou semanas (área) dentro do período.
+   A teoria anda em semanas inteiras: a semana que o período cobre conta como dentro, mesmo que ele comece na terça */
+function perTeo(sem){
+  const DT=diasTeo(sem);if(!DT.length)return[];
   return rot.per.filter(p=>p.de&&p.ate).map(p=>{
-    const per=`${p.tipo==="fac"?"Disciplina":"Rodízio"} de ${p.tema?temaN(p.tema):nome(p.area)}, ${brD(p.de)} a ${brD(p.ate)}`;
+    const per=`${p.tipo==="fac"?"Disciplina":"Rodízio"} de ${p.tema?temaN(p.tema):nome(p.area)}, ${brD(p.de)} a ${brD(p.ate)}`,dentro=d=>d>=p.de&&d<=p.ate||cobre(mon(pd(d)),[p]).length>0;
+    if(p.ate<hoje||p.ate<PLANO.inicio)return{ok:true,n:0,h:`<b>${esc(p.tema?temaN(p.tema):nome(p.area))}</b> (${esc(per)}): ${p.ate<hoje?"este período já terminou":"este período termina antes de o plano começar"}, então não muda a teoria daqui para a frente.`};
     if(p.tema){const L=DT.filter(z=>z.x.v===1&&(z.x.n||z.x.i).some(([t])=>t===p.tema)).map(z=>z.d);
-      if(!L.length)return{ok:true,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): a 1ª volta deste tema já foi dada antes ou cai fora das fases de teoria.`};
-      const den=L.filter(d=>d>=p.de&&d<=p.ate).length;
-      return{ok:den===L.length,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): 1ª volta de ${brD(L[0])} a ${brD(L[L.length-1])}, ${den===L.length?"dentro do período ✓":den+" de "+L.length+" dias dentro do período"}.`}}
+      if(!L.length)return{ok:true,n:0,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): a 1ª volta deste tema já foi dada antes ou cai fora das fases de teoria.`};
+      const den=L.filter(dentro).length;
+      const ja=L.filter(d=>d<p.de&&d<ds(rotSeg())&&!dentro(d)).length;
+      return{ok:den>0&&den+ja===L.length,n:den,de:L[0],ate:L[L.length-1],tot:L.length,h:`<b>${esc(temaN(p.tema))}</b> (${esc(per)}): 1ª volta de ${brD(L[0])} a ${brD(L[L.length-1])}, ${den===L.length?"dentro do período ✓":den+" de "+L.length+" dias dentro do período"}${den<L.length&&ja?", "+ja+(ja===1?" já tinha":" já tinham")+" passado antes dele":""}.`}}
     const L=[...new Set(DT.filter(z=>z.a===p.area&&z.d>=p.de&&z.d<=p.ate).map(z=>ds(mon(pd(z.d)))))],ult=DT.filter(z=>z.x.v===1).map(z=>z.d).pop()||"";
-    if(!L.length&&ult&&p.de>ult)return{ok:true,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): o período começa depois da 1ª volta da teoria, então ele muda só as questões.`};
-    return{ok:L.length>0,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): ${L.length?L.length+(L.length===1?" semana":" semanas")+" de teoria de "+esc(nome(p.area))+" dentro do período ✓":"nenhuma semana de teoria desta área dentro do período"}.`}});
+    if(!L.length&&ult&&p.de>ult)return{ok:true,n:0,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): o período começa depois da 1ª volta da teoria, então ele muda só as questões.`};
+    return{ok:L.length>0,n:L.length,h:`<b>${esc(nome(p.area))}</b> (${esc(per)}): ${L.length?L.length+(L.length===1?" semana":" semanas")+" de teoria de "+esc(nome(p.area))+" dentro do período ✓":"nenhuma semana de teoria desta área dentro do período"}.`}});
 }
 function cronoHTML(){
   const A={},DT=diasTeo();DT.forEach(({d,a,x})=>{const L=A[a]||(A[a]={});(x.n&&x.n.length?x.n:x.i).forEach(([t,nn])=>{const k=t+"|"+nn,o=L[k]||(L[k]={t,s:nn,v:{}}),vv=o.v[x.v]||(o.v[x.v]=[]);if(!vv.includes(d))vv.push(d)})});
@@ -2922,7 +2943,7 @@ function cronoHTML(){
       return`<li><span>${esc(capT(o.s||o.t))}${sq}</span><span class="cvs">${Object.entries(o.v).map(([v,D])=>`<i class="${D.every(ok)?"ok":D.some(d=>d<hoje)?"atr":""}">${v}ª ${brD(D[0])}${D.length>1?" ("+D.length+" dias)":""}${D.every(ok)?" ✓":""}</i>`).join("")}</span></li>`}).join("")).join("");
     tot+=n;fe+=f;return`<details class="crono"><summary><b>${esc(nm)}</b> · ${n} aulas · 1ª volta ${f} de ${n}</summary><ul>${rows}</ul></details>`}).join("");
   const P=perTeo();
-  return`<div class="cronobox"><h3>Cronograma de teoria</h3><p class="pc">O currículo completo de cada área, como nos extensivos dos grandes cursinhos, e não só o que já caiu nas provas do banco: a 1ª volta passa por tudo (os temas que mais caem vêm antes), e as seguintes revisam. Um assunto por dia, de segunda a quinta. As questões do dia saem do assunto; quando o banco não tem questões dele, vêm dos assuntos que você já estudou. Os períodos da <b>Minha rotina</b> puxam a teoria da área (e do tema, se escolhido) para dentro deles. 1ª volta feita: <b>${fe} de ${tot}</b> aulas.</p>${P.length?`<ul class="pteo">${P.map(x=>`<li${x.ok?"":' class="fora"'}>${x.h}</li>`).join("")}</ul>`:""}${area}</div>`;
+  return`<div class="cronobox"><h3>Cronograma de teoria</h3><p class="pc">O currículo completo de cada área, como nos extensivos dos grandes cursinhos, e não só o que já caiu nas provas do banco: a 1ª volta passa por tudo (os temas que mais caem vêm antes), e as seguintes revisam. Um assunto por dia, de segunda a quinta. As questões do dia saem do assunto; quando o banco não tem questões dele, vêm dos assuntos que você já estudou. Os períodos da <b>Minha rotina</b> puxam a teoria da área (e do tema, se escolhido) para dentro deles. 1ª volta feita: <b>${fe} de ${tot}</b> aulas.</p>${P.length?`<ul class="pteo">${P.map(x=>`<li${x.ok?"":' class="fora"'}>${x.h}</li>`).join("")}</ul>${P.some(x=>!x.ok)?'<p class="pc">Para acertar, veja <b>Teoria nos seus períodos</b>, em Minha rotina, mais acima.</p>':""}`:""}${area}</div>`;
 }
 async function usarModelo(k,alvo,prova){
   prova=prova||(provaOk(prep.prova)?prep.prova:PROVA0);
@@ -2931,7 +2952,7 @@ async function usarModelo(k,alvo,prova){
   if(!db){$("plmsg").innerHTML='<p class="qmsg alerta">Não salvei: esta página não está conseguindo guardar dados neste navegador.</p>';return}
   try{await db.doc("plano/atual").set({...p,ini:PLANO.inicio})}catch(e){$("plmsg").innerHTML='<p class="qmsg alerta">Não consegui trocar o plano. Tente de novo.</p>';return}
   aplicarPlano(p);rasc=null;rascN=null;extra=0;const me=perfil();me.modelo=k;me.editado=false;me.adapt=false;me.ate=prova;await salvarPerfis();
-  $("plmsg").innerHTML=`<p class="qmsg"><b>Plano trocado para ${esc(MODELOS[k].nome)}.</b></p>`;
+  $("plmsg").innerHTML=`<p class="qmsg"><b>Plano trocado para ${esc(MODELOS[k].nome)}.</b>${avTxt()}</p>`;
   render();renderQ();renderPlano();
 }
 $("plmod").addEventListener("change",ev=>{if(ev.target.id==="plmodsel"){plModSel=null;const v=ev.target.value;$("plmod").querySelector(".pc").textContent=descMod(v)}});
@@ -2994,14 +3015,14 @@ function cobre(a,per){
 }
 function montarAdapt(prova){
   prova=prova||(provaOk(prep.prova)?prep.prova:PROVA0);
-  const n=Math.min(250,semanasAte(prova)),seg=rotSeg(),atual=Math.max(0,semIdx(seg)),W=pesosAreas();
+  const n=Math.min(250,semanasAte(prova)),seg=rotSeg(),atual=Math.max(0,semIdx(seg)),W=pesosAreas(),AV=avMarcadas();
   const dia=[0,1,2,3,4].map(i=>Math.min(50,Math.round(rot.h[i]*rot.qh))),sab=Math.min(50,Math.round(rot.h[5]*rot.qh));
   /* todas as provas do banco (as conhecidas primeiro): prova nova que entrar em banco/indice.json já vale aqui, sem mudar o código */
   const todos=[...new Set(IDX.map(q=>q.p))].sort((x,y)=>((BANCOS.indexOf(x)+1)||99)-((BANCOS.indexOf(y)+1)||99));
   let base=(CICLO[perfil().modelo]||CICLO.padrao).de.filter(p=>IDX.some(q=>q.p===p));if(bancoTodo(base))base=todos;
   const livres=(a,de,tema)=>IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===a&&(!tema||q.t===tema)&&de.includes(q.p)).length;
   const usoB={},usoT={},cont={};AREAS.forEach(([k])=>{cont[k]=0;usoB[k]=0});
-  const S=PLANO.semanas.slice(0,Math.min(atual,n-1)).map(s=>JSON.parse(JSON.stringify(s)));
+  const S=PLANO.semanas.slice(0,Math.min(atual,n-1)).map((s,i)=>AV[i]||JSON.parse(JSON.stringify(s)));
   while(S.length<Math.min(atual,n-1))S.push({area:"CM",fonte:"Sem plano"});
   S.forEach(s=>{if(!s.av&&cont[s.area]!=null)cont[s.area]++});
   const fraca=nao=>AREAS.map(a=>a[0]).filter(k=>k!==nao).sort((x,y)=>W[y].w/(cont[y]+1)-W[x].w/(cont[x]+1))[0];
@@ -3011,9 +3032,9 @@ function montarAdapt(prova){
      semana, para durarem até o fim. O resto da meta do dia vem das questões erradas há mais de REFAZER dias (doDia). */
   const rem={};AREAS.forEach(([k])=>rem[k]=livres(k,todos));let remTot=Object.values(rem).reduce((x,y)=>x+y,0);
   /* semana 0 = diagnóstico (SES-PE 2026.2 inteira), quando o plano é refeito desde o início; as questões dela saem do que sobra */
-  if(!S.length&&n>1){S.push(diagSem());AREAS.forEach(([k])=>{const u=IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===k&&q.p==="SES-PE"&&q.e==="2026.2").length;rem[k]-=u;remTot-=u})}
+  if(!S.length&&n>1&&!AV[0]){S.push(diagSem());AREAS.forEach(([k])=>{const u=IDX.filter(q=>!q.x&&!q.r&&!resp[q.id]&&q.a===k&&q.p==="SES-PE"&&q.e==="2026.2").length;rem[k]-=u;remTot-=u})}
   const capOf=i=>{const f=fz(add(add(ini,7*i),3));return dia.reduce((x,v)=>x+Math.min(50,Math.round(v*FQ[f])),0)+Math.min(50,Math.round(sab*(f>=2?1.5:FQ[f])))};
-  let capRest=0;for(let i=S.length;i<n-1;i++)capRest+=capOf(i);
+  let capRest=0;for(let i=S.length;i<n-1;i++)if(!AV[i])capRest+=capOf(i);
   const limitado=remTot<capRest;R.banco={livres:remTot,cap:capRest,limitado};
   const maisLivre=(...nao)=>AREAS.map(a=>a[0]).filter(k=>!nao.includes(k)).sort((x,y)=>rem[y]-rem[x])[0];
   const gasta=(a,q)=>{const t=Math.min(q,rem[a]);rem[a]-=t;remTot-=t;R.novas+=t};
@@ -3021,8 +3042,9 @@ function montarAdapt(prova){
   const RS=Object.values(resp),fe=RS.length<30?.5:Math.min(.8,Math.max(.2,RS.filter(r=>!r.acertou||r.confianca!=="certeza").length/RS.length));
   /* Hábito e Base: o cronograma de teoria (currículo dos extensivos) decide a área das semanas sem rodízio, e as com rodízio
      recebem a teoria da área (e do tema) do período; continua de onde as semanas que ficaram pararam */
-  const TS=teoriaSemanas([...Array(Math.max(0,n-1-S.length))].map((_,j)=>S.length+j).filter(i=>fz(add(add(ini,7*i),3))<=1).map(i=>({i,mon:add(ini,7*i),use:[0,1,2,3].map(j=>rot.h[j]>0)})),rot.per,teoFeitas(S));
+  const TS=teoriaSemanas([...Array(Math.max(0,n-1-S.length))].map((_,j)=>S.length+j).filter(i=>!AV[i]&&fz(add(add(ini,7*i),3))<=1).map(i=>({i,mon:add(ini,7*i),use:[0,1,2,3].map(j=>rot.h[j]>0)})),rot.per,teoFeitas(S));
   for(let i=S.length;i<n-1;i++){
+    if(AV[i]){S.push(AV[i]);continue}
     const a=add(ini,7*i),cob=cobre(a),f=fz(add(a,3)),dq=dia.map(v=>Math.min(50,Math.round(v*FQ[f])));let area,txt,tipo="des",tema="",sa=null;
     if(cob.length){const p=cob[i%cob.length];area=p.area;tipo=p.tipo;txt=TIPOS[p.tipo][1]+": "+nome(area);tema=p.tema;
       const o=cob.find(x=>x.area!==area);sa=o?o.area:fraca(area)}
@@ -3058,7 +3080,7 @@ function montarAdapt(prova){
     w.fonte=FASES[f][0]+" · "+txt+(sq&&f>=2?" · sábado de simulado":"")+(w.banco&&w.banco.tema?" · "+w.banco.tema:"")+(rec?" · +"+rec+" de recuperação":"")+(limitado&&w.banco?" · "+((nov?nov.reduce((x,y)=>x+y,0):0)+(w.sabado&&w.sabado.nov||0))+" novas, o resto refazendo erradas":"");
     S.push(w);
   }
-  if(n>1)S.push({area:"CM",fonte:"Semana da prova: só as revisões do Anki, descanse",av:true});
+  if(n>1)S.push({area:"CM",fonte:FIMTXT,av:true});
   R.sobra=falta;R.atraso=A;R.atual=atual;R.n=n;R.prova=prova;
   return{P:{novos:PLANO.novos,semanas:S},R};
 }
@@ -3069,7 +3091,7 @@ async function adaptarPlano(prova,quieto){
   aplicarPlano(p);rasc=null;rascN=null;extra=0;
   rot.ult=ds(rotSeg());salvarRot();
   if(rawDb){const me=perfil();me.adapt=true;me.editado=false;me.ate=R.prova;await salvarPerfis()}
-  if(!quieto)rotMsg=`<p class="qmsg"><b>Plano adaptado à sua rotina.</b> ${R.n-R.atual-1>0?R.n-R.atual-1+" semanas até a prova foram refeitas":"Nada a refazer"}; as que já passaram ficaram como estavam.${R.rec?" "+R.rec+" questões atrasadas entraram nas próximas semanas.":""}</p>`;
+  if(!quieto)rotMsg=`<p class="qmsg"><b>Plano adaptado à sua rotina.</b> ${R.n-R.atual-1>0?R.n-R.atual-1+" semanas até a prova foram refeitas":"Nada a refazer"}; as que já passaram ficaram como estavam.${R.rec?" "+R.rec+" questões atrasadas entraram nas próximas semanas.":""}${avTxt()}</p>`;
   render();renderQ();renderPlano();
   return true;
 }
@@ -3082,23 +3104,36 @@ async function rotAuto(){
   rotAutoFeito=true;
   if(await adaptarPlano(null,true))st("Plano reajustado pela sua rotina desta semana");
 }
-/* na Minha rotina: onde a teoria de cada período caiu no plano e o botão para encaixar */
+/* primeira semana que o encaixe pode refazer: a atual, ou a seguinte à última já começada (de hoje ou adiantada),
+   para a aula que já foi marcada como feita não virar outra */
+function desdeEnc(){
+  let i=pd(hoje)<ini?0:Math.max(0,semIdx(rotSeg()));
+  const mexida=w=>{for(let j=0;j<7;j++){const d=dias[ds(add(ini,7*w+j))];if(d&&(d.teo||d.sim||+d.q>0))return true}return false};
+  while(i<PLANO.semanas.length&&mexida(i))i++;
+  return i;
+}
+/* na Minha rotina: onde a teoria de cada período caiu no plano e o botão para encaixar.
+   prev = semanas do plano refeito com os períodos de agora: diz se falta encaixar ou se o período é curto demais */
 let rtTeoConf=false;
-function perTeoBox(me){
+function perTeoBox(me,prev){
   if(!IDX||!rot.per.some(p=>p.de&&p.ate))return"";
-  const P=perTeo(),ger=!me.adapt&&MODELOS[me.modelo]&&MODELOS[me.modelo].gerar,fora=P.some(x=>!x.ok);
-  return`<h4 class="rth">Teoria nos seus períodos</h4>${P.length?`<ul class="pteo">${P.map(x=>`<li${x.ok?"":' class="fora"'}>${x.h}</li>`).join("")}</ul>`:'<p class="pc">Este plano ainda não tem cronograma de teoria.</p>'}
-  ${me.adapt?'<p class="pc">O plano segue a rotina: ao clicar em <b>Adaptar meu plano</b>, a teoria também é encaixada nestes períodos.</p>':
-    ger?(rtTeoConf?`<div class="note"><b>Refazer o cronograma de teoria de agora até a prova?</b> A teoria é encaixada nos períodos acima${me.editado?", e as mudanças que você fez à mão nas semanas se perdem":""}. As semanas que já passaram, as questões respondidas e os dias marcados continuam.<div class="nav"><button class="btn pri" type="button" id="rtteook">Encaixar</button><button class="btn" type="button" id="rtteono">Cancelar</button></div></div>`
-      :`<p class="pc">${fora?"Mudou algum período? ":""}O cronograma de teoria do Padrão segue estes períodos quando você clica em encaixar.</p><div class="nav"><button class="btn${fora?" pri":""}" type="button" id="rtteo"${db?"":" disabled"}>Encaixar a teoria nos períodos</button></div>`):""}`;
+  const ger=!me.adapt&&MODELOS[me.modelo]&&MODELOS[me.modelo].gerar,P=perTeo();
+  if(ger)prev=P.length&&P.every(x=>x.ok)?null:MODELOS[me.modelo].gerar(provaOk(prep.prova)?prep.prova:PROVA0,false,desdeEnc()).semanas;
+  else if(!me.adapt)prev=null;
+  const N=prev?perTeo(prev):[],melhora=(x,i)=>!x.ok&&N[i]&&(N[i].ok||N[i].n>x.n),falta=!P.length&&N.length>0||P.some(melhora);
+  const li=(x,i)=>`<li${x.ok?"":' class="fora"'}>${x.h}${x.ok?"":melhora(x,i)?`<small><b>${me.adapt?"Falta adaptar o plano.":"Falta encaixar."}</b> ${N[i].tot?`Depois, a 1ª volta fica de ${brD(N[i].de)} a ${brD(N[i].ate)}, ${N[i].ok?"toda dentro do período":N[i].n+" de "+N[i].tot+" dias dentro"}.`:"Depois, o período recebe teoria desta área."}</small>`:prev?"<small>Já é o melhor encaixe possível: o resto não cabe no período, ou já foi dado antes dele.</small>":""}</li>`;
+  return`<h4 class="rth">Teoria nos seus períodos</h4>${P.length?`<ul class="pteo">${P.map(li).join("")}</ul>`:'<p class="pc">Este plano ainda não tem cronograma de teoria.</p>'}
+  ${me.adapt?`<p class="pc">${falta?"Os períodos mudaram depois que o plano foi feito. Clique":"O plano segue a rotina: ao clicar"} em <b>Adaptar meu plano</b>, ${falta?"mais abaixo, para encaixar a teoria neles":"a teoria também é encaixada nestes períodos"}.</p>`:
+    ger?(rtTeoConf?`<div class="note"><b>Refazer o cronograma de teoria de agora até a prova?</b> A teoria é encaixada nos períodos acima${me.editado||rascSujo?", e as mudanças que você fez à mão nas semanas se perdem":""}. As semanas marcadas como AV, as que já passaram ou que você já começou, as questões respondidas e os dias marcados continuam.<div class="nav"><button class="btn pri" type="button" id="rtteook">Encaixar</button><button class="btn" type="button" id="rtteono">Cancelar</button></div></div>`
+      :`<p class="pc">${falta?"<b>O plano ainda não usa estes períodos.</b> Clique no botão para a teoria entrar neles.":"O cronograma de teoria segue estes períodos. Se mudar algum, clique em encaixar de novo."}</p><div class="nav"><button class="btn${falta?" pri":""}" type="button" id="rtteo"${db?"":" disabled"}>Encaixar a teoria nos períodos</button></div>`):""}`;
 }
 async function encaixarTeoria(){
   const me=perfil(),M=MODELOS[me.modelo];if(!IDX||!db||!M||!M.gerar)return;
-  const prova=provaOk(prep.prova)?prep.prova:PROVA0,desde=pd(hoje)<ini?0:Math.max(0,semIdx(rotSeg()));
+  const prova=provaOk(prep.prova)?prep.prova:PROVA0,desde=desdeEnc();
   const p={...M.gerar(prova,false,desde),t:Date.now()};
   try{await db.doc("plano/atual").set({...p,ini:PLANO.inicio})}catch(e){rotMsg='<p class="qmsg alerta">Não consegui salvar o plano. Tente de novo.</p>';return}
   aplicarPlano(p);rasc=null;rascN=null;extra=0;if(rawDb){me.editado=false;me.ate=prova;await salvarPerfis()}
-  rotMsg=`<p class="qmsg"><b>Cronograma de teoria encaixado nos seus períodos.</b>${desde?" As semanas que já passaram ficaram como estavam.":""} Veja no Cronograma de teoria, mais abaixo.</p>`;
+  rotMsg=`<p class="qmsg"><b>Cronograma de teoria encaixado nos seus períodos.</b>${desde?" As semanas que já passaram ou que você já começou ficaram como estavam.":""}${avTxt()} Veja no Cronograma de teoria, mais abaixo.</p>`;
   render();renderQ();renderPlano();
 }
 function renderRot(){
@@ -3107,9 +3142,9 @@ function renderRot(){
   const opA=v=>AREAS.map(([k,n])=>`<option value="${k}"${k===v?" selected":""}>${esc(n)}</option>`).join("");
   const tc={};if(IDX)IDX.forEach(q=>{if(q.t!==OUT&&!q.x){const k=q.a+"|"+q.t;tc[k]=(tc[k]||0)+1}});
   const opT=(a,v)=>`<option value="">qualquer tema</option>`+Object.entries(tc).filter(([k])=>k.startsWith(a+"|")).sort((x,y)=>y[1]-x[1]).map(([k,n])=>{const t=k.slice(a.length+1);return`<option value="${esc(t)}"${t===v?" selected":""}>${esc(t)} (${n})</option>`}).join("");
-  let prev="",info="";
+  let prev="",info="",novo=null;
   if(IDX){
-    const {P,R}=montarAdapt(),W=pesosAreas();
+    const {P,R}=montarAdapt(),W=pesosAreas();novo=P.semanas;
     const fr=AREAS.filter(([k])=>W[k].q>=10).sort((x,y)=>W[x[0]].ac-W[y[0]].ac).slice(0,2).map(([k,n])=>n+" "+Math.round(W[k].ac*100)+"%");
     const BB=datasTL(),hh=pd(hoje)<ini?new Date(ini):pd(hoje);let fa=3;for(let j=0;j<4;j++)if(hh<BB[j+1]){fa=j;break}
     info=`Suas horas comportam cerca de <b>${tot} questões por semana</b> (${DN.slice(0,6).map((d,i)=>d+" "+(i<5?dia[i]:sab)).join(", ")}). Na fase atual, <b>${FASES[fa][0]}</b>, ${["entram 60% disso (o resto do tempo é teoria)","entra tudo isso","entra tudo isso, com sábado de simulado maior","entram 20% a mais, e o Anki fica só nas revisões"][fa]}.`+
@@ -3117,8 +3152,8 @@ function renderRot(){
       (rot.rec?(R.atraso.tot?` <b>${R.atraso.tot} questões atrasadas</b> voltam nas próximas semanas${R.sobra?" ("+R.sobra+" não couberam nas suas horas)":""}.`:" Nenhuma questão atrasada até agora."):"")+
       (R.banco&&R.banco.limitado?` <b>O banco tem ${R.banco.livres} questões novas para você, e suas horas comportam ${R.banco.cap} até a prova.</b> Por isso as novas são repartidas para durar até o fim (cerca de ${Math.round(R.banco.livres/Math.max(1,R.n-R.atual-1))} por semana), e o resto da meta de cada dia são questões que você errou, para refazer (voltam em 7, 30 e 90 dias). Quando entrarem provas novas no banco, o plano passa a usá-las na próxima adaptação.`:"");
     const fut=P.semanas.slice(R.atual,R.atual+8);
-    prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?"":`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':/Teoria de/.test(s.fonte)?'<span class="rtag d">teoria</span>':'<span class="rtag d">reforço</span>');
-      return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?"Semana da prova: descanso":esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões"+(Array.isArray(s.banco.nov)?" ("+s.banco.nov.reduce((x,y)=>x+y,0)+" novas)":""):" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
+    prev=fut.length?`<ul class="rtprev">${fut.map((s,j)=>{const i=R.atual+j,a=add(ini,7*i),c=s.av?"":cobre(a)[0],tg=s.av?(avMarcada(s)?'<span class="rtag">AV</span>':""):`<span class="rtag f">${esc(s.fonte.split(" · ")[0])}</span>`+(/Rodízio:/.test(s.fonte)?'<span class="rtag">rodízio</span>':/Faculdade:/.test(s.fonte)?'<span class="rtag">faculdade</span>':/Teoria de/.test(s.fonte)?'<span class="rtag d">teoria</span>':'<span class="rtag d">reforço</span>');
+      return`<li><b>${a.getDate()} ${MES[a.getMonth()]}</b>${tg}<span>${s.av?(avMarcada(s)?"Semana de AV: só as revisões do Anki":"Semana da prova: descanso"):esc(nome(s.area))+(s.banco?" · "+metaSem({...s,sabado:null})+" questões"+(Array.isArray(s.banco.nov)?" ("+s.banco.nov.reduce((x,y)=>x+y,0)+" novas)":""):" · só Anki")+(s.sabado?" · sáb "+esc(nome(s.sabado.area))+" "+s.sabado.porDia:"")+(s.rec?" · +"+s.rec+" atrasadas":"")+" · "+novosDe(s)+" cards novos"+(s.banco&&s.banco.tema?" · "+esc(s.banco.tema):"")}</span></li>`}).join("")}</ul>
       ${P.semanas.length-R.atual>8?`<p class="pc">e mais ${P.semanas.length-R.atual-8} semanas até a prova (${fmtD(pd(R.prova))}).</p>`:""}`:"";
   }
   B.innerHTML=`<h3>Minha rotina${PERFIS.length>1?" · "+esc(me.nome):""}</h3>
@@ -3136,7 +3171,7 @@ function renderRot(){
     <label>Tema, se quiser<select data-rf="tema"${IDX?"":" disabled"}>${opT(p.area,p.tema)}</select></label>
     <button class="x" type="button" data-rdel="${i}" aria-label="Tirar este período">×</button></div>`).join(""):'<p class="pc">Nenhum período ainda. Sem períodos, o plano usa só o seu desempenho para escolher a área de cada semana.</p>'}
   <div class="nav" style="margin-top:10px"><button class="btn" type="button" id="rtadd">+ Rodízio ou disciplina</button></div>
-  ${perTeoBox(me)}
+  ${perTeoBox(me,novo)}
   <h4 class="rth">Horas livres para estudar</h4>
   <div class="wkf rth6">${DN.slice(0,6).map((d,i)=>`<label>${d}<input type="number" min="0" max="16" step="0.5" inputmode="decimal" data-rh="${i}" value="${rot.h[i]}"></label>`).join("")}<label>Questões por hora<input type="number" min="2" max="40" inputmode="numeric" id="rtqh" value="${rot.qh}"></label></div>
   <p class="pc">Dia de plantão ou prova da faculdade: ponha 0 e as questões daquele dia somem (o Anki continua). Questões por hora já contam o tempo de ler o comentário.</p>
@@ -3146,7 +3181,7 @@ function renderRot(){
     <label class="chk"><input type="checkbox" id="rtauto"${rot.auto?" checked":""}><span>Reajustar sozinho toda segunda-feira<small>refaz as semanas futuras com o desempenho e os atrasos da semana; para se você editar o plano à mão</small></span></label>
   </div>
   ${IDX?`<p class="pc" id="rtinfo">${info}</p><h4 class="rth">Prévia das próximas semanas</h4>${prev}`:'<p class="pc">Carregando o banco de questões…</p>'}
-  ${rotConf?`<div class="note"><b>Adaptar o plano${PERFIS.length>1?" de "+esc(me.nome):""} à rotina?</b> As semanas de agora até a prova são refeitas como na prévia${me.editado||!me.adapt?", e as mudanças que você fez à mão nelas se perdem":""}. As semanas que já passaram, as questões respondidas, os erros e os dias marcados continuam. Dá para voltar a um modelo pronto mais abaixo.<div class="nav"><button class="btn pri" type="button" id="rtok">Adaptar</button><button class="btn" type="button" id="rtno">Cancelar</button></div></div>`:
+  ${rotConf?`<div class="note"><b>Adaptar o plano${PERFIS.length>1?" de "+esc(me.nome):""} à rotina?</b> As semanas de agora até a prova são refeitas como na prévia${me.editado||!me.adapt?", e as mudanças que você fez à mão nelas se perdem":""}. As semanas marcadas como AV, as que já passaram, as questões respondidas, os erros e os dias marcados continuam. Dá para voltar a um modelo pronto mais abaixo.<div class="nav"><button class="btn pri" type="button" id="rtok">Adaptar</button><button class="btn" type="button" id="rtno">Cancelar</button></div></div>`:
     `<div class="nav" style="margin-top:14px"><button class="btn pri" type="button" id="rtgo"${IDX&&db?"":" disabled"}>Adaptar meu plano</button></div>`}
   <div id="rtmsg">${rotMsg}</div>`;
 }
@@ -3166,7 +3201,7 @@ $("plrot").addEventListener("click",async ev=>{const b=ev.target.closest("button
     rot.per.push({tipo:u?u.tipo:"int",area:"CM",de,ate:ds(add(pd(de),7*8-1)),tema:""});salvarRot();renderRot();return}
   if(b.dataset.rdel!=null){rot.per.splice(+b.dataset.rdel,1);salvarRot();renderRot();return}
   if(b.id==="rtgo"){rotConf=true;rotMsg="";renderRot();return}
-  if(b.id==="rtteo"){rtTeoConf=true;rotMsg="";renderRot();return}
+  if(b.id==="rtteo"){rotMsg="";if(perfil().editado||rascSujo){rtTeoConf=true;renderRot();return}b.disabled=true;await encaixarTeoria();renderRot();return}
   if(b.id==="rtteono"){rtTeoConf=false;renderRot();return}
   if(b.id==="rtteook"){rtTeoConf=false;b.disabled=true;await encaixarTeoria();renderRot();return}
   if(b.id==="rtno"){rotConf=false;renderRot();return}
