@@ -277,6 +277,53 @@ form label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:6px
 .err .m{font-size:13px;color:var(--mute)}
 .err .lv,.err select{display:block;margin-top:8px}
 .err .lv{width:100%}
+/* caderno rápido: tipo do erro em um toque, formulário único */
+.tips{display:flex;flex-wrap:wrap;gap:8px}
+.tip{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s;touch-action:manipulation}
+@media(hover:hover){.tip:hover{border-color:var(--ink)}}
+.tip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tip:focus-visible,.dfil button:focus-visible,.lk:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pq{margin-top:16px;max-width:72ch}
+.pq>b,.nl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.lk{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.lks{display:flex;flex-wrap:wrap;gap:0 20px}
+.pq .mlv{margin-top:4px}
+.mlv{max-width:72ch}
+.mlv>summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:4px;list-style:none}
+.mlv>summary::-webkit-details-marker{display:none}
+.mlv textarea{display:block;width:100%;min-height:72px;field-sizing:content;max-height:260px;font:inherit;font-size:16px;line-height:1.45;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical}
+.mlv textarea:focus{border-color:var(--ink);outline:none}
+.mlv[open]{flex:1 1 100%}
+#elist li{animation:none;align-items:start}
+#efila:empty{display:none}#efila{margin:0 0 24px}#efila li:first-child{border-top:0;padding-top:0}
+#elist .tips{margin-top:12px}
+#elist .lvt{margin:6px 0 0;font-size:15px;max-width:72ch}
+#elist .eh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;font-weight:700}
+#elist .eh small{font-weight:400;font-size:14px;color:var(--mute)}
+#elist .ver{margin-top:10px;padding:14px 18px;border-radius:var(--rs);background:var(--paper);font-size:15px;max-width:72ch}
+#elist .ver p{margin:0 0 10px;white-space:pre-line}#elist .ver p:last-child{margin:0}
+button.tag{border:0;font-family:inherit;cursor:pointer;position:relative}
+button.tag::after{content:"";position:absolute;inset:-12px -4px}
+.cadh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:18px}.cadh h2{margin:0}
+.nform{align-items:start}
+.nform .dfil{margin:0}
+.nform textarea{min-height:0;field-sizing:content;max-height:300px;font-family:inherit;line-height:1.45}
+.nsug:empty{display:none}
+.nsug{align-items:center;font-size:13px;color:var(--mute)}
+.nsug .tip{font-weight:400;padding:0 14px;text-align:left}
+.nsug .tip small{color:var(--mute);margin-left:6px}
+.nmais>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.ngrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:6px}
+.nacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nform .nprint{position:relative;display:inline-flex;align-items:center;font-size:inherit;color:var(--ink);cursor:pointer}
+.nform .nprint input{position:absolute;inset:0;opacity:0;width:100%;min-height:0;height:100%;padding:0;cursor:pointer}
+.nform .nprint:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.ndica{color:var(--mute);font-size:13px}
+.nform .xprev{margin:0}.nform .xprev:empty,.nmsg:empty{display:none}
+.nmsg{margin:0;font-size:14px;font-weight:600}
+@media(max-width:600px){.ngrid{grid-template-columns:minmax(0,1fr)}.tip{padding:0 14px}}
+@media(pointer:coarse){.ndica{display:none}}
+#areas .row{grid-template-columns:7.5em minmax(0,1fr) auto}#areas .v{min-width:7.6em}#areas .v small{white-space:nowrap}
 /* questão de outro banco */
 .xb{margin-top:18px}
 .xb>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
@@ -903,40 +950,32 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 
 <section class="band pane" id="p_erros" role="tabpanel" aria-labelledby="t_erros" hidden><div class="wrap two">
   <section>
-    <h2>Caderno de erros</h2>
-    <form id="ef">
-      <label>Área<select id="e_area"></select></label>
-      <label>Tipo de erro<select id="e_tipo">
-        <option value="a">a · não sabia o conteúdo</option>
-        <option value="b">b · sabia, mas confundiu</option>
-        <option value="c">c · interpretei mal o enunciado</option>
-        <option value="d">d · desatenção</option>
-        <option value="e">e · acertei no chute</option>
-      </select></label>
-      <label>Tema<input id="e_tema" placeholder="ex.: pré-eclâmpsia" autocomplete="off"></label>
-      <label>Fonte<input id="e_fonte" placeholder="ex.: SES-PE 2026.2, q. 14" autocomplete="off"></label>
-      <label class="full">Pergunta do card (opcional)<input id="e_perg" placeholder="ex.: Qual o tratamento da bronquiolite viral aguda?" autocomplete="off"></label>
-      <label class="full">O que levar desta questão<input id="e_levar" placeholder="vira a resposta do card" autocomplete="off"></label>
-      <div class="full"><button class="btn pri" type="submit">Anotar erro</button></div>
+    <div class="cadh"><h2>Caderno de erros</h2><button class="btn" type="button" id="n_ir">Anotar outro erro</button></div>
+    <div id="elist">
+    <ul class="err" id="efila"></ul>
+    <form id="nf" class="nform" novalidate>
+      <div class="full dfil" id="n_kind" role="group" aria-label="O que você quer anotar"><button type="button" data-nk="x" aria-pressed="true">Questão de outro banco</button><button type="button" data-nk="e" aria-pressed="false">Só uma lição</button></div>
+      <label>Tema<input id="n_tema" placeholder="ex.: bronquiolite" autocomplete="off" enterkeyhint="next"></label>
+      <label>Área<select id="n_area"></select></label>
+      <div class="full tips nsug" id="n_sug" aria-label="Sugestões de tema"></div>
+      <label class="full">O que levar, em uma frase<textarea id="n_levar" rows="2" placeholder="ex.: bronquiolite sem hipoxemia é só suporte, sem broncodilatador" enterkeyhint="done"></textarea></label>
+      <div class="full"><span class="nl" id="n_tl">Por que errou?</span><div class="tips" id="n_tips" role="group" aria-labelledby="n_tl"></div></div>
+      <details class="full nmais" id="n_mais"><summary><span id="n_msum">Mais detalhes</span></summary>
+        <div class="ngrid">
+          <label data-so="x">Curso ou banco<input id="n_curso" list="n_cursos" placeholder="ex.: nome do curso" autocomplete="off"><datalist id="n_cursos"></datalist></label>
+          <label data-so="e">Fonte<input id="n_fonte" placeholder="ex.: SES-PE 2026.2, q. 14" autocomplete="off"></label>
+          <label data-so="x">Alternativa correta<input id="n_cert" placeholder="ex.: A) Amoxicilina" autocomplete="off"></label>
+          <label data-so="x">Alternativa que você marcou<input id="n_marc" placeholder="ex.: C) Ceftriaxona" autocomplete="off"></label>
+          <label class="full">Pergunta do card<input id="n_perg" placeholder="ex.: Qual o tratamento da bronquiolite?" autocomplete="off"></label>
+          <label class="full" data-so="x">Enunciado ou resumo<textarea id="n_enun" rows="3" placeholder="cole só se precisar dele no card"></textarea></label>
+        </div>
+      </details>
+      <div class="full xprev" id="n_prev"></div>
+      <div class="full nacts"><button class="btn pri" type="submit" id="n_ok">Anotar</button><label class="btn nprint" id="n_plab">Colocar print<input id="n_print" type="file" accept="image/*"></label><button class="btn" type="button" id="n_canc" hidden>Cancelar</button><small class="ndica">No computador, Ctrl+V cola o print.</small></div>
+      <p class="full nmsg" id="n_msg" role="status"></p>
     </form>
-    <details class="xb" id="xbox">
-      <summary>Questão de outro banco (curso, app, apostila)</summary>
-      <p class="xi">Errou uma questão fora do site? Anote aqui: ela vira card no mesmo pacote do Anki e entra no Desempenho. Cole só o necessário para estudar.</p>
-      <form id="xf">
-        <label>Curso ou banco<input id="x_curso" list="x_cursos" placeholder="ex.: nome do curso" autocomplete="off"><datalist id="x_cursos"></datalist></label>
-        <label>Área<select id="x_area"></select></label>
-        <label>Tema<input id="x_tema" list="x_temas" placeholder="escolha da lista ou escreva" autocomplete="off"><datalist id="x_temas"></datalist></label>
-        <label>Tipo de erro<select id="x_tipo"></select></label>
-        <label class="full">Enunciado ou resumo da questão<textarea id="x_enun" placeholder="cole o enunciado ou escreva um resumo do caso e da pergunta"></textarea></label>
-        <label>Alternativa que você marcou<input id="x_marc" placeholder="ex.: C) Ceftriaxona" autocomplete="off"></label>
-        <label>Alternativa correta<input id="x_cert" placeholder="ex.: A) Amoxicilina" autocomplete="off"></label>
-        <label class="full">Print da questão (opcional)<input id="x_print" type="file" accept="image/*"><span class="xprev" id="x_prev"></span></label>
-        <label class="full">O que levar (opcional)<input id="x_levar" placeholder="a lição em uma frase; sem ela, o card usa a alternativa correta" autocomplete="off"></label>
-        <p class="full alerta" id="x_msg" role="status" style="margin:0;font-size:14px"></p>
-        <div class="full"><button class="btn pri" type="submit">Anotar questão</button></div>
-      </form>
-    </details>
-    <ul class="err" id="elist"></ul>
+    <ul class="err" id="elista"></ul>
+    </div>
     <div class="nav"><button class="btn pri" id="ankiout" type="button">Baixar pacote do Anki</button><button class="btn" id="ankitxt" type="button">Arquivo de texto (Anki no PC)</button></div>
     <p class="bkinfo" id="ankiinfo" style="margin-top:8px;font-size:14px;color:var(--mute)"></p>
     <div id="ankimsg"></div>
@@ -944,7 +983,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <section>
     <h2>Acerto por área</h2>
     <div class="rows" id="areas"></div>
-    <p class="foot">Desde o início. Questões erradas e chutes viram cards no deck <b>Residência</b>; dos erros anotados à mão, só os de tipo a e b. Questões de outros bancos sempre viram card e contam aqui, a não ser que você escolha “Só o banco do site” na aba Desempenho.</p>
+    <p class="foot">Desde o início. Questões erradas e chutes viram cards no deck <b>Residência</b>; das lições avulsas, só as de tipo “Não sabia” e “Confundi”. Questões de outros bancos sempre viram card e contam aqui, a não ser que você escolha “Só o banco do site” na aba Desempenho.</p>
   </section>
 </div></section>
 
@@ -1169,7 +1208,7 @@ function nvAplicar(paths){
     else ok=false;
   }
   if(!ok)return false;
-  if(paths.some(p=>/(^|\/)(dias|respostas|refeitas)\//.test(p)))acertaDias();
+  if(paths.some(p=>/(^|\/)(dias|respostas|refeitas)\//.test(p))){acertaDias();plVelho=true}
   NV.redes={pl:pl||(NV.redes&&NV.redes.pl),ex:ex||(NV.redes&&NV.redes.ex)};
   if(nvDigitando())return true; /* escrevendo num campo: redesenha quando sair dele, para não apagar o que está digitando */
   nvRedesenha();return true;
@@ -1336,10 +1375,22 @@ const diaR=r=>r.pl||r.data;
 const baseDia=()=>hoje<PLANO.inicio?PLANO.inicio:hoje;
 /* dia livre: domingo e, na semana de AV, também o sábado (nela é só o Anki, que no fim de semana é opcional) */
 const diaLivre=(s,i)=>i===6||i===5&&!!(s&&s.av);
+/* algo marcado no dia: a mesma conta em Sua semana, Calendário e Usuário */
+const algoEm=v=>!!(v&&(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo));
+/* meta de questões do dia: a do plano ou, quando a lista daquele dia saiu menor (banco repartido ou acabando), o tamanho dela, guardado em dias/<data>.m */
+const metaDia=(s,i,v)=>{const b=i<5?porDe(s,i):s&&s.sabado&&!s.av?(s.sabado.porDia||5):0;return v&&v.m!=null?Math.min(b,+v.m):b};
+/* questões do dia cumpridas: a meta do dia, sem as atrasadas nem as pedidas a mais; semana sem questões do banco: pelo menos uma, digitada à mão */
+const qOk=(s,i,v)=>!!v&&(v.m===0||(+v.q||0)>=Math.max(1,metaDia(s,i,v)));
+/* guarda o tamanho da lista do dia aberto quando ela é menor que a meta: sem isso, a aba Hoje dava o dia como feito e o Calendário, a sequência e os dias adiantados não */
+function fixaMeta(k){
+  const v=dias[k];if(!IDX||k!==alvo()||!algoEm(v)||v.m!=null&&(+v.q||0)>=v.m)return;
+  const o=doDia();if(!o.c)return;const b=metaDia(o.s,o.dow),n=o.lista.length;if(n<b?v.m===n:v.m==null)return;
+  const x={...v,d:k};if(n<b)x.m=n;else delete x.m;dias[k]=x;save("dias/"+k,x);
+}
 const temDia=k=>{const s=pd(k)>=ini?semana(mon(pd(k))):null;return !!s&&!diaLivre(s,(pd(k).getDay()+6)%7)};
 /* cumprido de verdade: o dia está feito e as questões previstas também (feito() aceita qualquer número de questões) */
 function completo(k){const s=semana(mon(pd(k))),i=(pd(k).getDay()+6)%7,v=dias[k]||{};if(!s||!feito(i,v,s))return false;
-  return (+v.q||0)>=(i<5?porDe(s,i):s.sabado&&!s.av?(s.sabado.porDia||5):0)}
+  return (+v.q||0)>=metaDia(s,i,v)}
 const vizinho=(k,p)=>{for(let j=1;j<4;j++){const x=ds(add(pd(k),p*j));if(x<baseDia())return null;if(temDia(x))return x}return null};
 const adiantados=()=>Object.keys(dias).filter(k=>(hoje<PLANO.inicio?k>=PLANO.inicio:k>hoje)&&temDia(k)&&completo(k)).sort();
 /* próximo dia a fazer: o que vem depois do último já cumprido */
@@ -1371,18 +1422,20 @@ function extraDe(k){const x=(lsJ(EXK())||{})[k];return x?Math.max(0,feitasDe(k)>
 function extraMais(){const k=alvo();extra++;lsSet(EXK(),JSON.stringify({...(lsJ(EXK())||{}),[k]:{n:extra,b:feitasDe(k)}}))}
 const semDe=k=>{const m=mon(pd(k));return m<ini?new Date(ini):m};
 function irDia(k){if(!k)return;alvoSel=k;extra=extraDe(k);cur=semDe(k);diaAb=null;render();renderQ()}
-const feito=(i,v,s)=>s&&s.av?i<5&&!!v.anki:i<5?!!(v.anki&&(diaZero(s,i)||+v.q>0&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||+v.q>0)&&(!(s&&s.sim)||v.sim)):false;
+const feito=(i,v,s)=>s&&s.av?i<5&&!!v.anki:i<5?!!(v.anki&&(diaZero(s,i)||qOk(s,i,v)&&v.erros&&(!teoDia(s,i)||v.teo))):i===5?!!(v.rev&&(!(s&&s.sabado)||qOk(s,i,v))&&(!(s&&s.sim)||v.sim)):false;
 /* meta da semana: questões por dia × 5 dias úteis + as do sábado; semana de AV não tem meta */
 const metaSem=s=>s&&!s.av?(s.banco?[0,1,2,3,4].reduce((a,i)=>a+porDe(s,i),0):0)+(s.sabado?(s.sabado.porDia||5):0)+(s.sim?s.sim.n:0):0;
+const metaQ=s=>s&&s.av?0:metas.qSem??metaSem(s);
 function figs(){
   const s=semana(cur);
   for(let i=0;i<7;i++){
     const d=ds(add(cur,i)),v=dias[d]||{},f=feito(i,v,s),sp=$("s_"+d);if(!sp)continue;
-    const algo=!!(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo);
+    const algo=algoEm(v);
     sp.className=f?"ok":"";sp.textContent=f?"✓":diaLivre(s,i)?"livre":algo?"parcial":d===hoje?"hoje":"";
     sp.closest(".day").classList.toggle("feito",f);
     sp.parentNode.setAttribute("aria-label",`${DNL[i]}, ${add(cur,i).getDate()}${f?", feito":algo?", parcial":""}`);
   }
+  {const lb=$("lemb"),t=pd(hoje);if(lb&&feito((t.getDay()+6)%7,dias[hoje]||{},semana(mon(t))))lb.remove()}
   renderTL();renderHoje();fogoAtualiza();
 }
 /* ---- Aba Hoje: o que fazer hoje, em passos numerados (sempre o dia de hoje, qualquer que seja a semana aberta abaixo) ---- */
@@ -1412,6 +1465,11 @@ function festaDia(ch){
   o.addEventListener("click",()=>{o.remove();if($("p_hoje").hidden)$("t_hoje").click();const x=document.querySelector("#hj .hjfim");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})});
   document.body.appendChild(o);setTimeout(()=>o.remove(),7000);
 }
+/* quantos erros do dia ainda esperam o toque do "por que errou" */
+function errSub(K){
+  const E=Object.values(erros).filter(e=>diaR(e)===K),n=E.filter(semTipo).length;
+  return n?`<b>${n===1?"1 erro":n+" erros"} sem o motivo.</b> É um toque em cada, no caderno ou logo abaixo da questão.`:E.length?"Os erros de hoje já estão no caderno, com o motivo.":"Os erros entram lá sozinhos. Falta só dizer por que errou, com um toque.";
+}
 function renderHoje(){
   const B=$("hj");if(!B)return;
   const ae=document.activeElement,foco=ae&&B.contains(ae)?(ae.dataset.k?'[data-k="'+ae.dataset.k+'"]':ae.dataset.hj?'[data-hj="'+ae.dataset.hj+'"]':null):null;
@@ -1426,15 +1484,16 @@ function renderHoje(){
     const curta=!!(o&&o.c&&o.lista.length<meta),acabou=curta&&!o.resta,m=curta?o.lista.length:o&&o.c?Math.max(o.lista.length,meta):meta;
     if(curta&&!m){P.push({ok:true,t:"Questões"+(area?" de "+nome(area):""),sub:(acabou?"Acabaram as questões novas desta área, e não há":"As questões novas estão repartidas para durar até a prova, e hoje não há")+" questões para refazer hoje. Use o tempo para a teoria"+(acabou?" ou faça questões de outra área na aba Treino.":"; se quiser questões, peça mais na lista abaixo."),a:""});return}
     const nr=o&&o.redo?o.lista.filter(id=>o.redo.has(id)).length:0,nn=o&&o.lista?o.lista.length-nr:0;
-    P.push({ok:m?q>=m:q>0,t:"Questões"+(area?" de "+nome(area):""),
-      sub:m?(nr?`Hoje: ${nn} ${nn===1?"nova":"novas"} e ${nr} para refazer (erradas, chutadas ou com dúvida: voltam em 7 dias e, acertando com certeza, em 30 e 90). `:"")+(acabou?"São as últimas questões desta área no banco. ":curta?"Com o banco repartido até a prova, hoje são só estas; o resto do tempo vai para a teoria. ":"")+"A correção vem na hora, e o que você errar ou chutar vai sozinho para o caderno.":"Sem meta de questões. Se fizer em outro lugar, anote no dia, em Sua semana.",
+    const md=metaDia(s,dow,v),alem=o&&o.c&&md&&m>md?m-md:0; /* além da meta do dia: atrasadas, pedidas a mais ou o resto de um caso */
+    P.push({ok:qOk(s,dow,{...v,q}),t:"Questões"+(area?" de "+nome(area):""),
+      sub:m?(alem&&o.atr?`A meta de hoje é ${md}; as outras ${alem} são de dias anteriores e não seguram o dia. `:"")+(nr?`Hoje: ${nn} ${nn===1?"nova":"novas"} e ${nr} para refazer (erradas, chutadas ou com dúvida: voltam em 7 dias e, acertando com certeza, em 30 e 90). `:"")+(acabou?"São as últimas questões desta área no banco. ":curta?"Com o banco repartido até a prova, hoje são só estas; o resto do tempo vai para a teoria. ":"")+"A correção vem na hora, e o que você errar ou chutar vai sozinho para o caderno.":"Sem meta de questões. Se fizer em outro lugar, anote no dia, em Sua semana.",
       a:`<span class="hjq">${q} de ${m||"–"}</span><button class="btn${m&&q<m?" pri":""}" type="button" data-hj="q">${q&&m&&q>=m?"Ver respostas":"Responder"}</button>`});
   };
   if(dow<5){
     P.push({ok:!!v.anki,t:"Revisões do Anki",sub:s&&s.av?"Semana de AV: só as revisões do dia, sem cards novos.":"As revisões do dia e "+novosDe(s)+" cards novos do Osler.",a:chk("anki","Feito")});
     {const x=teoDia(s,dow);if(x&&!diaZero(s,dow))P.push({ok:!!v.teo,t:"Teoria · "+teoH(x),sub:x.f?"Revisão dos seus pontos fracos: <b>"+esc(teoTxt(x))+"</b>. Releia a teoria desses temas e os seus erros neles no caderno.":"<b>"+esc(teoTxt(x))+"</b> ("+teoVolta(x)+"). "+(x.i&&x.i.length?"As questões vêm deste assunto primeiro.":"O banco ainda não tem questões deste assunto: elas vêm dos que você já estudou."),a:chk("teo","Feito")})}
     if(!(s&&s.av)&&!diaZero(s,dow))passoQ(porDe(s,dow));
-    if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:"Abra o caderno e escolha o tipo de cada erro. Eles já entraram lá sozinhos.",a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
+    if(!(s&&s.av)&&!diaZero(s,dow))P.push({ok:!!v.erros,t:"Caderno de erros",sub:errSub(K),a:`<button class="btn" type="button" data-hj="erros">Abrir caderno</button>`+chk("erros","Feito")});
   }else if(dow===5){
     if(s&&s.sim&&!s.av)P.push({ok:!!v.sim,t:"Simulado de "+s.sim.n+" questões",sub:"As 5 áreas misturadas, em "+Math.round(s.sim.n*2.4)+" minutos, sem ver o gabarito até entregar. Este passo fica marcado sozinho no fim.",
       a:`<button class="btn${v.sim?"":" pri"}" type="button" data-hj="sim">${v.sim?"Ver resultado":"Começar simulado"}</button>`+chk("sim","Feito")});
@@ -1475,7 +1534,7 @@ $("hj").addEventListener("click",ev=>{
   else if(b.dataset.hj==="dep")irDia(vizinho(alvo(),1));
   else if(b.dataset.hj==="prox")irDia(proxDia(alvo()));
   else if(b.dataset.hj==="sim"){const sm=(semana(mon(pd(alvo())))||{}).sim;if(sm){pvN=sm.n;pvA="";pvMin=2.4}aba("tr");renderTreino();renderProva();setTimeout(()=>{const x=$("pvbox");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)}
-  else if(b.dataset.hj==="erros"){aba("erros");const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})}
+  else if(b.dataset.hj==="erros"){cur=semDe(alvo());render();aba("erros");const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})}
 });
 function renderPrep(){
   if(PREP.every(p=>prepOk(p[0]))){$("prep").innerHTML="";return}
@@ -1491,44 +1550,162 @@ const paraCard=e=>!e.card&&!retirada(e)&&(doBanco(e)||e.ext||e.tipo==="a"||e.tip
 /* questão de outro banco (curso de fora): e.ext=1, curso, enun, marc, cert, print (dataURL jpeg pequeno), levar opcional; sempre vira card */
 const cursosX=()=>[...new Set(Object.values(erros).filter(e=>e.ext&&e.curso).sort((a,b)=>b.t-a.t).map(e=>e.curso))];
 const soSite=()=>lsGet(LS+"_desfil")==="site";
-let errAdiar=false;
-$("elist").addEventListener("focusout",()=>setTimeout(()=>{if(errAdiar&&!$("elist").contains(document.activeElement))renderErros()},0));
+let errAdiar=false,errPtr=false,errFila={k:"",s:new Set()},errAb="",errOut=false;
+const XV=new Map(),LVA=new Set(); /* questões abertas no caderno; caixas "o que levar" abertas */
+/* por que errou, em um toque. As letras são as de sempre: os erros antigos continuam valendo */
+const ERT=[["a","Não sabia"],["b","Confundi"],["c","Li mal"],["d","Desatenção"],["e","Chutei certo"]];
+const ertDe=k=>(ERT.find(x=>x[0]===k)||["","sem tipo"])[1];
+const respDe=e=>[ref[e.fonte],resp[e.fonte]].find(r=>r&&r.erro===e.id);
+/* questão do banco respondida errada não oferece "Chutei certo" */
+const tipsH=e=>{const r=respDe(e);return`<div class="tips" role="group" aria-label="Por que errou?">${ERT.filter(([k])=>k!=="e"||e.tipo==="e"||!(r&&!r.acertou)).map(([k,t])=>`<button class="tip" type="button" data-tid="${esc(e.id)}" data-tip="${k}" title="${esc(TIPO_ERRO[k])}" aria-pressed="${e.tipo===k}">${t}</button>`).join("")}</div>`};
+const lvH=(e,ab,ph)=>`<details class="mlv" data-lv="${esc(e.id)}"${ab||LVA.has(e.id)?" open":""}><summary>${e.levar?"Reescrever a lição":"Escrever a lição"}</summary><textarea data-eid="${esc(e.id)}" data-f="levar" rows="2" enterkeyhint="done" placeholder="${ph||"a lição em uma frase"}" aria-label="O que levar desta questão">${esc(e.levar)}</textarea></details>`;
+document.addEventListener("toggle",ev=>{const d=ev.target;if(!d.matches||!d.matches("details[data-lv]"))return;d.open?LVA.add(d.dataset.lv):LVA.delete(d.dataset.lv)},true);
+document.addEventListener("click",ev=>{
+  const s=ev.target.closest&&ev.target.closest(".mlv>summary");
+  if(s){const d=s.parentNode;if(!d.open)setTimeout(()=>{const t=d.querySelector("textarea");if(d.open&&t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},0);return}
+  const b=ev.target.closest&&ev.target.closest("[data-tid]");if(b)tipoErro(b.dataset.tid,b.dataset.tip);
+});
+/* Enter grava (a lição é uma frase); Shift+Enter quebra a linha */
+document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing&&ev.target.matches&&ev.target.matches(".mlv textarea")){ev.preventDefault();const d=ev.target.closest("details");ev.target.blur();LVA.delete(d.dataset.lv);d.open=false}});
+function tipoErro(id,k){
+  const v=erros[id];if(!v||v.tipo===k)return;
+  const e={...v,tipo:k};erros[id]=e;save("erros/"+id,e);if(errAb===id)errAb="";
+  document.querySelectorAll("[data-tid]").forEach(b=>{if(b.dataset.tid===id)b.setAttribute("aria-pressed",b.dataset.tip===k)});
+  errPtr=false;renderErros();if(e.ext)renderAreas();else renderRev();renderHoje();
+}
+/* com o mouse ou o dedo apertado na lista, redesenhar trocaria o botão no meio do clique: espera soltar */
+const errSolta=()=>{if(errPtr)setTimeout(()=>{errPtr=false;if(errAdiar)renderErros()},120)};
+$("elist").addEventListener("pointerdown",()=>{errPtr=true});
+addEventListener("pointerup",errSolta);addEventListener("pointercancel",errSolta);
+$("elist").addEventListener("focusout",()=>setTimeout(()=>{if(errAdiar&&!naLista())renderErros()},0));
+const naLista=()=>{const a=document.activeElement;return!!(a&&a.closest("#elist .err"))}; /* o formulário fica entre a fila e a lista, mas não segura o redesenho */
+const semTipo=e=>!e.tipo;
+function linhaErro(e,fila){
+  const b=doBanco(e),r=b&&respDe(e),ret=retirada(e),falta=!b&&!e.levar&&!e.cert,edita=!e.card&&!ret;
+  return`<li><div>${fila||errAb===e.id?"":`<button class="tag" type="button" data-muda="${esc(e.id)}" title="Trocar o tipo" aria-label="Tipo: ${esc(ertDe(e.tipo))}. Trocar">${esc(ertDe(e.tipo))}</button>`}${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}${ret?'<span class="tag">retirada</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${r&&r.marcada&&!r.acertou?` · marcou ${esc(r.marcada)}, era ${esc(r.correta)}`:""}${ret?" · saiu do banco: a regra mudou depois da prova":""}</div>${e.ext?xResumo(e):""}${XV.has(e.id)?XV.get(e.id):""}${e.levar&&!ret&&!LVA.has(e.id)?`<p class="lvt"><b>Levar:</b> ${esc(e.levar)}</p>`:""}${fila||errAb===e.id?tipsH(e):""}${falta&&edita?lvH(e,true,"falta isto para virar card"):""}<div class="lks">${edita&&!falta?lvH(e,false):""}${b&&IDX&&IDM[e.fonte]?`<button class="lk" type="button" data-ver="${esc(e.id)}" aria-expanded="${XV.has(e.id)}">${XV.has(e.id)?"Esconder questão":"Ver questão"}</button>`:""}${b?"":`<button class="lk" type="button" data-edita="${esc(e.id)}">Editar tudo</button>`}</div></div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`;
+}
 function renderErros(){
-  const a=$("e_area");
-  if(!a.options.length)a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
-  const s=semana(cur);if(s&&document.activeElement!==a)a.value=s.area;
-  const fim=ds(add(cur,6)),c=ds(cur);
-  const l=Object.values(erros).filter(e=>{const d=diaR(e);return d>=c&&d<=fim||c===PLANO.inicio&&d<c}).sort((x,y)=>x.t-y.t);
-  const pend=Object.values(erros).filter(paraCard).length;
+  const fim=ds(add(cur,6)),c=ds(cur),T=Object.values(erros);
+  const l=T.filter(e=>{const d=diaR(e);return d>=c&&d<=fim||c===PLANO.inicio&&d<c}).sort((x,y)=>y.t-x.t);
+  const pend=T.filter(paraCard).length;
   $("ankiinfo").textContent=(pend?"Fila do Anki: "+pend+(pend>1?" erros ainda sem card. ":" erro ainda sem card. "):"Fila do Anki vazia. ")+"O pacote abre no Anki do PC, no AnkiDroid e no app do iPhone.";
   $("ankiout").disabled=$("ankitxt").disabled=!pend;
-  renderFilaHoje();renderXForm();
-  /* com o cursor num campo da lista (escrevendo o "o que levar", escolhendo o tipo), redesenhar a lista apagaria o campo
-     que acabou de ser clicado: espera o foco sair da lista */
-  const fa=document.activeElement;if(fa&&fa!==document.body&&fa.tagName!=="BUTTON"&&$("elist").contains(fa)){errAdiar=true;return}errAdiar=false; /* o × clicado fica com o foco: não é campo, pode redesenhar */
-  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}${retirada(e)?'<span class="tag">retirada</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${retirada(e)?" · saiu do banco: a regra mudou depois da prova":e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
+  renderFilaHoje();notaInit();
+  /* com o cursor num campo da lista (escrevendo o "o que levar"), redesenhar apagaria o campo: espera o foco sair */
+  if(errPtr||nvDigitando()&&naLista()){errAdiar=true;return}errAdiar=false;
+  /* a fila de classificar fica parada enquanto a pessoa toca: quem ganha tipo continua no lugar, para o toque seguinte não cair em outro erro */
+  if(errFila.k!==c){errFila={k:c,s:new Set()};errOut=false;errAb=""}
+  const daSem=new Set(l.map(e=>e.id)),fora=T.filter(e=>semTipo(e)&&!daSem.has(e.id));
+  [...l,...(errOut?fora:[])].forEach(e=>{if(semTipo(e))errFila.s.add(e.id)});
+  const F=T.filter(e=>errFila.s.has(e.id)).sort((x,y)=>y.t-x.t),R=l.filter(e=>!errFila.s.has(e.id)),n=F.filter(semTipo).length,h=[],q=[];
+  if(F.length){q.push(`<li class="eh"><span>${n?`${n===1?"Falta 1 erro":"Faltam "+n+" erros"}: por que errou?`:"Tudo classificado."}${n?" <small>Um toque em cada.</small>":""}</span>${n?"":errFeito()}</li>`);F.forEach(e=>q.push(linhaErro(e,true)))}
+  if(!errOut&&fora.length)q.push(`<li class="eh"><small>${fora.length===1?"1 erro de outra semana ainda sem tipo.":fora.length+" erros de outras semanas ainda sem tipo."}</small><button class="lk" type="button" data-fora="1">Mostrar</button></li>`);
+  if(R.length){h.push(`<li class="eh"><span>Já anotados nesta semana</span></li>`);R.forEach(e=>h.push(linhaErro(e,false)))}
+  if(!l.length&&!F.length)h.push(`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`);
+  const a=document.activeElement,foco=naLista()?["tid","tip","muda","ver","fora"].filter(k=>k in a.dataset).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join(""):"";
+  pintaLista($("efila"),q);pintaLista($("elista"),h);
+  if(foco&&!naLista()){const z=$("elist").querySelector(foco);if(z)z.focus({preventScroll:true})}
 }
+/* fila zerada: o passo do dia pode ser marcado aqui mesmo */
+function errFeito(){
+  const K=alvo(),s=semana(mon(pd(K))),w=(pd(K).getDay()+6)%7;
+  if(!s||s.av||w>4||diaZero(s,w))return"";
+  return`<label class="chk"><input type="checkbox" data-d="${K}" data-k="erros"${(dias[K]||{}).erros?" checked":""}><span>Marcar o caderno do dia como feito</span></label>`;
+}
+$("elist").addEventListener("click",async ev=>{
+  errPtr=false;const b=ev.target.closest("button");if(!b)return;const D=b.dataset;
+  if(D.muda){errAb=D.muda;renderErros();const z=$("elist").querySelector(`[data-tid="${CSS.escape(D.muda)}"]`);if(z)z.focus({preventScroll:true});return}
+  if(D.fora){errOut=true;renderErros();return}
+  if(D.edita){notaEdita(D.edita);return}
+  if(D.ver){
+    if(XV.delete(D.ver)){renderErros();return}
+    const e=erros[D.ver],m=e&&IDM[e.fonte];if(!m)return;
+    try{await edicao(m.p,m.e);const q=full(e.fonte),r=respDe(e),A=q.alternativas,al=(t,L)=>L&&A[L]?`<p><b>${t} ${esc(L)}:</b> ${esc(A[L])}</p>`:"";
+      XV.set(e.id,`<div class="ver"><p>${esc(q.enunciado)}</p>${q.imagens.map(s=>s.startsWith("data:image/")?`<img class="xp" src="${esc(s)}" alt="Figura da questão" loading="lazy">`:"").join("")}${r&&!r.acertou?al("Você marcou",r.marcada):""}${al("Certa",q.gabarito)}</div>`)}
+    catch(err){st("Não consegui abrir a questão. Confira a internet.");return}
+    renderErros();
+  }
+});
 /* resumo da questão de outro banco na lista do caderno */
 function xResumo(e){
   const en=String(e.enun||""),cx=en.length>280?en.slice(0,280).trimEnd()+"…":en;
-  return `${cx?`<div class="xq">${esc(cx)}</div>`:""}<div class="m">${e.marc?"Você marcou: "+esc(e.marc)+" · ":""}Correta: ${esc(e.cert||"–")}</div>${e.print?`<img class="xp" src="${esc(e.print)}" alt="Print da questão" loading="lazy">`:""}`;
+  return `${cx?`<div class="xq">${esc(cx)}</div>`:""}${e.marc||e.cert?`<div class="m">${[e.marc?"Você marcou: "+esc(e.marc):"",e.cert?"Correta: "+esc(e.cert):""].filter(Boolean).join(" · ")}</div>`:""}${e.print?`<img class="xp" src="${esc(e.print)}" alt="Print da questão" loading="lazy">`:""}`;
 }
-/* formulário "Questão de outro banco": listas de área, tipo, temas do banco do site e cursos já usados */
-function renderXForm(){
-  const a=$("x_area"),tp=$("x_tipo");
-  if(!a.options.length){a.innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");const s=semana(cur);if(s)a.value=s.area}
-  if(!tp.options.length)tp.innerHTML=$("e_tipo").innerHTML;
-  $("x_cursos").innerHTML=cursosX().map(c=>`<option value="${esc(c)}"></option>`).join("");
-  if(!$("x_curso").value&&document.activeElement!==$("x_curso"))$("x_curso").value=cursosX()[0]||"";
-  xTemas();
+/* ---- Anotar erro: um formulário só, nada obrigatório além de uma coisa escrita (ou um print) ----
+   tipo "x" = questão de outro banco (e.ext, entra no Desempenho); "e" = só uma lição (não conta como questão) */
+const N={k:"x",tipo:"",print:"",ed:"",ini:false,ok:0},NCAMPOS=["tema","levar","curso","fonte","cert","marc","perg","enun"];
+const nv=k=>$("n_"+k).value.trim();
+function notaInit(){
+  $("n_cursos").innerHTML=cursosX().map(c=>`<option value="${esc(c)}"></option>`).join("");
+  if(N.ini||!pronto)return;N.ini=true;
+  $("n_area").innerHTML=AREAS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join("");
+  const s=semana(cur);if(s)$("n_area").value=s.area;
+  N.k=lsGet(LS+"_ntipo"+PS())==="e"?"e":"x";$("n_curso").value=cursosX()[0]||"";
+  /* rascunho: no celular, trocar de app para copiar a questão pode recarregar a página */
+  let r=null;try{r=JSON.parse(lsGet(LS+"_nrasc"+PS()))}catch(e){}
+  if(r&&r.v){NCAMPOS.forEach(k=>{if(r.v[k])$("n_"+k).value=r.v[k]});if(r.area)$("n_area").value=r.area;N.tipo=r.tipo||"";if(r.k)N.k=r.k}
+  notaPinta();notaSug();
 }
-function xTemas(){
-  if(!IDX)return;const ar=$("x_area").value;if(xTemas.de===IDX&&xTemas.ar===ar)return;xTemas.de=IDX;xTemas.ar=ar; /* a lista só muda com a área */
-  /* os subtemas do banco (mais específicos); sem subtema, o tema */
-  const T=[...new Set(IDX.filter(q=>q.a===ar).map(q=>q.s&&q.s!==OUT?q.s:q.t).filter(t=>t&&t!==OUT))].sort((x,y)=>x.localeCompare(y,"pt"));
-  $("x_temas").innerHTML=T.map(t=>`<option value="${esc(t)}"></option>`).join("");
+function notaPinta(){
+  document.querySelectorAll("[data-nk]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.nk===N.k);b.disabled=!!N.ed&&b.dataset.nk!==N.k});
+  document.querySelectorAll("#nf [data-so]").forEach(x=>{x.hidden=x.dataset.so!==N.k});
+  $("n_tips").innerHTML=ERT.map(([k,t])=>`<button class="tip" type="button" data-nt="${k}" title="${esc(TIPO_ERRO[k])}" aria-pressed="${N.tipo===k}">${t}</button>`).join("");
+  $("n_prev").innerHTML=N.print&&N.k==="x"?`<img src="${esc(N.print)}" alt="Prévia do print"><button class="btn" type="button" id="n_tira">Tirar print</button>`:"";
+  $("n_plab").hidden=N.k!=="x";$("n_canc").hidden=!N.ed;$("n_ok").textContent=N.ed?"Salvar":"Anotar";
+  notaSum();
 }
-let xPrint="";
+const notaSum=()=>{const c=N.k==="x"?nv("curso"):nv("fonte");$("n_msum").textContent="Mais detalhes"+(c?" · "+c:" (opcional)")};
+const notaMsg=(t,ruim)=>{$("n_msg").textContent=t;$("n_msg").classList.toggle("alerta",!!ruim)};
+function notaRasc(){
+  if(N.ed)return;const v={};NCAMPOS.forEach(k=>{const x=$("n_"+k).value;if(x&&k!=="curso")v[k]=x});
+  if(Object.keys(v).length||N.tipo)lsSet(LS+"_nrasc"+PS(),JSON.stringify({v:{...v,curso:nv("curso")},area:$("n_area").value,tipo:N.tipo,k:N.k}));
+  else try{localStorage.removeItem(LS+"_nrasc"+PS())}catch(e){}
+}
+/* temas: aulas do currículo (nomes completos) e subtemas do banco. Escolher um já preenche a área */
+let nTemas=null,nTemasDe=null;
+function temasTodos(){
+  if(nTemas&&nTemasDe===IDX)return nTemas;
+  const L=[],vis=new Set(),poe=(a,n,x)=>{const k=a+"|"+semAc(n);if(!n||vis.has(k))return;vis.add(k);L.push({a,n,w:semAc(n).split(/[^a-z0-9]+/).filter(Boolean),x:semAc(x||"").split(/[^a-z0-9]+/).filter(Boolean)})};
+  Object.entries(CURR).forEach(([a,G])=>G.forEach(([t,A])=>A.forEach(z=>{const p=z.split("|");poe(a,p[0],p[1]+" "+t)})));
+  if(IDX)IDX.forEach(q=>{if(!q.x&&q.s&&q.s!==OUT)poe(q.a,nomeMat(q.s),q.t)});
+  const df={};L.forEach(z=>new Set(z.w).forEach(w=>df[w]=(df[w]||0)+1));L.forEach(z=>z.df=df);
+  nTemasDe=IDX;return nTemas=L;
+}
+function temasBusca(q){
+  const P=semAc(q).split(/[^a-z0-9]+/).filter(Boolean);if(!P.length||P.join("").length<2)return[];
+  const ar=$("n_area").value;
+  return temasTodos().map(z=>{let s=0;for(const p of P){const i=z.w.findIndex(w=>w.startsWith(p));if(i>=0)s+=i===0?4:3;else if(z.x.some(w=>w.startsWith(p)))s+=1;else return null}return{z,s:s+(z.a===ar?.5:0)-z.w.length/50}})
+    .filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.z);
+}
+/* palavras que aparecem em qualquer questão e não dizem o tema */
+/* sem tema escrito: procura no texto da lição ou do enunciado palavras raras que dão nome a um tema */
+const GENER=new Set("aguda agudo agudas agudos cronica cronico cronicas cronicos precoce normal normais tardia grave graves geral gerais doenca doencas sindrome sindromes tratamento diagnostico manejo avaliacao infeccao infeccoes complicacoes adulto idoso crianca criancas lactente gestante gestacao mulher homem primaria secundaria primario secundario paciente saude exame exames sinais risco clinica clinico".split(" "));
+function temasTexto(t){
+  const W=new Set(semAc(t.slice(0,4000)).split(/[^a-z0-9]+/).filter(w=>w.length>4&&!GENER.has(w)));if(!W.size)return[];
+  return temasTodos().map(z=>({z,s:z.w.reduce((a,w,i)=>a+(w.length>4&&W.has(w)?(i?1:1.5)/z.df[w]:0),0)-z.w.length/100})).filter(x=>x.s>=.28).sort((a,b)=>b.s-a.s).slice(0,3).map(x=>x.z);
+}
+let nSug=[];
+function notaSug(){
+  const t=nv("tema"),ex=t&&temasTodos().some(z=>semAc(z.n)===semAc(t)&&z.a===$("n_area").value);let rot="";
+  if(ex)nSug=[];
+  else if(t)nSug=temasBusca(t);
+  else{const x=nv("levar")+" "+nv("enun");nSug=x.trim()?temasTexto(x):[];
+    if(nSug.length)rot="Tema: ";
+    else if(!x.trim()){const vis=new Set();nSug=Object.values(erros).filter(e=>!doBanco(e)&&e.tema).sort((a,b)=>b.t-a.t).filter(e=>{const k=e.area+semAc(e.tema);return!vis.has(k)&&vis.add(k)}).slice(0,3).map(e=>({a:e.area,n:e.tema}));if(nSug.length)rot="Últimos: "}}
+  $("n_sug").innerHTML=nSug.length?(rot?`<span>${rot}</span>`:"")+nSug.map((z,i)=>`<button class="tip" type="button" data-ns="${i}">${esc(z.n)}<small>${esc(nome(z.a))}</small></button>`).join(""):"";
+}
+function notaTema(z){$("n_tema").value=z.n;$("n_area").value=z.a;notaSug();notaRasc();$("n_levar").focus()}
+function notaLimpa(){
+  N.ed="";N.tipo="";N.print="";$("n_print").value="";NCAMPOS.forEach(k=>{if(k!=="curso")$("n_"+k).value=""});
+  $("n_curso").value=cursosX()[0]||$("n_curso").value;$("n_mais").open=false;notaPinta();notaSug();notaRasc();
+}
+function notaEdita(id){
+  const e=erros[id];if(!e)return;
+  N.ed=id;N.k=e.ext?"x":"e";N.tipo=e.tipo||"";N.print=e.print||"";
+  NCAMPOS.forEach(k=>{$("n_"+k).value=e[k]||""});$("n_area").value=e.area;$("n_mais").open=true;
+  notaPinta();notaSug();notaMsg("Editando: "+(e.tema||"sem tema"));
+  $("nf").scrollIntoView({behavior:"smooth",block:"center"});$("n_tema").focus({preventScroll:true});
+}
 /* print: reduz para JPEG pequeno (até ~90 mil caracteres), para caber no navegador e na nuvem */
 function printDe(f){return new Promise((ok,no)=>{
   const u=URL.createObjectURL(f),im=new Image();
@@ -1538,29 +1715,49 @@ function printDe(f){return new Promise((ok,no)=>{
       s=c.toDataURL("image/jpeg",.7);if(s.length<=90000)break;k*=.8}
     s.length<=90000?ok(s):no(new Error("grande"))};
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("imagem"))};im.src=u})}
-$("x_area").addEventListener("change",xTemas);
-$("x_tema").addEventListener("focus",()=>{if(!$("x_temas").options.length)xTemas()});
-$("x_print").addEventListener("change",async()=>{
-  const f=$("x_print").files[0];xPrint="";$("x_prev").innerHTML="";$("x_msg").textContent="";if(!f)return;
-  try{xPrint=await printDe(f);$("x_prev").innerHTML=`<img src="${xPrint}" alt="Prévia do print"><button class="btn" type="button" id="x_tira">Tirar print</button>`}
-  catch(e){$("x_print").value="";$("x_msg").textContent="Não consegui usar essa imagem. Tente um print menor ou em PNG/JPG."}
+async function notaPrint(f){
+  if(!f)return;const ed=N.ed;
+  try{const p=await printDe(f);if(N.ed!==ed)return;N.print=p;N.k="x";notaPinta();notaMsg("Print colocado.")}
+  catch(e){$("n_print").value="";notaMsg("Não consegui usar essa imagem. Tente um print menor ou em PNG/JPG.",1)}
+}
+$("n_ir").addEventListener("click",()=>{$("nf").scrollIntoView({behavior:"smooth",block:"center"});$("n_tema").focus({preventScroll:true})});
+$("n_print").addEventListener("change",()=>notaPrint($("n_print").files[0]));
+/* colar o print em qualquer lugar da aba. Texto copiado junto com imagem (Word, site) continua colando como texto */
+document.addEventListener("paste",ev=>{
+  if($("p_erros").hidden||!ev.clipboardData||N.ed&&N.k==="e")return;
+  const D=ev.clipboardData,f=[...D.items].filter(i=>i.kind==="file"&&/^image\//.test(i.type)).map(i=>i.getAsFile())[0];
+  if(!f||D.getData("text/plain").trim())return;ev.preventDefault();notaPrint(f);
 });
-$("x_prev").addEventListener("click",ev=>{if(ev.target.id!=="x_tira")return;xPrint="";$("x_print").value="";$("x_prev").innerHTML=""});
-$("xf").addEventListener("submit",ev=>{
-  ev.preventDefault();
-  const v=k=>$("x_"+k).value.trim(),M=$("x_msg");
-  if(!v("curso")){M.textContent="Escreva o nome do curso ou banco.";$("x_curso").focus();return}
-  if(!v("tema")){M.textContent="Escolha ou escreva o tema.";$("x_tema").focus();return}
-  if(!v("enun")&&!xPrint){M.textContent="Cole o enunciado (ou um resumo) ou anexe o print.";$("x_enun").focus();return}
-  if(!v("cert")){M.textContent="Escreva a alternativa correta: ela é a resposta do card.";$("x_cert").focus();return}
-  const t=Date.now(),id="x"+t;
-  const d=(hoje>=ds(cur)&&hoje<=ds(add(cur,6)))||hoje<PLANO.inicio?hoje:ds(cur);
-  const e={id,t,data:d,ext:1,curso:v("curso"),area:$("x_area").value,tipo:$("x_tipo").value,tema:v("tema"),enun:v("enun"),marc:v("marc"),cert:v("cert"),levar:v("levar"),card:false};
-  if(xPrint)e.print=xPrint;
-  erros[id]=e;save("erros/"+id,e);
-  ["tema","enun","marc","cert","levar","print"].forEach(k=>$("x_"+k).value="");xPrint="";$("x_prev").innerHTML="";
-  M.textContent="";st("Questão anotada: vai para a fila do Anki.");
-  renderErros();renderAreas();$("x_tema").focus();
+$("nf").addEventListener("click",ev=>{
+  const b=ev.target.closest("button");if(!b||Date.now()-N.ok<600)return;const D=b.dataset; /* o segundo toque de um toque duplo em Anotar não marca nada na nota seguinte */
+  if(D.nk){N.k=D.nk;lsSet(LS+"_ntipo"+PS(),N.k);notaPinta();notaRasc()}
+  else if(D.nt){N.tipo=N.tipo===D.nt?"":D.nt;$("n_tips").querySelectorAll("[data-nt]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.nt===N.tipo));notaRasc()}
+  else if(D.ns){const z=nSug[+D.ns];if(z)notaTema(z)}
+  else if(b.id==="n_tira"){N.print="";$("n_print").value="";notaPinta();notaMsg("")}
+  else if(b.id==="n_canc"){notaLimpa();notaMsg("")}
+});
+$("nf").addEventListener("input",ev=>{if(ev.target.id==="n_print")return;notaMsg("");if(/^n_(tema|levar|enun|area)$/.test(ev.target.id))notaSug();notaSum();notaRasc()});
+$("nf").addEventListener("keydown",ev=>{
+  if(ev.key!=="Enter"||ev.isComposing)return;
+  if(ev.ctrlKey||ev.metaKey){ev.preventDefault();$("nf").requestSubmit();return}
+  if(ev.target.id==="n_tema"){ev.preventDefault();if(nv("tema")&&nSug.length)notaTema(nSug[0]);else $("n_levar").focus()}
+  else if(ev.target.id==="n_levar"&&!ev.shiftKey){ev.preventDefault();$("nf").requestSubmit()}
+});
+$("nf").addEventListener("submit",ev=>{
+  ev.preventDefault();if(Date.now()-N.ok<600)return; /* clique duplo */
+  const x=N.k==="x";
+  if(!nv("tema")&&!nv("levar")&&!nv("perg")&&!(x&&(nv("enun")||nv("cert")||N.print))){notaMsg("Escreva o tema ou a lição"+(x?", ou cole o print.":"."),1);$("n_tema").focus();return}
+  const v={area:$("n_area").value,tipo:N.tipo,tema:nv("tema"),levar:nv("levar"),perg:nv("perg"),card:false};
+  if(x){Object.assign(v,{ext:1,curso:nv("curso"),enun:nv("enun"),marc:nv("marc"),cert:nv("cert")});if(N.print)v.print=N.print}else v.fonte=nv("fonte");
+  const ed=N.ed&&erros[N.ed];let e;
+  if(ed){e={...ed,...v};if(!N.print)delete e.print;delete e.anki}
+  else{const t=Date.now(); /* fica no dia do plano aberto, para aparecer na lista que está na tela */
+    e={id:(x?"x":"e")+t,t,...erroDia(),...v}}
+  erros[e.id]=e;save("erros/"+e.id,e);N.ok=Date.now();
+  notaLimpa();notaMsg((ed?"Salvo: ":"Anotado: ")+(e.tema||"sem tema")+(e.levar||e.cert?".":". Falta só o que levar para virar card, pode ser depois."));
+  renderErros();renderAreas();renderHoje();
+  /* no computador o cursor volta para o próximo; no celular o teclado fecha e mostra o que foi anotado */
+  if(matchMedia("(pointer:coarse)").matches){if(document.activeElement)document.activeElement.blur()}else $("n_tema").focus({preventScroll:true});
 });
 function contaAreas(site=soSite()){
   /* questões do banco: pela área da própria questão (respostas); digitadas à mão (dias.q além das respondidas aqui): área da semana */
@@ -1573,12 +1770,15 @@ function contaAreas(site=soSite()){
   Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
   return t;
 }
+/* total geral: a mesma conta do Desempenho para Hoje (nota de corte) e Usuário */
+function geral(){const t=Object.values(contaAreas()),q=t.reduce((a,x)=>a+x.q,0),ac=t.reduce((a,x)=>a+x.ac,0);return{q,ac,p:q?Math.round(ac/q*100):null}}
 /* matérias (temas do banco) dentro de cada grande área. Mesma conta de contaAreas(): o que sobra do total da área
    são as questões digitadas à mão na semana, que não têm matéria */
 const semAcM=new Map(),semAc=s=>{let v=semAcM.get(s);if(v===undefined){v=String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();semAcM.set(s,v)}return v};
 function contaMaterias(site,t){
   const M={},nomes={},sub={};AREAS.forEach(([k])=>{M[k]={};nomes[k]={};sub[k]={}});
   if(IDX)IDX.forEach(q=>{if(!M[q.a]||q.x||!q.t||q.t===OUT)return;nomes[q.a][semAc(q.t)]=q.t;if(q.s&&q.s!==OUT)sub[q.a][semAc(q.s)]=q.t});
+  Object.entries(CURR).forEach(([a,G])=>{if(sub[a])G.forEach(([t,A])=>A.forEach(z=>{const k=semAc(z.split("|")[0]);if(!sub[a][k]&&nomes[a][semAc(t)])sub[a][k]=nomes[a][semAc(t)]}))});
   const soma=(a,m,ac)=>{const x=M[a][m]||(M[a][m]={q:0,ac:0});x.q++;if(ac)x.ac++};
   Object.values(resp).forEach(r=>{if(!M[r.area])return;const m=IDM[r.id],tm=m&&m.a===r.area?m.t:r.tema;soma(r.area,tm&&tm!==OUT?tm:"",r.acertou)});
   /* outros bancos: o tema anotado costuma ser um subtema do banco; o que não bate com nada fica com o nome escrito */
@@ -1596,21 +1796,28 @@ const nomeMat=s=>s.replace(/[A-Za-z]+(?![A-Za-zÀ-ÿ])/g,w=>{const a=ACENTO[w.to
 function renderAreas(){
   const t=contaAreas();
   $("areas").innerHTML=AREAS.map(([k,n])=>{const x=t[k],p=x.q?Math.round(x.ac/x.q*100):0;
-    return `<div class="row"><span class="n">${esc(n)}</span><div class="bar"><i style="width:${p}%"></i></div><span class="v">${x.q?p+"%":"–"}<small>${x.q} q · ${x.e} erros</small></span></div>`}).join("");
+    return `<div class="row"><span class="n">${esc(n)}</span><div class="bar"><i style="width:${p}%"></i></div><span class="v">${x.q?p+"%":"–"}<small>${x.q} q · ${x.e} no caderno</small></span></div>`}).join("");
   renderRev();renderDes();if(rawDb)renderUser();renderMetas();if(!$("p_cal").hidden)renderCal();
 }
 
 /* aba fechada não é redesenhada na hora (antes, cada resposta refazia todas): fica anotada e é feita quando o navegador estiver livre,
    uma por vez, ou na hora em que a aba abrir, o que vier primeiro */
+let plVelho=false; /* algo marcado ou respondido depois que a aba Plano foi desenhada (✓ da teoria, questões disponíveis, atrasos) */
 const ABAP=new Map();let abapT=0,abapJa=false;
 function adia(n,f){if(abapJa||!$("p_"+n).hidden){ABAP.delete(f);return false}ABAP.set(f,n);if(!abapT)abapT=abapAgenda();return true}
 const abapAgenda=()=>window.requestIdleCallback?requestIdleCallback(abapFaz):setTimeout(abapFaz,400);
 function abapRoda(f){ABAP.delete(f);abapJa=true;try{f()}finally{abapJa=false}}
 function abapFaz(){abapT=0;const x=ABAP.keys().next();if(x.done)return;try{abapRoda(x.value)}finally{if(ABAP.size)abapT=abapAgenda()}}
 const abapAbre=n=>[...ABAP].forEach(([f,a])=>{if(a===n)abapRoda(f)});
+/* o erro mudou no caderno (ou a questão foi respondida no Modo prova): os cartões dela nas outras abas acompanham */
+function cartoes(){renderQ();renderSim();renderTreino()}
+/* data de um erro anotado à mão, para ele aparecer na semana que está aberta: hoje, se é a semana de hoje; senão o dia do plano em uso
+   (data = dia real, pl = dia do plano, como nas questões); numa semana que já passou, a data dela */
+function erroDia(){const a=ds(cur),b=ds(add(cur,6)),k=alvo();
+  if(hoje>=a&&hoje<=b)return{data:hoje};if(a<hoje)return{data:a};return{data:hoje,pl:k>=a&&k<=b?k:a}}
 const timers={},fila={};
 function save(path,obj){
-  memoLimpa();
+  memoLimpa();if(/^(dias|respostas|refeitas)\//.test(path))plVelho=true;
   if(!db){st("Não salvo: este navegador não está deixando a página guardar dados.");return}
   clearTimeout(timers[path]);st("Salvando…");
   const grava=async()=>{delete timers[path];delete fila[path];try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe um backup na aba Backup.":"Não consegui salvar. Confira a conexão e marque de novo.")}};
@@ -1621,7 +1828,7 @@ function saveJa(){for(const p of Object.keys(fila)){clearTimeout(timers[p]);fila
 addEventListener("pagehide",saveJa);
 document.addEventListener("change",ev=>{
   const el=ev.target;
-  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);setTimeout(()=>{renderErros();renderRev()},0);return} /* depois do foco ir para o campo clicado */
+  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);setTimeout(()=>{renderErros();renderRev();if(el.closest("#elist")||!el.isConnected)cartoes()},0);return} /* depois do foco ir para o campo clicado */
   if(el.dataset.p){prep[el.dataset.p]=el.checked;save("preparo/itens",{...prep});renderPrep();return}
   const d=el.dataset.d,k=el.dataset.k;if(!d)return;
   const v={...(dias[d]||{}),d};
@@ -1629,21 +1836,13 @@ document.addEventListener("change",ev=>{
   if((k==="ac"||k==="q")&&(v.ac||0)>(v.q||0)){v.ac=v.q||0;const a=$("a_"+d);if(a)a.value=v.ac}
   dias[d]=v;save("dias/"+d,v);
   if(el.type==="checkbox")document.querySelectorAll(`input[type=checkbox][data-d="${d}"][data-k="${k}"]`).forEach(x=>{if(x!==el)x.checked=el.checked});
-  figs();renderAreas();
-});
-$("ef").addEventListener("submit",ev=>{
-  ev.preventDefault();
-  const tema=$("e_tema").value.trim();if(!tema){$("e_tema").focus();return}
-  const t=Date.now(),id="e"+t;
-  const d=(hoje>=ds(cur)&&hoje<=ds(add(cur,6)))||hoje<PLANO.inicio?hoje:ds(cur); /* antes do início do plano, vale o dia de hoje */
-  const e={id,t,data:d,area:$("e_area").value,tipo:$("e_tipo").value,tema,fonte:$("e_fonte").value.trim(),perg:$("e_perg").value.trim(),levar:$("e_levar").value.trim(),card:false};
-  erros[id]=e;save("erros/"+id,e);
-  $("e_tema").value="";$("e_perg").value="";$("e_levar").value="";renderErros();renderAreas();$("e_tema").focus();
+  fixaMeta(d);figs();renderAreas();
 });
 $("elist").addEventListener("click",async ev=>{
   const id=ev.target.dataset&&ev.target.dataset.del;if(!id)return;
   const p="erros/"+id;clearTimeout(timers[p]);delete timers[p];delete fila[p]; /* uma edição do campo ainda esperando para gravar não traz o erro de volta */
-  delete erros[id];renderErros();renderAreas();renderRev();
+  delete erros[id];if(N.ed===id){notaLimpa();notaMsg("")}errPtr=false;renderErros();renderAreas();renderRev();renderHoje();
+  cartoes();
   if(db){try{await db.doc("erros/"+id).delete();st("Apagado")}catch(e){st("Não consegui apagar.")}}
 });
 /* ---- Questões de hoje ---- */
@@ -1814,9 +2013,9 @@ function card(id,r,n,rd){
     fim=`<div class="conf"><span>Responder com:</span>${CONF.map(([k,t])=>`<button class="btn${k==="certeza"?" pri":""}" type="button" data-conf="${k}" data-q="${esc(id)}"${rd?' data-rd="1"':""}${sl?"":" disabled"}>${t}</button>`).join("")}</div>`;
   }else{
     const e=r.erro&&erros[r.erro],ct=(CONF.find(c=>c[0]===r.confianca)||["",""])[1].toLowerCase();
-    fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${r.erro?" Entrou no caderno de erros: escolha o tipo de erro.":""}</small></p>`;
+    fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${e?" Já está no caderno de erros.":r.erro?" Você tirou este erro do caderno.":""}</small></p>`;
     fim+=dirAviso(id)+comentario(id,r);
-    if(e)fim+=`<div class="ef2"><label>Tipo de erro<select data-eid="${esc(e.id)}" data-f="tipo"><option value="">escolha</option>${$("e_tipo").innerHTML.replace(`value="${e.tipo}"`,`value="${e.tipo}" selected`)}</select></label><label>O que levar desta questão (opcional, já vem com o ponto-chave)<input data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" autocomplete="off"></label></div>`;
+    if(e)fim+=`<div class="pq"><b>${r.acertou?"Entrou no caderno como chute. Se quiser, diga o motivo:":"Por que errou?"}</b>${tipsH(e)}${lvH(e)}</div>`;
   }
   const fx=window.FX_last&&window.FX_last.id===id?(window.FX_last.ac?" fx-ok":" fx-no"):"";if(fx)window.FX_last=null;
   return `<article class="qc${fx}"><div class="qm">${n?n+" · ":""}${esc(m.p+" "+m.e)} · questão ${m.n} · ${esc(nome(m.a))}${r?` <i>· ${esc(m.s&&m.s!==OUT?m.t+" > "+m.s:m.t)}</i>`:""}</div>
@@ -1878,7 +2077,7 @@ function responder(id,conf,sim){
   if(r.erro){const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   resp[id]=r;save("respostas/"+id,r);
   somaQ(K,ac);
-  figs();renderAreas();renderQ();if(sim){renderSim();renderTreino()}qfogoAtualiza(true);
+  fixaMeta(K);figs();renderAreas();renderQ();if(sim){renderSim();renderTreino()}qfogoAtualiza(true);
 }
 $("qlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
@@ -1906,7 +2105,7 @@ function responderRef(id,conf){
   window.FX_last={id,ac};
   ref[id]=r;save("refeitas/"+id,r);
   somaQ(K,ac);
-  figs();renderAreas();renderQ();qfogoAtualiza(true);
+  fixaMeta(K);figs();renderAreas();renderQ();qfogoAtualiza(true);
 }
 /* questão repetida em outra prova: no indice.json, a mais antiga traz d = id da mais recente, que é a que fica. A antiga continua no banco,
    mas não é sorteada (conta como fora de uso, x); se já foi respondida, segue valendo e voltando para refazer, e aí a recente é que não vem como nova */
@@ -1916,7 +2115,8 @@ function copias(){
   Object.entries(F).forEach(([id,l])=>poe(IDM[id],()=>l.some(z=>resp[z])));
 }
 async function initQ(){
-  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));copias();xTemas();setTimeout(offGuardar,1500)}catch(e){qErro=semQs}
+  try{IDX=await idxP;IDM=Object.fromEntries(IDX.map(q=>[q.id,q]));copias();setTimeout(offGuardar,1500)}catch(e){qErro=semQs}
+  if(IDX){fixaMeta(alvo());figs();renderRev()}
   renderQ();renderPlano();renderDes();renderSim();renderTreino();renderProva();
   if(IDX){await migrarInicio();rotAuto()}
 }
@@ -1972,11 +2172,12 @@ let ankiIds=[];
 /* questão de outro banco: frente = área · tema + enunciado (e o print); verso = a alternativa correta + o que levar;
    extra = o que marcou + caixa "Errei em [data] · [curso]". guid "rx-" + id do erro; tags Errei ou Chute, Residencia::<área>, Curso::<curso>, Tema::<tema>. */
 function notaExt(e,deck,areaN){
+  if(!e.cert&&!e.levar)return null;
   const tema=e.tema||"Questão de residência",media=[];
   let img="";if(/^data:image\/jpeg;base64,/.test(e.print||"")){const n="rr1x_"+tagA(e.id)+".jpg";media.push({nome:n,data:e.print});img=`<img src="${n}">`}
-  const perg=`<b>${esc(areaN)} · ${esc(tema)}.</b> ${esc(e.enun||"").replace(/\n/g,"<br>")}${img}<br><br><i>Qual é a resposta?</i>`;
-  let respo=`<b>${esc(e.cert||"")}</b>`;
-  if(e.levar)respo+=`<br><br><b>Para levar:</b> ${esc(e.levar)}`;
+  const perg=`<b>${esc(areaN)} · ${esc(tema)}.</b> ${esc(e.enun||"").replace(/\n/g,"<br>")}${img}${e.enun||img?"<br><br>":""}<i>${e.perg?esc(e.perg):e.enun||img?"Qual é a resposta?":"O que eu precisava saber sobre este tema e errei?"}</i>`;
+  let respo=`<b>${esc(e.cert||e.levar)}</b>`;
+  if(e.levar&&e.cert)respo+=`<br><br><b>Para levar:</b> ${esc(e.levar)}`;
   const chute=e.tipo==="e";
   let extra=e.marc&&!chute?`<b>Você marcou:</b> ${esc(e.marc)}`:"";
   extra+=`<div class="prova" style="${PROVA_CX}">📝 ${chute?"Acertei no chute":"Errei"} em ${esc(dataBR(e.data))} · ${esc(e.curso||"outro banco")}${TIPO_ERRO[e.tipo]&&!chute?" · "+esc(TIPO_ERRO[e.tipo]):""}</div>`;
@@ -2137,7 +2338,7 @@ $("ankifila").addEventListener("click",ankiClick);
 function renderFilaHoje(){
   const B=$("ankifila");if(!B)return;
   const m=B.querySelector(".ankim");if(m&&m.innerHTML.trim())return; /* mensagem do último pacote ainda aberta */
-  const F=Object.values(erros).filter(e=>paraCard(e)&&(doBanco(e)||e.ext||e.levar)),n=new Set(F.map(e=>doBanco(e)?e.fonte:e.id)).size;
+  const F=Object.values(erros).filter(e=>paraCard(e)&&(doBanco(e)||e.levar||e.ext&&e.cert)),n=new Set(F.map(e=>doBanco(e)?e.fonte:e.id)).size;
   const tarde=new Date().getHours()>=18,velho=F.some(e=>e.data<hoje);
   if(!n||!(tarde||velho)){B.innerHTML="";return}
   B.innerHTML=`<div class="note"><b>🃏 Fila do Anki: ${n} ${n>1?"questões":"questão"}</b> ${velho?"esperando":"de hoje"} (erros e chutes). Baixe o pacote e abra no Anki para revisar amanhã.<div class="nav"><button class="btn pri" type="button" id="ankifb">Baixar pacote do Anki</button></div><div class="ankim"></div></div>`;
@@ -2146,29 +2347,32 @@ setInterval(renderFilaHoje,600000);
 
 /* ---- Revisão da semana: acerto por área e tema, confiança, temas fracos e sugestões, calculados aqui ---- */
 const pct=(a,n)=>n?Math.round(a/n*100)+"%":"–";
-const temaDe=r=>r.subtema&&r.subtema!==OUT?r.tema+" > "+r.subtema:(r.tema||"sem tema");
+/* o tema de hoje no banco, como no Desempenho (o gravado na resposta pode ser de antes de uma correção de tema) */
+const temaDe=r=>{const m=IDM[r.id],x=m&&m.a===r.area?{t:m.t,s:m.s}:{t:r.tema,s:r.subtema};return x.s&&x.s!==OUT?x.t+" > "+x.s:(x.t||"sem tema")};
 function calcRev(m){
   const s=semana(m),c=ds(m),f=ds(add(m,6));
-  const R=Object.values(resp).filter(r=>diaR(r)>=c&&diaR(r)<=f);
+  /* antes do início do plano: entra na 1ª semana, como no caderno de erros, mas não conta na meta dela */
+  const na=r=>{const d=diaR(r);return d<=f&&(d>=c||c===PLANO.inicio)};
+  const R=Object.values(resp).filter(na);
   const A={};AREAS.forEach(a=>A[a[0]]={q:0,ac:0});
   R.forEach(r=>{if(A[r.area]){A[r.area].q++;if(r.acertou)A[r.area].ac++}});
   /* digitadas à mão: o que passa das respondidas na página, por dia; contam na área da semana */
   let mq=0,mac=0;
-  const RF=Object.values(ref).filter(x=>diaR(x)>=c&&diaR(x)<=f);
+  const RF=Object.values(ref).filter(na),ant=[...R,...RF].filter(r=>diaR(r)<c).length;
   for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=[...R.filter(r=>diaR(r)===d),...RF.filter(r=>diaR(r)===d)],xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
   if(mq&&s&&A[s.area]){A[s.area].q+=mq;A[s.area].ac+=mac}
   const grupo=L=>{const G={};L.forEach(r=>{const k=r.area+"|"+temaDe(r),x=G[k]||(G[k]={area:r.area,tema:temaDe(r),q:0,ac:0});x.q++;if(r.acertou)x.ac++});return Object.values(G)};
   const cal=L=>CONF.map(([k,t])=>{const x=L.filter(r=>r.confianca===k);return{k,t,q:x.length,ac:x.filter(r=>r.acertou).length}});
   const todos=Object.values(resp);
   const fracos=grupo(todos).filter(x=>x.q>=3&&x.ac/x.q<0.7).sort((a,b)=>a.ac/a.q-b.ac/b.q||b.q-a.q).slice(0,5);
-  const E=Object.values(erros).filter(e=>diaR(e)>=c&&diaR(e)<=f).sort((a,b)=>a.t-b.t);
+  const E=Object.values(erros).filter(na).sort((a,b)=>a.t-b.t);
   const rfa=RF.filter(x=>x.acertou&&x.confianca!=="chute").length;
-  return{s,c,f,A,mq,q:R.length+mq+RF.length,ac:R.filter(r=>r.acertou).length+mac+RF.filter(x=>x.acertou).length,meta:metaSem(s),rf:{q:RF.length,ac:rfa},
+  return{s,c,f,A,mq,q:R.length+mq+RF.length,ac:R.filter(r=>r.acertou).length+mac+RF.filter(x=>x.acertou).length,meta:metaQ(s),ant,rf:{q:RF.length,ac:rfa},
     T:grupo(R).sort((a,b)=>a.area.localeCompare(b.area)||b.q-a.q),calS:cal(R),calT:cal(todos),fracos,E};
 }
 function sugestoes(o){
   const L=[];
-  if(o.meta){if(o.q>=o.meta)L.push(`Meta da semana cumprida: ${o.q} de ${o.meta} questões.`);else L.push(`Você fez ${o.q} de ${o.meta} questões. ${perfil().adapt&&rot.rec?"O que faltou volta aos poucos nas próximas semanas, até o dobro do dia, quando o plano for reajustado.":"Não empilhe o que faltou na semana que vem: siga a meta normal."}`)}
+  if(o.meta&&!(o.ant&&hoje<PLANO.inicio&&o.q===o.ant)){if(o.q-o.ant>=o.meta)L.push(`Meta da semana cumprida: ${o.q-o.ant} de ${o.meta} questões.`);else L.push(`Você fez ${o.q-o.ant} de ${o.meta} questões. ${perfil().adapt&&rot.rec?"O que faltou volta aos poucos nas próximas semanas, até o dobro do dia, quando o plano for reajustado.":"Não empilhe o que faltou na semana que vem: siga a meta normal."}`)}
   if(o.rf&&o.rf.q)L.push(`Você refez ${o.rf.q} ${o.rf.q>1?"questões que tinha errado":"questão que tinha errado"} e acertou ${o.rf.ac} sem chute. As que errar de novo voltam daqui a ${REFAZER} dias; as que acertar com certeza voltam em 30 e depois em 90 dias.`);
   if(o.q&&o.q<15)L.push("Amostra pequena (menos de 15 questões): as porcentagens ainda mudam muito de uma semana para outra.");
   const ce=o.calS[0],du=o.calS[1];
@@ -2176,9 +2380,9 @@ function sugestoes(o){
   if(du.q>=5&&du.ac/du.q>=0.7)L.push(`Nas questões com dúvida você acertou ${pct(du.ac,du.q)}: você sabe mais do que acha.`);
   if(o.fracos.length)L.push("Temas para reforçar (desde o início): "+o.fracos.slice(0,3).map(x=>`${x.tema} (${x.ac} de ${x.q})`).join("; ")+". Faça uma teoria curta (apostila ou livro do MAPA) e depois questões do tema: na aba Plano, escolha o tema numa semana.");
   const semTipo=o.E.filter(e=>!e.tipo).length,ab=o.E.filter(e=>e.tipo==="a"||e.tipo==="b").length,cd=o.E.filter(e=>e.tipo==="c"||e.tipo==="d").length;
-  if(semTipo)L.push(`${semTipo} ${semTipo>1?"erros ainda sem tipo":"erro ainda sem tipo"}: escolha o tipo no caderno de erros.`);
-  if(ab)L.push(`${ab} ${ab>1?"erros":"erro"} de conteúdo (a ou b): ${ab>1?"viram cards":"vira card"} no deck Residência.`);
-  if(cd)L.push(`${cd} ${cd>1?"erros":"erro"} de leitura ou desatenção (c ou d): não ${cd>1?"viram":"vira"} card. Na prova, leia a última frase do enunciado antes das alternativas.`);
+  if(semTipo)L.push(`${semTipo} ${semTipo>1?"erros ainda sem tipo":"erro ainda sem tipo"}: um toque em cada, no caderno de erros.`);
+  if(ab)L.push(`${ab} ${ab>1?"erros":"erro"} de conteúdo (não sabia ou confundi): ${ab>1?"viram cards":"vira card"} no deck Residência.`);
+  if(cd)L.push(`${cd} ${cd>1?"erros":"erro"} de leitura ou desatenção: não ${cd>1?"viram":"vira"} card. Na prova, leia a última frase do enunciado antes das alternativas.`);
   return L;
 }
 function renderRev(){
@@ -2190,7 +2394,7 @@ function renderRev(){
   const linha=x=>`<tr><td>${esc(x.tema)}<small>${esc(nome(x.area))}</small></td><td>${x.q}</td><td>${pct(x.ac,x.q)}</td></tr>`;
   const ar=AREAS.filter(([k])=>o.A[k].q).map(([k,n])=>`<tr><td>${esc(n)}</td><td>${o.A[k].q}</td><td>${pct(o.A[k].ac,o.A[k].q)}</td></tr>`).join("");
   const cl=o.calS.map((x,i)=>{const y=o.calT[i];return`<tr><td>${x.t}</td><td>${x.q?x.q+" q · "+pct(x.ac,x.q):"–"}</td><td>${y.q?y.q+" q · "+pct(y.ac,y.q):"–"}</td></tr>`}).join("");
-  $("rev").innerHTML=`<p class="qmsg"><b>${o.q} ${o.q===1?"questão":"questões"}${o.meta?" de "+o.meta:""} · ${pct(o.ac,o.q)} de acerto</b>${o.mq?` · ${o.mq} digitadas à mão, contadas em ${esc(nome(o.s?o.s.area:""))}`:""}</p>
+  $("rev").innerHTML=`<p class="qmsg"><b>${o.q} ${o.q===1?"questão":"questões"}${o.meta&&!o.ant?" de "+o.meta:""} · ${pct(o.ac,o.q)} de acerto</b>${o.ant?` · ${o.ant} ${o.ant===1?"feita":"feitas"} antes do início do plano${o.meta?`, fora da meta da semana (${o.q-o.ant} de ${o.meta})`:""}`:""}${o.rf.q?` · ${o.rf.q} ${o.rf.q===1?"refeita, que conta":"refeitas, que contam"} aqui no total; nas tabelas vale a 1ª resposta`:""}${o.mq?` · ${o.mq} digitadas à mão, contadas em ${esc(nome(o.s?o.s.area:""))}`:""}</p>
   <div class="rev">
    <div><h3>Por área</h3><table class="tb"><tr><th>Área</th><th>Questões</th><th>Acerto</th></tr>${ar||'<tr><td colspan="3">–</td></tr>'}</table></div>
    <div><h3>Confiança</h3><table class="tb"><tr><th>Marcou com</th><th>Semana</th><th>Desde o início</th></tr>${cl}</table></div>
@@ -2202,7 +2406,7 @@ function renderRev(){
 function resumoMd(o){
   const md=s=>String(s??"").replace(/\|/g,"/");
   return [`# Revisão da semana: ${o.c} a ${o.f}`+(o.s?` (${nome(o.s.area)})`:""),"",
-    `Questões: ${o.q}${o.meta?" de "+o.meta:""} · acerto ${pct(o.ac,o.q)}`+(o.mq?` · ${o.mq} digitadas à mão`:""),"",
+    `Questões: ${o.q}${o.meta&&!o.ant?" de "+o.meta:""}${o.ant?" ("+o.ant+" antes do início do plano)":""} · acerto ${pct(o.ac,o.q)}`+(o.mq?` · ${o.mq} digitadas à mão`:""),"",
     "## Por área","","| Área | Questões | Acerto |","|---|---|---|",...AREAS.filter(([k])=>o.A[k].q).map(([k,n])=>`| ${n} | ${o.A[k].q} | ${pct(o.A[k].ac,o.A[k].q)} |`),"",
     "## Por tema","","| Área | Tema | Questões | Acerto |","|---|---|---|---|",...o.T.map(x=>`| ${x.area} | ${md(x.tema)} | ${x.q} | ${pct(x.ac,x.q)} |`),"",
     "## Confiança","","| Marcou com | Semana | Desde o início |","|---|---|---|",...o.calS.map((x,i)=>`| ${x.t} | ${x.q} q · ${pct(x.ac,x.q)} | ${o.calT[i].q} q · ${pct(o.calT[i].ac,o.calT[i].q)} |`),"",
@@ -2272,7 +2476,7 @@ function pcInfo(i){
   return bloq;
 }
 function renderPlano(){
-  if(adia("plano",renderPlano))return;
+  if(adia("plano",renderPlano))return;plVelho=false;
   renderPlMod();renderRot();
   if(!IDX){$("plano").innerHTML='<p class="qmsg">Carregando…</p>';return}
   const d0=ini;$("plini").textContent=(hoje<PLANO.inicio?"começa em ":"começou em ")+d0.getDate()+" "+MES[d0.getMonth()]+" "+d0.getFullYear();
@@ -2449,11 +2653,11 @@ function renderTL(){
 }
 $("tlprova").addEventListener("change",ev=>{
   const v=ev.target.value;if(!provaOk(v)){renderTL();return}
-  prep.prova=v;save("preparo/itens",{...prep});renderTL();
+  prep.prova=v;save("preparo/itens",{...prep});renderTL();plVelho=true;if(!$("p_cal").hidden)renderCal();
   const me=rawDb?perfil():null;
   if(me&&me.adapt&&!me.editado&&IDX&&me.ate!==v)adaptarPlano(v,true).then(()=>{st("Plano ajustado à rotina até a nova data da prova")});
   else if(me&&me.ate&&me.modelo&&MODELOS[me.modelo]&&!me.editado&&me.ate!==v)usarModelo(me.modelo,null,v).then(()=>{st("Plano ajustado até a nova data da prova")});
-  else renderPlMod();
+  else{renderPlMod();renderRot()}
 });
 
 /* ---- Desempenho por matéria (gráfico) ---- */
@@ -2543,7 +2747,7 @@ async function renderSim(){
     B.innerHTML=F.length?`<p class="qmsg">Os assuntos em que você mais errou (chutes certos contam como erro):</p>${chips}
       <div class="simcfg"><select id="simn" aria-label="Quantas questões">${[10,20,30].map(n=>`<option value="${n}">${n} questões</option>`).join("")}</select><button class="btn pri" type="button" id="simgo">Montar simulado</button></div>
       <p class="qmsg">Só entram questões que você ainda não respondeu, sem anuladas nem as reservadas para os simulados do plano. Elas contam no total do dia, mas não tiram vaga das questões de hoje.</p>`
-      :`<p class="qmsg">Ainda não há erros para montar o simulado. Responda questões em <b>Semana</b>: os assuntos em que errar aparecem aqui.</p>`;
+      :`<p class="qmsg">Ainda não há erros para montar o simulado. Responda questões na aba <b>Hoje</b>: os assuntos em que errar aparecem aqui.</p>`;
     return}
   const feitas=sim.ids.filter(id=>resp[id]),certas=feitas.filter(id=>resp[id].acertou).length;
   R.textContent=`${feitas.length} de ${sim.ids.length} respondidas · ${certas} certas`;
@@ -2591,13 +2795,13 @@ function renderUser(){
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(adia("user",renderUser))return;
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
-  const R=Object.values(resp),ac=R.filter(r=>r.acertou).length,E=Object.keys(erros).length,D=Object.values(dias).filter(v=>v.q||v.anki||v.erros||v.rev).length;
+  const G=geral(),E=Object.keys(erros).length,D=Object.values(dias).filter(algoEm).length;
   U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}${espacoBloco()}
   <div class="uhero" style="margin-top:16px"><span class="uav g" style="--uc:${esc(me.cor)}">${esc(me.av)}</span>
     <label class="unome">Seu nome<input id="unome" value="${esc(me.nome)}" maxlength="40" autocomplete="off"></label></div>
   <div class="ustats">
-    <div class="fig"><b>${R.length}</b><span>questões respondidas</span></div>
-    <div class="fig"><b>${R.length?Math.round(ac/R.length*100)+"%":"–"}</b><span>de acerto</span></div>
+    <div class="fig"><b>${G.q}</b><span>questões feitas</span></div>
+    <div class="fig"><b>${G.q?G.p+"%":"–"}</b><span>de acerto</span></div>
     <div class="fig"><b>${E}</b><span>erros no caderno</span></div>
     <div class="fig"><b>${D}</b><span>dias com estudo marcado</span></div></div>
   <div class="qh"><h3>Avatar</h3><span id="uavnome">${esc(AVN[me.av]||"")}</span></div>
@@ -2621,7 +2825,7 @@ async function apagarPerfil(id){
       for(const x of g.docs){const v=x.data()||{},k=c==="dias"?v.d:v.id;if(k)await rawDb.doc(pre+c+"/"+k).delete()}}
     for(const d of ["preparo/itens","plano/atual","metas/atual","rotina/atual","sequencia/dias"])await rawDb.doc(pre+d).delete();
   }catch(e){}
-  try{["_simulado","_ultimoBackup","_treino","_prova","_provas","_guia","_extra"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
+  try{["_simulado","_ultimoBackup","_treino","_prova","_provas","_guia","_extra","_nrasc","_ntipo"].forEach(k=>{localStorage.removeItem(LS+k+"@"+id);nvMudou(k+"@"+id)})}catch(e){}
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
 }
 $("uchip").addEventListener("click",()=>aba("user"));
@@ -2650,10 +2854,10 @@ let cMes=null,cSel=null;
 function estadoDia(k){
   const d=pd(k),dow=(d.getDay()+6)%7,s=d>=ini?semana(mon(d)):null,v=dias[k]||{};
   if(!s||diaLivre(s,dow))return{st:"livre",s,dow,v};
-  const f=feito(dow,v,s),algo=!!(v.anki||+v.q>0||v.erros||v.rev||v.sim||v.teo);
+  const f=feito(dow,v,s),algo=algoEm(v);
   if(f)return{st:"ok",s,dow,v};
   if(k===hoje)return{st:"now",s,dow,v};
-  if(k>hoje)return{st:"fut",s,dow,v};
+  if(k>hoje)return{st:"fut",s,dow,v,com:algo};
   return{st:algo?"parc":"no",s,dow,v};
 }
 function aproveitamento(){
@@ -2764,19 +2968,19 @@ function qfogoAtualiza(anima){
 $("fpill").addEventListener("click",()=>{$("t_cal").click();const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})});
 function tarefasDia(k){
   const e=estadoDia(k),{s,dow,v}=e,T=[];if(!s||e.st==="livre")return{e,T};
-  const R=Object.values(resp).filter(r=>diaR(r)===k),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
+  const RF=Object.values(ref).filter(r=>diaR(r)===k),R=Object.values(resp).filter(r=>diaR(r)===k).concat(RF),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
   const q=+v.q||0,ac=+v.ac||0;
   if(s.av)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);
   else if(dow<5&&diaZero(s,dow))T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos · "+(ehDiag(s)?"diagnóstico: questões na "+diasDiag(s):"dia sem questões na sua rotina")]);
-  else if(dow<5){const meta=porDe(s,dow);
+  else if(dow<5){const meta=metaDia(s,dow,v);
     T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos"]);
-    T.push([q>0,"Questões",q?`${q} feitas${meta?" de "+meta:""} · ${ac} certas (${Math.round(ac/q*100)}%)`:(meta?"meta "+meta+", nenhuma feita":"nenhuma feita")]);
+    T.push([qOk(s,dow,v),"Questões",v.m===0&&!q?"sem questões novas nem para refazer neste dia":q?`${q} feitas${meta?" de "+meta:""} · ${ac} certas (${Math.round(ac/q*100)}%)`:(meta?"meta "+meta+", nenhuma feita":"nenhuma feita")]);
     T.push([!!v.erros,"Erros anotados",E?E+" no caderno neste dia":"no caderno"]);}
   /* teoria do dia (cronograma de teoria): conta para o dia ficar feito, então aparece aqui também */
   {const x=dow<5&&!s.av&&!diaZero(s,dow)?teoDia(s,dow):null;if(x)T.splice(1,0,[!!v.teo,"Teoria · "+teoH(x),x.f?"pontos fracos: "+teoTxt(x):teoTxt(x)+" ("+teoVolta(x)+")"])}
   if(dow===5&&!s.av){T.push([!!v.rev,"Revisar os erros","30 min · os da semana"]);if(s.sim)T.push([!!v.sim,"Simulado",s.sim.n+" questões, como na prova"]);
-    if(s.sabado)T.push([q>0,"Questões de "+nome(s.sabado.area),q?`${q} feitas · ${ac} certas`:"nenhuma feita"]);}
-  return{e,T,R,ra,E};
+    if(s.sabado)T.push([qOk(s,dow,v),"Questões de "+nome(s.sabado.area),v.m===0&&!q?"sem questões novas nem para refazer neste dia":q?`${q} feitas de ${metaDia(s,dow,v)} · ${ac} certas`:"nenhuma feita"]);}
+  return{e,T,R,ra,rf:RF.length,E};
 }
 function renderCal(play){
   const g=$("cgrid");if(!g)return;
@@ -2793,13 +2997,14 @@ function renderCal(play){
   for(let n=1;n<=nd;n++){const d=new Date(cMes.getFullYear(),cMes.getMonth(),n),k=ds(d),e=estadoDia(k);
     const ar=e.s&&e.st!=="livre"?(e.dow===5&&e.s.sabado?"Sáb":(AREAS.find(a=>a[0]===e.s.area)||[e.s.area])[0]):"",
       tx=e.s&&e.st!=="livre"&&e.dow<5&&!e.s.av&&!diaZero(e.s,e.dow)?teoDia(e.s,e.dow):null,tt=tx?(tx.f?"Pontos fracos":temaN(((tx.n&&tx.n[0])||tx.i[0]||[""])[0])):"";
-    h+=`<button type="button" class="cd c-${e.st}${k===hoje?" hj":""}${k===cSel?" sel":""}" data-cd="${k}" style="--k:${pri+n}" ${e.st==="livre"?'tabindex="-1" aria-disabled="true"':""} aria-label="${n} de ${MESL[d.getMonth()]}${RT[e.st]?", "+RT[e.st]:""}${tt?", teoria: "+esc(tt)+(tx.v>1?" (revisão)":"")+(e.st!=="fut"&&e.st!=="now"?(e.v.teo?", feita":", não feita"):""):""}"${tt?` title="Teoria: ${esc(tt)}"`:""}><b>${n}</b><small>${e.st==="livre"?"":esc(RT[e.st]||ar)}</small>${tt?`<i class="ct${e.v&&e.v.teo?" ok":""}">${tx.v>1?"↻ ":""}${esc(tt)}</i>`:""}</button>`}
+    h+=`<button type="button" class="cd c-${e.st}${k===hoje?" hj":""}${k===cSel?" sel":""}" data-cd="${k}" style="--k:${pri+n}" ${e.st==="livre"?'tabindex="-1" aria-disabled="true"':""} aria-label="${n} de ${MESL[d.getMonth()]}${e.com?", começado":RT[e.st]?", "+RT[e.st]:""}${tt?", teoria: "+esc(tt)+(tx.v>1?" (revisão)":"")+(e.st!=="fut"&&e.st!=="now"?(e.v.teo?", feita":", não feita"):""):""}"${tt?` title="Teoria: ${esc(tt)}"`:""}><b>${n}</b><small>${e.st==="livre"?"":esc(e.com?"começado":RT[e.st]||ar)}</small>${tt?`<i class="ct${e.v&&e.v.teo?" ok":""}">${tx.v>1?"↻ ":""}${esc(tt)}</i>`:""}</button>`}
   g.innerHTML=h;
   if(play&&!matchMedia("(prefers-reduced-motion: reduce)").matches){g.classList.remove("cplay");void g.offsetWidth;g.classList.add("cplay");setTimeout(()=>g.classList.remove("cplay"),1200)}
   /* aproveitamento */
   const A=aproveitamento();
   $("capr").textContent=A.pl?Math.round(A.ok/A.pl*100)+"%":"–";
-  $("caprt").textContent=A.pl?`${A.ok} de ${A.pl} dias planejados concluídos`:"os dias começam a contar em "+fmtD(ini);
+  const nA=adiantados().length;
+  $("caprt").textContent=(A.pl?`${A.ok} de ${A.pl} dias planejados concluídos`:"os dias começam a contar em "+fmtD(ini))+(nA?` · ${nA===1?"1 dia":nA+" dias"} à frente do plano`:"");
   const fl=fgNivel(A.seq,FG_D);
   $("caprm").innerHTML=`<span>${fgSvg(fl,A.seq>0)} Sequência atual: <b>${A.seq} ${A.seq===1?"dia":"dias"}</b></span><span>Melhor sequência: <b>${A.melhor}</b></span><div class="flv" aria-label="Níveis do foguinho">${FG_D.map((x,i)=>`<span class="${fl>i?"on":""}">${fgSvg(fl>i?i+1:0)}${x} dias</span>`).join("")}</div><small style="display:block;margin-top:8px">Domingo não conta nem quebra; sábado conta quando é feito e, se não der, não quebra. O Anki do fim de semana é opcional.</small>`;
   /* contagem até a prova */
@@ -2818,16 +3023,16 @@ function renderCal(play){
 }
 function renderCalDet(){
   const D=$("cdet");if(!D)return;
-  const k=cSel||(pd(hoje)<ini?PLANO.inicio:hoje),d=pd(k),{e,T,R,ra,E}=tarefasDia(k);
-  const ST={ok:["Concluído","var(--cok)"],no:["Não concluído","var(--cno)"],parc:["Incompleto","var(--cno)"],now:["Em andamento","var(--cnow);color:light-dark(#fff,#241600)"],fut:["Planejado","var(--mute)"],livre:["Dia livre","var(--mute)"]}[e.st];
+  const k=cSel||(pd(hoje)<ini?PLANO.inicio:hoje),d=pd(k),{e,T,R,ra,rf}=tarefasDia(k);
+  const ST={ok:["Concluído","var(--cok)"],no:["Não concluído","var(--cno)"],parc:["Incompleto","var(--cno)"],now:["Em andamento","var(--cnow);color:light-dark(#fff,#241600)"],fut:[e.com?"Adiantado, incompleto":"Planejado","var(--mute)"],livre:["Dia livre","var(--mute)"]}[e.st];
   const tit=`${DN[(d.getDay()+6)%7]}, ${d.getDate()} de ${MESL[d.getMonth()]}`;
   if(e.st==="livre"){D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span><p>${d<ini?"Antes do início do plano.":(d.getDay()+6)%7===6||!e.s?"Domingo é livre.":"Sábado de semana de AV: livre."}</p>`;return}
   const fut=e.st==="fut";
   D.innerHTML=`<h3>${tit}</h3><span class="st" style="--c:${ST[1]}">${ST[0]}</span>
     <p>${e.s.av?"Semana de AV":"Semana de <b>"+esc(nome(e.s.area))+"</b>"}${e.s.fonte&&!e.s.av?" · "+esc(e.s.fonte):""}</p>
     <ul>${T.map(([ok,t,sub])=>`<li><i style="--c:${ok?"var(--cok)":fut?"var(--mute)":"var(--cno)"}">${ok?"✓":fut?"·":"✕"}</i><span>${esc(t)}<small>${esc(sub)}</small></span></li>`).join("")}</ul>
-    ${R&&R.length?`<p>${R.length} ${R.length===1?"questão respondida":"questões respondidas"} aqui no site: ${ra} certas · ${R.length-ra} erradas.</p>`:""}
-    ${fut?"<p>Dia ainda não chegou.</p>":e.st==="now"?'<p>Marque as tarefas na aba <b>Hoje</b>.</p>':""}`;
+    ${R&&R.length?`<p>${R.length} ${R.length===1?"questão respondida":"questões respondidas"} aqui no site${rf?` (${rf} ${rf===1?"refeita":"refeitas"})`:""}: ${ra} certas · ${R.length-ra} erradas.</p>`:""}
+    ${fut?`<p>${e.com?"Você já começou este dia. Continue na aba <b>Hoje</b>.":"Dia ainda não chegou."}</p>`:e.st==="now"?'<p>Marque as tarefas na aba <b>Hoje</b>.</p>':""}`;
 }
 $("cgrid").addEventListener("click",ev=>{const b=ev.target.closest("[data-cd]");if(!b||b.classList.contains("c-livre")&&!b.classList.contains("hj"))return;cSel=b.dataset.cd;
   $("cgrid").querySelectorAll(".cd.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderCalDet()});
@@ -3131,7 +3336,7 @@ function atrasoQs(de,ate){
   const W={};
   for(let d=pd(de);ds(d)<ate;d=add(d,1)){
     if(d<ini)continue;const k=ds(d),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||s.av)continue;
-    const m=dow<5?porDe(s,dow):dow===5&&s.sabado?(s.sabado.porDia||5):0,w=W[ds(mon(d))]||(W[ds(mon(d))]={m:0,q:0});
+    const m=dow<6?metaDia(s,dow,dias[k]):0,w=W[ds(mon(d))]||(W[ds(mon(d))]={m:0,q:0});
     w.m+=m;w.q+=+(dias[k]||{}).q||0;
   }
   return Object.values(W).reduce((f,w)=>f+Math.max(0,w.m-w.q),0);
@@ -3455,7 +3660,7 @@ function entregar(porTempo){
   const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min});lsSetS(PVH,JSON.stringify(H.slice(-30)));
   /* sábado de simulado do plano: uma prova das 5 áreas com pelo menos o tamanho pedido marca o passo do dia */
   {const K=st.pl||hoje,sw=semana(mon(pd(K))),dw=(pd(K).getDay()+6)%7;if(sw&&sw.sim&&!sw.av&&dw===5&&!st.area&&n>=sw.sim.n&&!(dias[K]||{}).sim){const v={...(dias[K]||{}),d:K,sim:true};dias[K]=v;save("dias/"+K,v)}}
-  window.FX_last=null;figs();renderAreas();renderErros();renderProva();
+  window.FX_last=null;fixaMeta(alvo());figs();renderAreas();renderErros();cartoes();renderProva();
   if(window.FX&&nota>=(pvCorte()||70)){const r=$("pvlist").getBoundingClientRect();FX.confete(innerWidth/2,Math.max(80,r.top),90,1.6)}
 }
 function posicao(nota,corte){
@@ -3497,20 +3702,20 @@ let metas={qSem:null,dias:6,acerto:70,corte:75,hora:"20:00",notif:false},mtEdit=
 function renderMetas(){
   const B=$("metas");if(!B)return;const s=semana(cur);
   let q=0,ac=0,ok=0;for(let i=0;i<7;i++){const d=ds(add(cur,i)),v=dias[d]||{};q+=+v.q||0;ac+=+v.ac||0;if(feito(i,v,s))ok++}
-  const pa=q?Math.round(ac/q*100):0,R=Object.values(resp),ger=R.length?Math.round(R.filter(r=>r.acertou).length/R.length*100):null;
+  const pa=q?Math.round(ac/q*100):0,ger=geral().p;
   const it=(t,v,m,suf,txt)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<div class="it${v>=m&&m?" ok":""}"><div>${t}<span>${txt||v+suf+" de "+m+suf}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`};
   const dif=ger===null||!metas.corte?"":ger-metas.corte;
   B.innerHTML=`<div class="mt">
   ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem??""}" placeholder="a do plano: ${metaSem(s)||100}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
     <div class="acts"><button class="btn pri" type="button" id="mtsave">Salvar metas</button><button class="btn" type="button" id="mtnot">${metas.notif?"Desligar avisos do navegador":"Ligar avisos do navegador"}</button></div></div>`:""}
-  <div class="mtg"${mtEdit?' style="margin-top:20px"':""}>${it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
+  <div class="mtg"${mtEdit?' style="margin-top:20px"':""}>${s&&s.av?it("Questões",q,0,"",q+" (semana de AV, sem meta)"):it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,s&&s.av?Math.min(5,metas.dias):metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
   <div class="mtp">${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:"<span></span>"}<button class="lk" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div></div>`;
 }
 async function salvarMetas(){if(!db)return;try{await db.doc("metas/atual").set(metas);st("Metas salvas")}catch(e){st("Não consegui salvar as metas.")}}
 $("metas").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="mted"){mtEdit=!mtEdit;renderMetas();return}
   if(b.id==="mtsave"){const n=(id,d,mx)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.max(0,Math.min(mx,v))};
-    metas={...metas,qSem:$("mq").value.trim()===""?null:n("mq",100,2000),dias:n("md",6,6),acerto:n("ma",70,100),corte:n("mc",75,100),hora:$("mh").value||""};mtEdit=false;await salvarMetas();renderMetas();lembrete();renderPvBox();return}
+    metas={...metas,qSem:$("mq").value.trim()===""?null:n("mq",100,2000),dias:n("md",6,6),acerto:n("ma",70,100),corte:n("mc",75,100),hora:$("mh").value||""};mtEdit=false;await salvarMetas();renderMetas();renderHoje();renderRev();lembrete();if(!lePv())renderPvBox();return}
   if(b.id==="mtnot"){if(!metas.notif&&"Notification" in window){try{const p=await Notification.requestPermission();metas.notif=p==="granted"}catch(e){metas.notif=false}}else metas.notif=false;await salvarMetas();renderMetas();lembrete()}
 });
 let lembT=0;
@@ -3518,10 +3723,10 @@ function lembrete(){
   clearTimeout(lembT);const old=$("lemb");if(old)old.remove();
   if(!metas.hora||!/^\d{2}:\d{2}$/.test(metas.hora)||hoje<PLANO.inicio)return;
   const [h,m]=metas.hora.split(":").map(Number),alvo=new Date();alvo.setHours(h,m,0,0);
-  const d=pd(hoje),dow=(d.getDay()+6)%7,s=semana(mon(d));if(!s||diaLivre(s,dow))return;
-  const falta=()=>!feito(dow,dias[hoje]||{},s);
+  const d=pd(hoje),dow=(d.getDay()+6)%7;let s=semana(mon(d));if(!s||diaLivre(s,dow))return;
+  const falta=()=>{s=semana(mon(d));return !!s&&!diaLivre(s,dow)&&!feito(dow,dias[hoje]||{},s)};
   const mostra=()=>{if(!falta()||$("lemb"))return;
-    const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(teoDia(s,dow)&&!v.teo)f.push("teoria");if(!s.av){if(!(+v.q>0))f.push("questões");if(!v.erros)f.push("caderno de erros")}}else{if(s.sim&&!s.av&&!v.sim)f.push("simulado");if(!v.rev)f.push("revisão dos erros")}
+    const v=dias[hoje]||{},f=[];if(dow<5){if(!v.anki)f.push("Anki");if(teoDia(s,dow)&&!diaZero(s,dow)&&!v.teo)f.push("teoria");if(!s.av&&!diaZero(s,dow)){if(!qOk(s,dow,v))f.push("questões");if(!v.erros)f.push("caderno de erros")}}else{if(s.sim&&!s.av&&!v.sim)f.push("simulado");if(!v.rev)f.push("revisão dos erros")}
     const txt="Lembrete: hoje ainda falta "+f.join(", ")+".";
     $("hj").insertAdjacentHTML("afterend",`<div class="lemb" id="lemb"><b>⏰ ${esc(txt)}</b><button class="btn" type="button" onclick="this.parentNode.remove()">Ok</button></div>`);
     if(metas.notif&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("Rumo ao R1",{body:txt})}catch(e){}}};
@@ -3542,6 +3747,8 @@ function aba(n,foco){
   $("uchip").classList.toggle("on",n==="user");
   if(foco)$("t_"+n).focus();
   abapAbre(n);
+  if(n==="erros"&&pronto){errFila.k="";renderErros()}
+  if(n==="plano"&&plVelho&&pronto)renderPlano();
   lsSet(LS+"_aba",n);try{sessionStorage.setItem(LS+"_aba",n)}catch(e){}
 }
 $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-aba]");if(b)aba(b.dataset.aba)});
