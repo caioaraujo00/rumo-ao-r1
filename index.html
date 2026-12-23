@@ -382,6 +382,33 @@ form input[type=file]{padding:10px 14px}
 .wkf .chk{grid-column:1/-1;font-size:16px;font-weight:400;color:var(--ink);display:flex}
 .pc{font-size:14px;color:var(--mute);margin:10px 0 0}.pc.bad{color:var(--red)}
 details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:4px;margin-top:8px}
+/* exportar o cronograma */
+.qh .xpb{margin-left:auto}
+.xpd{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:var(--r);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35);overflow-y:auto;overscroll-behavior:contain}
+.xpd::backdrop{background:rgb(0 0 0/.5)}
+.xpc{padding:clamp(18px,4vw,28px)}
+.xph{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.xph h2{font-size:24px}
+.xpx{flex:none;width:44px;height:44px;margin:-6px -10px -6px 0;border:0;border-radius:50%;background:none;font-size:28px;line-height:1;cursor:pointer}
+.xpx:hover{background:var(--paper)}
+.xpp{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;border:0}
+.xpp legend,.xpc h3{padding:0;margin:0 0 8px;font:600 15px Inter,sans-serif;letter-spacing:0}
+.xpc h3{margin-top:20px}
+.xpp label{position:relative;cursor:pointer}
+.xpp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.xpp span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--paper);font-weight:600;font-size:15px}
+.xpp label:hover span{box-shadow:inset 0 0 0 1.5px var(--mute)}
+.xpp input:checked+span{background:var(--ink);color:var(--bg);box-shadow:none}
+.xpp input:focus-visible+span{outline:2px solid var(--blue);outline-offset:3px}
+.xpi{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--mute)}
+.xpi.alerta{color:var(--red)}
+#xpmsg{color:var(--ink);font-weight:600}#xpmsg:empty{display:none}
+.xpf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.xpf button{display:flex;flex-direction:column;padding:14px 16px;border:1.5px solid var(--rule);border-radius:var(--rs);background:none;text-align:left;cursor:pointer;transition:border-color .2s}
+.xpf button:hover{border-color:var(--ink)}
+.xpf button:disabled{opacity:.4;cursor:default;border-color:var(--rule)}
+.xpf b{display:block;font-size:17px}
+.xpf small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--mute)}
 /* ===== Animações ===== */
 
 /* desempenho por matéria (desenho do Figma) */
@@ -986,7 +1013,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 </div></section>
 
 <section class="band pane" id="p_cal" role="tabpanel" aria-labelledby="t_cal" hidden><div class="wrap">
-  <div class="qh"><h2>Calendário de estudos</h2><span id="calsub"></span></div>
+  <div class="qh"><h2>Calendário de estudos</h2><span id="calsub"></span><button class="btn xpb" type="button" data-xpabre aria-haspopup="dialog">Exportar cronograma</button></div>
   <div class="ctop">
     <div class="cbox"><h3>Aproveitamento dos dias</h3><div class="cbig"><b id="capr">–</b><span id="caprt"></span></div><div class="cmini" id="caprm"></div></div>
     <div class="cbox"><h3>Contagem até a prova</h3><div class="cbig"><b id="cfalta">–</b><span id="cfaltat"></span></div>
@@ -1033,7 +1060,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 </div></section>
 
 <section class="band pane" id="p_plano" role="tabpanel" aria-labelledby="t_plano" hidden><div class="wrap">
-  <div class="qh"><h2>Plano das semanas</h2><span id="plini"></span></div>
+  <div class="qh"><h2>Plano das semanas</h2><span id="plini"></span><button class="btn xpb" type="button" data-xpabre aria-haspopup="dialog">Exportar cronograma</button></div>
   <p class="qmsg">Cada semana tem uma área e as provas de onde saem as questões. Dá para escolher um tema e a quantidade por dia. As questões vêm sozinhas: nunca repetem, nunca vêm anuladas nem as guardadas para simulado. Mudou algo? Clique em <b>Salvar plano</b>.</p>
   <div class="wk rot" id="plrot"></div>
   <div class="wk" id="plmod" style="margin-bottom:20px"></div>
@@ -1058,6 +1085,15 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <div id="bkmsg" aria-live="polite"></div>
 </div></section>
 </main>
+<dialog class="xpd" id="xpd" aria-labelledby="xpt"><div class="xpc">
+  <div class="xph"><h2 id="xpt">Exportar cronograma</h2><button class="xpx" id="xpfecha" type="button" aria-label="Fechar">×</button></div>
+  <fieldset class="xpp"><legend>Período</legend><label><input type="radio" name="xpper" value="1"><span>1 semana</span></label><label><input type="radio" name="xpper" value="4"><span>4 semanas</span></label><label><input type="radio" name="xpper" value="13"><span>3 meses</span></label><label><input type="radio" name="xpper" value="tudo"><span>Plano inteiro</span></label></fieldset>
+  <p class="xpi" id="xpinfo" aria-live="polite"></p>
+  <p class="xpi alerta" id="xpsujo" hidden>Há mudanças não salvas no plano. O arquivo sai com o último plano salvo.</p>
+  <h3>Formato</h3>
+  <div class="xpf"><button type="button" data-xp="pdf"><b>PDF</b><small>Para ler e imprimir, com um quadradinho por dia</small></button><button type="button" data-xp="xlsx"><b>Excel</b><small>Uma linha por dia, para filtrar e editar</small></button><button type="button" data-xp="docx"><b>Word</b><small>Tabelas por semana, para editar o texto</small></button><button type="button" data-xp="ics"><b>Agenda</b><small>Google Agenda, iPhone ou Outlook</small></button></div>
+  <p class="xpi" id="xpmsg" role="status"></p>
+</div></dialog>
 
 <script>
 {
@@ -1886,7 +1922,7 @@ function comentario(id,r){
   ${c.chave?`<p class="ck"><b>Para levar:</b> ${esc(c.chave)}</p>`:""}
   ${c.obs?`<p class="ob">${c.concorda===false?"<b>Atenção, a literatura diverge do gabarito oficial:</b> ":""}${esc(c.obs)}</p>`:""}
   ${c.curto&&!r.acertou&&!er?`<p class="pc">Comentário curto. Se quiser saber por que ${r.marcada&&r.marcada!==c.gab?"a alternativa "+esc(r.marcada):"cada uma das outras"} está errada, peça ao Claude no projeto: “explique a ${esc(id)}”.</p>`:""}
-  <p class="qm"><i>Fonte: ${esc(c.fonte||"não informada")} · ${c.curto?"comentário curto escrito pelo Claude a partir do gabarito oficial":"comentário escrito pelo Claude com os livros da Biblioteca"}; na dúvida, confira na fonte.</i></p></details>`;
+  <p class="qm"><i>Fonte: ${esc(c.fonte||"não informada")} · ${c.curto?"comentário curto escrito pelo Claude a partir do gabarito oficial":/sem página conferida/.test(c.fonte||"")?"comentário escrito pelo Claude a partir do gabarito oficial":"comentário escrito pelo Claude com os livros da Biblioteca"}; na dúvida, confira na fonte.</i></p></details>`;
 }
 /* o que vale hoje: no sábado, a área do sabado (se houver); nos outros dias, o banco da semana */
 function cfgDia(s,dow){if(!s||s.av)return null;if(dow===5&&s.sabado)return{area:s.sabado.area,banco:s.sabado,sab:true};if(!s.banco)return null;const x=teoDia(s,dow);return{area:s.area,banco:s.banco,mix:mixDia(s,dow),foco:x&&!x.f?x.i:null,puxa:x&&!x.f?puxadas(x):null,rv:x&&!x.f?vistosAntes(s,dow):null}}
@@ -2137,13 +2173,13 @@ async function migrarInicio(){
 }
 
 /* ---- Baixar um arquivo: no claude.ai pela capacidade downloads (ele confirma); fora dele, link comum ---- */
-async function baixar(nomeArq,txt){
+async function baixar(nomeArq,txt,tipo){
   if(window.claude&&window.claude.use){
     const dl=await window.claude.use("downloads");
     if(!dl)throw{code:"unavailable"};
     await dl.save({filename:nomeArq,data:txt});return;
   }
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/octet-stream"}));a.download=nomeArq;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:tipo||"application/octet-stream"}));a.download=nomeArq;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 const erroBaixar=e=>e&&e.code==="declined"?"Download cancelado.":e&&e.code==="unavailable"?"Aqui não dá para baixar arquivos. Abra a página no navegador do computador.":"Não consegui baixar. Tente de novo.";
@@ -3043,6 +3079,184 @@ $("cprev").onclick=()=>{cMes=new Date(cMes.getFullYear(),cMes.getMonth()-1,1);re
 $("cnext").onclick=()=>{cMes=new Date(cMes.getFullYear(),cMes.getMonth()+1,1);renderCal(true)};
 $("choje").onclick=()=>{cMes=null;cSel=null;renderCal(true)};
 document.addEventListener("click",ev=>{if(ev.target.closest("#t_cal"))renderCal(true)});
+
+/* ---- Exportar o cronograma ----
+   Botão nas abas Plano e Calendário: PDF, Excel, Word ou agenda (.ics), do período escolhido. Os quatro saem da mesma lista (xpDados), tirada do plano salvo
+   com as mesmas contas do Calendário, e são montados aqui no navegador, sem biblioteca de fora: funciona também sem internet.
+   Evento da agenda tem UID fixo por perfil e dia: importar de novo depois de mudar o plano atualiza os eventos nas agendas que respeitam o UID. */
+let xpPer="4";
+const XPN={"1":"semana","4":"4-semanas","13":"3-meses",tudo:"plano-inteiro"};
+function xpDados(per){
+  const a=per==="tudo"?new Date(ini):semDe(alvo()),B=datasTL(),prova=ds(B[4]),W=[];
+  const fim=per==="tudo"?PLANO.semanas.length:Math.min(PLANO.semanas.length,semIdx(a)+ +per);
+  for(let w=semIdx(a);w<fim;w++){
+    const s=PLANO.semanas[w],m=add(ini,7*w),L=[];if(!s)continue;
+    for(let i=0;i<7;i++){
+      const d=add(m,i),k=ds(d),v=dias[k]||{},x={k,d,i,est:"",tempo:"",q:0,qt:"",anki:"",novos:"",ok:false};
+      if(k===prova){L.push({...x,prova:true,est:"Dia da prova"+(provaOk(prep.prova)?"":" (data estimada)")});continue}
+      if(k>prova||diaLivre(s,i))continue;
+      x.ok=feito(i,v,s);
+      if(i<5){
+        x.novos=s.av?0:novosDe(s);x.anki=x.novos?"revisões + "+x.novos+" novos":"só revisões";
+        if(s.av)x.est=avMarcada(s)?"Semana de AV: só o Anki":"Descanso antes da prova: só o Anki";
+        else{
+          const t=diaZero(s,i)?null:teoDia(s,i);
+          /* pontos fracos mudam conforme a pessoa responde: num arquivo, dizer os de hoje para um dia lá na frente enganaria */
+          if(t){x.est=t.f?"Teoria dos seus pontos fracos do momento (a aba Hoje mostra quais)":"Teoria: "+teoTxt(t)+(teoVolta(t)?" ("+teoVolta(t)+")":"");x.tempo=teoH(t)}
+          x.q=metaDia(s,i,v);if(!t)x.est=x.q?(ehDiag(s)?"Prova de diagnóstico":""):s.banco?"Dia só de Anki":"";
+          x.qt=!x.q?(s.banco?"":"questões fora do site"):ehDiag(s)?"SES-PE 2026.2, 5 áreas":mixDia(s,i)?"5 áreas":nome(s.banco.area||s.area)+(s.banco.tema?": "+temaN(s.banco.tema):"");
+        }
+      }else{
+        x.est="Revisar os erros da semana";x.tempo="30 min";
+        if(s.sim)x.est+=" · Simulado de "+s.sim.n+" questões no Modo prova";
+        if(s.sabado){x.q=metaDia(s,i,v);x.qt=nome(s.sabado.area)+(s.sabado.tema?": "+temaN(s.sabado.tema):"")}
+      }
+      L.push(x);
+    }
+    if(!L.length)continue;
+    let f=3;while(f>0&&m<B[f])f--;
+    const av=s.av?(avMarcada(s)?"Semana de AV":"Semana da prova"):"",g=metaQ(s);
+    W.push({n:w+1,m,L,fase:FASES[f][0],area:av||(ehDiag(s)?"Diagnóstico, 5 áreas":nome(s.area)),meta:g?g+(g===1?" questão":" questões")+" na semana":""});
+  }
+  const D=W.flatMap(w=>w.L);
+  return{W,D,de:D.length?D[0].d:null,ate:D.length?D[D.length-1].d:null,prova:B[4],est:!provaOk(prep.prova),nome:rawDb?perfil().nome:""};
+}
+const xpDia=d=>DN[(d.getDay()+6)%7]+" "+d.getDate()+" "+MES[d.getMonth()];
+const xpSem=w=>`Semana ${w.n} · ${xpDia(w.m).slice(4)} a ${fmtD(add(w.m,6))} · ${w.area}`;
+const xpQ=x=>x.q?x.q+(x.qt?" · "+x.qt:""):x.qt;
+const xpEst=x=>x.est+(x.tempo?" · "+x.tempo:"");
+const xpTopo=o=>`${o.nome?o.nome+" · ":""}${fmtD(o.de)} a ${fmtD(o.ate)} · prova em ${fmtD(o.prova)}${o.est?" (data estimada)":""}`;
+const XPNOTA="Todo dia útil com questões: anote os erros no caderno. Domingo é livre.";
+/* texto para XML: sem os caracteres de controle, que o Excel e o Word recusam */
+const xpX=s=>esc(String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,"")),xpB=s=>new TextEncoder().encode(s);
+const XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+
+/* PDF: fontes Helvetica, que todo leitor tem; larguras dos caracteres 32 a 126, para quebrar as linhas */
+const PDFW=["278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584",
+"278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584"].map(x=>x.split(" ").map(Number));
+const PDFE={"–":150,"—":151,"•":149,"…":133,"“":147,"”":148,"‘":145,"’":146,"€":128,"™":153};
+/* só o que a fonte tem (Latin-1 e a pontuação acima); emoji ou letra de outro alfabeto no nome do perfil sai do texto */
+const pdfT=s=>String(s??"").normalize("NFC").replace(/≥/g,">=").replace(/≤/g,"<=").replace(/→/g,"->").replace(/[^\x20-\x7e\xa0-\xff–—•…“”‘’€™]/gu,"").replace(/ {2,}/g," ").trim();
+const pdfL=(s,t,b)=>{let n=0;for(const c of s){const k=c.normalize("NFD").charCodeAt(0);n+=k>=32&&k<127?PDFW[b?1:0][k-32]:c==="·"?278:c==="—"||c==="…"?1000:556}return n*t/1000};
+function pdfQuebra(s,t,b,w){
+  const L=[];let l="";
+  for(let p of pdfT(s).split(" ")){
+    if(l&&pdfL(l+" "+p,t,b)>w){L.push(l);l=""}
+    while(pdfL(p,t,b)>w){let n=p.length-1;while(n>1&&pdfL(p.slice(0,n),t,b)>w)n--;if(l){L.push(l);l=""}L.push(p.slice(0,n));p=p.slice(n)}
+    l=l?l+" "+p:p;
+  }
+  if(l)L.push(l);return L.length?L:[""];
+}
+function xpPdf(o){
+  const LG=595,AL=842,MG=40,C=[[MG,20],[MG+20,62],[MG+82,214],[MG+296,130],[MG+426,89]],pg=[];let c,y;
+  const cor=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(" ");
+  const tx=(x,yy,s,t,b,h)=>c.push(`BT /F${b?2:1} ${t} Tf ${cor(h)} rg ${x.toFixed(1)} ${(AL-yy).toFixed(1)} Td (${[...pdfT(s)].map(ch=>{const k=PDFE[ch]||ch.charCodeAt(0);return ch==="("||ch===")"||ch==="\\"?"\\"+ch:k>126?"\\"+k.toString(8).padStart(3,"0"):ch}).join("")}) Tj ET`);
+  const ret=(x,yy,w,h,f)=>c.push(`${cor(f)} rg ${x} ${(AL-yy-h).toFixed(1)} ${w} ${h.toFixed(1)} re f`);
+  const nova=()=>{c=[];pg.push(c);y=MG};
+  nova();
+  ret(0,0,LG,96,"#0A2E45");tx(MG,34,"RUMO AO R1",9,true,"#2EE6CF");tx(MG,58,"Cronograma de estudos",20,true,"#FFFFFF");
+  tx(MG,78,pdfQuebra(xpTopo(o),10,false,LG-2*MG)[0],10,false,"#D5E3EA");y=116;
+  tx(MG,y,XPNOTA,8.5,false,"#5B6770");y+=14;
+  const H=9.6,cab=(w,cont)=>{
+    const t=pdfQuebra(xpSem(w)+(cont?" (continuação)":""),11,true,LG-2*MG);
+    t.forEach(l=>{tx(MG,y+11,l,11,true,"#0A2E45");y+=14});
+    tx(MG,y+8,["Fase "+w.fase,w.meta].filter(Boolean).join(" · "),8.5,false,"#5B6770");y+=14;
+    ret(MG,y,LG-2*MG,15,"#E6EEF2");["","Dia","Estudo","Questões","Anki"].forEach((x,i)=>tx(C[i][0]+(i?4:0),y+10.5,x,8,true,"#0A2E45"));y+=15};
+  for(const w of o.W){
+    const R=w.L.map(x=>{const q=[xpDia(x.d),xpEst(x),xpQ(x),x.anki].map((s,i)=>pdfQuebra(s,8.5,i===0||x.prova,C[i+1][1]-8));return{x,q,h:Math.max(...q.map(l=>l.length))*H+8}});
+    const tot=45+R.reduce((a,r)=>a+r.h,0),cabe=AL-MG-18;
+    /* a semana não se parte entre duas páginas, a não ser que sozinha não caiba em uma */
+    if(y+tot>cabe&&(tot<=cabe-MG||y+45+R[0].h>cabe))nova();
+    cab(w);
+    for(const r of R){
+      if(y+r.h>cabe){nova();cab(w,true)}
+      if(r.x.prova)ret(MG,y,LG-2*MG,r.h,"#FDEEF0");
+      else{c.push(`0.8 w ${cor("#0A2E45")} RG ${MG+4} ${(AL-y-13.5).toFixed(1)} 9 9 re S`);
+        if(r.x.ok)c.push(`1.6 w ${cor("#12856F")} RG ${MG+5.8} ${(AL-y-9.2).toFixed(1)} m ${MG+8} ${(AL-y-11.6).toFixed(1)} l ${MG+11.6} ${(AL-y-6.6).toFixed(1)} l S`)}
+      r.q.forEach((l,i)=>l.forEach((s,j)=>{if(s)tx(C[i+1][0]+4,y+12+j*H,s,8.5,i===0||r.x.prova,"#1B252B")}));
+      y+=r.h;c.push(`0.5 w ${cor("#D3DCE1")} RG ${MG} ${(AL-y).toFixed(1)} m ${LG-MG} ${(AL-y).toFixed(1)} l S`);
+    }
+    y+=16;
+  }
+  pg.forEach((p,i)=>{c=p;const s=`Rumo ao R1 · página ${i+1} de ${pg.length}`;tx(LG-MG-pdfL(s,8,false),AL-24,s,8,false,"#5B6770")});
+  /* tudo em ASCII: a posição de cada objeto no arquivo é o tamanho do texto até ali */
+  let f="%PDF-1.4\n";const pos=[],obj=s=>{pos.push(f.length);f+=pos.length+" 0 obj\n"+s+"\nendobj\n"},n=pg.length;
+  obj("<</Type/Catalog/Pages 2 0 R/Lang(pt-BR)>>");
+  obj(`<</Type/Pages/Count ${n}/Kids[${pg.map((_,i)=>6+2*i+" 0 R").join(" ")}]>>`);
+  ["Helvetica","Helvetica-Bold"].forEach(x=>obj(`<</Type/Font/Subtype/Type1/BaseFont/${x}/Encoding/WinAnsiEncoding>>`));
+  obj("<</Title(Cronograma de estudos - Rumo ao R1)>>");
+  pg.forEach((p,i)=>{const s=p.join("\n");
+    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${LG} ${AL}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${7+2*i} 0 R>>`);
+    obj(`<</Length ${s.length}>>\nstream\n${s}\nendstream`)});
+  const xr=f.length;f+=`xref\n0 ${pos.length+1}\n0000000000 65535 f \n${pos.map(p=>String(p).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<</Size ${pos.length+1}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${xr}\n%%EOF\n`;
+  return xpB(f);
+}
+function xpXlsx(o){
+  const col=i=>String.fromCharCode(65+i),COL=[["Data",12],["Dia",7],["Semana",10],["Fase",15],["Área da semana",27],["Estudo",62],["Tempo",10],["Questões",11],["Questões de",30],["Anki, cards novos",12],["Feito",8]];
+  const cel=(i,r,v,s)=>v===""||v==null?`<c r="${col(i)}${r}" s="${s}"/>`:typeof v==="number"?`<c r="${col(i)}${r}" s="${s}"><v>${v}</v></c>`:`<c r="${col(i)}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xpX(v)}</t></is></c>`;
+  /* data de verdade (dias desde 30/12/1899), para ordenar e filtrar por mês */
+  const num=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5);
+  let r=1;const L=[`<row r="1" ht="32" customHeight="1">${COL.map(([n],i)=>cel(i,1,n,1)).join("")}</row>`];
+  o.W.forEach(w=>w.L.forEach(x=>{r++;L.push(`<row r="${r}">${[num(x.d),DN[x.i],w.n,w.fase,w.area,x.est,x.tempo,x.q||"",x.qt,x.novos,x.ok?"sim":""].map((v,i)=>cel(i,r,v,i===0?2:i===4||i===5||i===8?3:4)).join("")}</row>`)}));
+  const N='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',RL="http://schemas.openxmlformats.org/officeDocument/2006/relationships",ref=`A1:${col(COL.length-1)}${r}`;
+  const bd=`<border><left/><right/><top/><bottom style="thin"><color rgb="FFD3DCE1"/></bottom><diagonal/></border>`,al=(h,q)=>`<alignment vertical="top"${h?` horizontal="${h}"`:""}${q?' wrapText="1"':""}/>`;
+  return zipar([
+    ["[Content_Types].xml",`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<workbook ${N} xmlns:r="${RL}"><sheets><sheet name="Cronograma" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Cronograma!$A$1:$${col(COL.length-1)}$${r}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Cronograma!$1:$1</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RL}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`<styleSheet ${N}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0A2E45"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1">${al("left")}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">${al("",true)}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">${al("left")}</xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml",`<worksheet ${N}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${COL.map(([,w],i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${L.join("")}</sheetData><autoFilter ref="${ref}"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`]
+  ].map(([n,t])=>({nome:n,dados:xpB(XML+t)})));
+}
+function xpDocx(o){
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',LC=[1250,4650,2250,1950];
+  const r=(t,p="")=>`<w:r>${p?`<w:rPr>${p}</w:rPr>`:""}<w:t xml:space="preserve">${xpX(t)}</w:t></w:r>`,p=(x,pp="")=>`<w:p>${pp?`<w:pPr>${pp}</w:pPr>`:""}${x}</w:p>`;
+  const tc=(i,x,cor)=>`<w:tc><w:tcPr><w:tcW w:w="${LC[i]}" w:type="dxa"/>${cor?`<w:shd w:val="clear" w:color="auto" w:fill="${cor}"/>`:""}</w:tcPr>${x}</w:tc>`;
+  const tab=w=>`<w:tbl><w:tblPr><w:tblW w:w="${LC.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblBorders>${["top","bottom","insideH"].map(b=>`<w:${b} w:val="single" w:sz="4" w:space="0" w:color="D3DCE1"/>`).join("")}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${LC.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${["Dia","Estudo","Questões","Anki"].map((t,i)=>tc(i,p(r(t,'<w:b/><w:color w:val="0A2E45"/>'),"<w:keepNext/>"),"E6EEF2")).join("")}</w:tr>${w.L.map((x,j)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${[(x.prova?"":x.ok?"☑ ":"☐ ")+xpDia(x.d),xpEst(x),xpQ(x),x.anki].map((t,i)=>tc(i,p(r(t,i===0||x.prova?"<w:b/>":""),j<w.L.length-1?"<w:keepNext/>":""),x.prova?"FDEEF0":"")).join("")}</w:tr>`).join("")}</w:tbl>`;
+  const corpo=p(r("Cronograma de estudos"),'<w:pStyle w:val="Title"/>')+p(r(xpTopo(o)))+p(r(XPNOTA,'<w:color w:val="5B6770"/>'))+o.W.map(w=>p(r(xpSem(w)),'<w:pStyle w:val="Heading1"/>')+p(r(["Fase "+w.fase,w.meta].filter(Boolean).join(" · "),'<w:color w:val="5B6770"/>'),"<w:keepNext/>")+tab(w)).join("")+p("");
+  const est=(id,n,sz,b,a)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${b}" w:after="60"/>${a}</w:pPr><w:rPr><w:b/><w:color w:val="0A2E45"/><w:sz w:val="${sz}"/></w:rPr></w:style>`,RL="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  return zipar([
+    ["[Content_Types].xml",`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ["word/_rels/document.xml.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/styles" Target="styles.xml"/></Relationships>`],
+    ["word/styles.xml",`<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="19"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${est("Title","Title",40,0,"")}${est("Heading1","heading 1",24,320,'<w:outlineLvl w:val="0"/>')}</w:styles>`],
+    ["word/document.xml",`<w:document ${W}><w:body>${corpo}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`]
+  ].map(([n,t])=>({nome:n,dados:xpB(XML+t)})));
+}
+function xpIcs(o){
+  const e=s=>String(s).replace(/[\u0000-\u0009\u000b-\u001f]/g,"").replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n"),dt=d=>ds(d).replace(/-/g,""),ag=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  /* a norma manda partir as linhas em até 75 bytes, sem cortar uma letra acentuada no meio */
+  const dobra=l=>{let r="",n=0;for(const c of l){const b=xpB(c).length;if(n+b>73){r+="\r\n ";n=1}r+=c;n+=b}return r};
+  const ev=(x,w)=>{
+    const q=x.q?x.q+(x.q===1?" questão":" questões"):"",tit=x.prova?"Prova de residência"+(o.est?" (data estimada)":""):"Estudo: "+[x.est.replace(/^Teoria: /,"").replace(/ \((\dª volta)[^)]*\)$/,"")||x.qt,q].filter(Boolean).join(" · ");
+    const desc=x.prova?"":[xpEst(x),q&&q+(x.qt?" ("+x.qt+")":"")||x.qt,x.anki&&"Anki: "+x.anki,`Semana ${w.n}, ${w.area}, fase ${w.fase}`].filter(Boolean).join("\n");
+    return["BEGIN:VEVENT","UID:"+(x.prova?"prova":x.k)+"-"+(rawDb?perfil().id:"p1")+"@rumo-ao-r1","DTSTAMP:"+ag,"SEQUENCE:"+Math.floor(Date.now()/1000),"DTSTART;VALUE=DATE:"+dt(x.d),"DTEND;VALUE=DATE:"+dt(add(x.d,1)),"SUMMARY:"+e(tit==="Estudo: "?"Estudo: Anki":tit),...(desc?["DESCRIPTION:"+e(desc)]:[]),"TRANSP:TRANSPARENT","END:VEVENT"]};
+  return xpB(["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Rumo ao R1//Cronograma//PT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Rumo ao R1",...o.W.flatMap(w=>w.L.flatMap(x=>ev(x,w))),"END:VCALENDAR"].map(dobra).join("\r\n")+"\r\n");
+}
+const XPF={
+  pdf:[xpPdf,"application/pdf","PDF baixado. Abra para ler no celular ou imprimir."],
+  xlsx:[xpXlsx,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Planilha baixada. Abre no Excel e no Google Planilhas."],
+  docx:[xpDocx,"application/vnd.openxmlformats-officedocument.wordprocessingml.document","Arquivo do Word baixado. Abre também no Google Docs."],
+  ics:[xpIcs,"text/calendar","Agenda baixada. No iPhone e no Outlook, abra o arquivo. No Google Agenda, use o computador: Configurações, Importar e exportar."]};
+function xpInfo(){
+  const o=xpDados(xpPer),n=o.D.filter(x=>!x.prova).length;
+  $("xpinfo").textContent=o.D.length?`${fmtD(o.de)} a ${fmtD(o.ate)} · ${n===1?"1 dia":n+" dias"} de estudo`:"Não há dias planejados neste período. Acrescente semanas na aba Plano ou escolha o plano inteiro.";
+  $("xpd").querySelectorAll("[data-xp]").forEach(b=>b.disabled=!o.D.length);
+}
+function xpAbre(){const D=$("xpd");if(!pronto||D.open)return;
+  $("xpmsg").textContent="";$("xpsujo").hidden=!rascSujo;
+  D.querySelectorAll("[name=xpper]").forEach(i=>i.checked=i.value===xpPer);xpInfo();D.showModal()}
+document.querySelectorAll("[data-xpabre]").forEach(b=>b.onclick=xpAbre);
+$("xpd").addEventListener("change",ev=>{if(ev.target.name==="xpper"){xpPer=ev.target.value;$("xpmsg").textContent="";xpInfo()}});
+$("xpd").addEventListener("click",async ev=>{
+  const D=$("xpd");if(ev.target.closest("#xpfecha")||ev.target===D&&ev.detail<2){D.close();return} /* o 2º clique de um clique duplo no botão que abre cai no fundo e fecharia na hora */
+  const b=ev.target.closest("[data-xp]");if(!b||ev.detail>1)return; /* 2º clique de um clique duplo baixaria duas vezes */
+  const [f,tipo,ok]=XPF[b.dataset.xp];
+  try{const o=xpDados(xpPer);if(!o.D.length)return;await baixar(`cronograma-${XPN[xpPer]}-${ds(o.de)}.${b.dataset.xp}`,f(o),tipo);$("xpmsg").textContent=ok}
+  catch(e){$("xpmsg").textContent=erroBaixar(e)}
+});
 
 /* ---- Modelos de plano ---- */
 const CICLO={padrao:{por:12,de:["SES-PE","ENARE","REVALIDA","ENAMED"]},intensivo:{por:8,de:["SES-PE","ENARE","REVALIDA"],sab:{por:10,de:["ENARE","REVALIDA"]}},leve:{por:2,de:["SES-PE"]}};
