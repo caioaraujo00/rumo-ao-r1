@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Rumo ao R1">
-<meta name="claude:search" content="Painel de estudo para prova de residência médica. No topo, uma linha do tempo de 2027 até a prova, dividida em quatro fases, com o percentual do caminho já feito e os dias cumpridos. Abaixo, abas: a semana com as tarefas de Anki, questões e caderno de erros para marcar, as questões do dia para responder com correção na hora, o caderno de erros com acerto por área, a revisão da semana, o editor do plano e o backup.">
+<meta name="claude:search" content="Painel de estudo para prova de residência médica. No topo, uma linha do tempo de 2027 até a prova, dividida em quatro fases, com o percentual do caminho já feito e os dias cumpridos. Abaixo, abas: a semana com as tarefas de Anki, questões e caderno de erros para marcar, as questões do dia para responder com correção na hora, o caderno de erros com acerto por área, a revisão da semana, o editor do plano e a aba do usuário, com a cópia de segurança.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="banco/indice.json" as="fetch" crossorigin>
@@ -382,7 +382,6 @@ form input[type=file]{padding:10px 14px}
 .wkf .chk{grid-column:1/-1;font-size:16px;font-weight:400;color:var(--ink);display:flex}
 .pc{font-size:14px;color:var(--mute);margin:10px 0 0}.pc.bad{color:var(--red)}
 details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:4px;margin-top:8px}
-.bkin{display:inline-flex;align-items:center}
 /* ===== Animações ===== */
 
 /* desempenho por matéria (desenho do Figma) */
@@ -916,7 +915,6 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <button class="tab sec" type="button" role="tab" id="t_des" data-aba="des" aria-controls="p_des">Desempenho</button>
   <button class="tab sec" type="button" role="tab" id="t_cal" data-aba="cal" aria-controls="p_cal">Calendário</button>
   <button class="tab sec" type="button" role="tab" id="t_plano" data-aba="plano" aria-controls="p_plano">Plano</button>
-  <button class="tab sec" type="button" role="tab" id="t_bk" data-aba="bk" aria-controls="p_bk">Backup</button>
   <button class="tab sec" type="button" role="tab" id="t_user" data-aba="user" aria-controls="p_user">Usuário</button>
   <span id="st">Carregando…</span>
   <button class="fpill" type="button" id="fpill" hidden></button>
@@ -1049,16 +1047,15 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
   <div id="plmsg"></div>
 </div></section>
 
-<section class="band pane" id="p_user" role="tabpanel" aria-labelledby="t_user" hidden><div class="wrap" id="user"><p class="qmsg">Carregando…</p></div></section>
-
-<section class="band pane" id="p_bk" role="tabpanel" aria-labelledby="t_bk" hidden><div class="wrap">
-  <h2>Backup</h2>
+<section class="band pane" id="p_user" role="tabpanel" aria-labelledby="t_user" hidden><div class="wrap" id="user"><p class="qmsg">Carregando…</p></div>
+<div class="wrap" id="ubk"> <!-- fora de #user, que é redesenhado a cada resposta e apagaria a pergunta de restaurar -->
+  <div class="qh" style="margin-top:56px"><h2>Cópia de segurança</h2></div>
   <p class="bkinfo" id="bkinfo" style="margin-top:10px">…</p>
   <div class="nav">
-    <button class="btn" id="bkout" type="button">Baixar backup</button>
-    <label class="btn bkin">Restaurar backup<input type="file" id="bkfile" accept=".json,application/json" hidden></label>
+    <button class="btn" id="bkout" type="button">Baixar cópia</button>
+    <button class="btn" id="bkin" type="button">Restaurar cópia</button><input type="file" id="bkfile" accept=".json,application/json" hidden>
   </div>
-  <div id="bkmsg"></div>
+  <div id="bkmsg" aria-live="polite"></div>
 </div></section>
 </main>
 
@@ -1301,7 +1298,7 @@ function espacoConta(){
   let t=0,pr=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(LS))continue;const v=localStorage.getItem(k)||"";t+=k.length+v.length;if(v.includes('"print":"data:image'))pr++}}catch(e){return""}
   const p=Math.round(t/5.2e6*100),mil=n=>n<1e6?Math.max(1,Math.round(n/1000))+" mil":(n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+(n<2e6?" milhão":" milhões");
   if(p<70)return`<p class="pc">Espaço usado neste navegador: ${p}% (${mil(t)} de cerca de 5,2 milhões de caracteres).</p>`;
-  return`<div class="note alerta"><b>O espaço deste navegador está ${p}% cheio.</b> Perto de 100%, o que você marca deixa de ser salvo. ${pr?pr+" prints de questões de outros bancos ocupam boa parte: prefira colar o texto do enunciado em vez do print. ":""}Baixe um backup na aba Backup.</div>`;
+  return`<div class="note alerta"><b>O espaço deste navegador está ${p}% cheio.</b> Perto de 100%, o que você marca deixa de ser salvo. ${pr?pr+" prints de questões de outros bancos ocupam boa parte: prefira colar o texto do enunciado em vez do print. ":""}Baixe uma cópia de segurança no fim da aba Usuário.</div>`;
 }
 const offBloco=()=>OFF.ok?`<div class="note" id="offl" style="margin-top:16px">${offTexto()}</div>`:"";
 const offPinta=()=>{const e=$("offl");if(e)e.innerHTML=offTexto()};
@@ -1820,7 +1817,7 @@ function save(path,obj){
   memoLimpa();if(/^(dias|respostas|refeitas)\//.test(path))plVelho=true;
   if(!db){st("Não salvo: este navegador não está deixando a página guardar dados.");return}
   clearTimeout(timers[path]);st("Salvando…");
-  const grava=async()=>{delete timers[path];delete fila[path];try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe um backup na aba Backup.":"Não consegui salvar. Confira a conexão e marque de novo.")}};
+  const grava=async()=>{delete timers[path];delete fila[path];try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe uma cópia de segurança no fim da aba Usuário.":"Não consegui salvar. Confira a conexão e marque de novo.")}};
   fila[path]=grava;timers[path]=setTimeout(grava,500);
 }
 /* fechar a aba, trocar de app no celular ou recarregar logo depois de responder: grava na hora o que ainda esperava os 500 ms */
@@ -2551,29 +2548,34 @@ $("prev").onclick=()=>{cur=add(cur,-7);if(cur<ini)cur=new Date(ini);render()};
 $("next").onclick=()=>{cur=add(cur,7);render()};
 $("hoje").onclick=()=>{cur=semDe(alvo());render()};
 
-/* ---- Backup: baixar tudo num .json e restaurar (leva os dados do claude.ai para a cópia do PC e de volta) ---- */
+/* ---- Cópia de segurança, no fim da aba Usuário: baixar tudo num .json e restaurar (leva os dados do claude.ai para a cópia do PC e de volta) ---- */
 const BKK=LS+"_ultimoBackup"+PS();
 function bkInfo(){
   const n=Object.keys(dias).length+Object.keys(erros).length+Object.keys(resp).length;
   const u=lsGet(BKK),dd=u?Math.floor((Date.now()-Date.parse(u))/864e5):null;
-  const onde=modo==="local"?"Suas marcações ficam salvas neste navegador, neste PC. Se você limpar os dados do navegador ou abrir a página em outro navegador, elas não aparecem: baixe um backup toda semana e guarde o arquivo numa pasta que vá para a nuvem (Google Drive, OneDrive).":modo==="claude"?"Suas marcações ficam salvas no claude.ai. O backup leva tudo para a cópia da página no PC, e de volta.":"Nada está sendo salvo agora.";
-  const ult=u?"Último backup: "+(dd<=0?"hoje":dd===1?"ontem":"há "+dd+" dias")+".":"Nenhum backup feito ainda.";
-  $("bkinfo").innerHTML=esc(onde)+`<br><b${n&&(!u||dd>=7)?' class="alerta"':""}>${esc(ult)}</b>`;
+  /* com conta Google (mesmo sem conexão agora) o arquivo é só um seguro; o lembrete em vermelho fica para quem usa sem conta */
+  const conta=modo==="local"&&!!(NV.u||NV.falhou&&nvJ("_nvdono",null)),so=modo==="local"&&!conta;
+  const onde=conta?"Seus dados já ficam na sua conta Google. Este arquivo é só um seguro: guarda tudo como está hoje, caso você apague algo sem querer."
+    :so?"Sem conta Google, seus dados ficam só neste navegador e somem se você limpar os dados dele. Entre com Google no alto desta aba ou baixe uma cópia toda semana e guarde fora deste aparelho."
+    :modo==="claude"?"Suas marcações ficam salvas no claude.ai. A cópia leva tudo para a página no PC, e de volta.":"Nada está sendo salvo agora.";
+  const ult=u?"Última cópia baixada neste aparelho: "+(dd<=0?"hoje":dd===1?"ontem":"há "+dd+" dias")+".":"Nenhuma cópia baixada neste aparelho ainda.";
+  $("bkinfo").innerHTML=esc(onde)+(PERFIS.length>1?" A cópia leva só o perfil em uso, <b>"+esc(perfil().nome)+"</b>.":"")+`<br><span${so&&n&&(!u||dd>=7)?' class="alerta" style="font-weight:600"':""}>${esc(ult)}</span>`;
 }
-$("bkout").onclick=async()=>{
+$("bkout").onclick=async ev=>{if(ev.detail>1)return; /* 2º clique de um clique duplo (também o que começou em "Restaurar", que some e puxa a tela) */
   const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas,ini:PLANO.inicio}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
-  $("bkmsg").innerHTML=`<p class="qmsg">Backup baixado: <b>${esc(nomeArq)}</b>, na pasta de downloads (${o.dias.length} ${o.dias.length===1?"dia":"dias"}, ${o.respostas.length} ${o.respostas.length===1?"questão respondida":"questões respondidas"}, ${o.erros.length} ${o.erros.length===1?"erro":"erros"}).</p>`;
+  $("bkmsg").innerHTML=`<p class="qmsg">Cópia baixada: <b>${esc(nomeArq)}</b>, na pasta de downloads (${o.dias.length} ${o.dias.length===1?"dia":"dias"}, ${o.respostas.length} ${o.respostas.length===1?"questão respondida":"questões respondidas"}, ${o.erros.length} ${o.erros.length===1?"erro":"erros"}).</p>`;
 };
 let bkNovo=null;
+$("bkin").onclick=ev=>{if(ev.detail<2)$("bkfile").click()};
 $("bkfile").addEventListener("change",async ev=>{
   const f=ev.target.files[0];ev.target.value="";if(!f)return;
   try{const o=JSON.parse(await f.text());if(!o||o.app!=="Residencia 2029"||!Array.isArray(o.dias)||!Array.isArray(o.erros))throw 0;bkNovo=o}
-  catch(e){bkNovo=null;$("bkmsg").innerHTML=`<p class="qmsg">Esse arquivo não é um backup desta página.</p>`;return}
+  catch(e){bkNovo=null;$("bkmsg").innerHTML=`<p class="qmsg">Esse arquivo não é uma cópia de segurança deste site.</p>`;return}
   const dt=new Date(bkNovo.exportado),quando=isNaN(dt)?"":" de "+dt.getDate()+" "+MES[dt.getMonth()]+" "+dt.getFullYear();
-  $("bkmsg").innerHTML=`<div class="note"><b>Restaurar o backup${esc(quando)}?</b><br>${bkNovo.dias.length} ${bkNovo.dias.length===1?"dia":"dias"}, ${(bkNovo.respostas||[]).length} ${(bkNovo.respostas||[]).length===1?"questão respondida":"questões respondidas"}, ${bkNovo.erros.length} ${bkNovo.erros.length===1?"erro":"erros"}${bkNovo.plano?" e o plano das semanas":""}. Tudo o que está no backup entra aqui${bkNovo.plano?" (o plano do backup substitui o daqui)":""}; se um dia, questão ou erro já existir aqui, fica a versão do backup. O resto continua como está.<div class="nav"><button class="btn pri" type="button" id="bkok">Restaurar</button><button class="btn" type="button" id="bkno">Cancelar</button></div></div>`;
+  $("bkmsg").innerHTML=`<div class="note"><b>Restaurar a cópia${esc(quando)}?</b><br>${bkNovo.dias.length} ${bkNovo.dias.length===1?"dia":"dias"}, ${(bkNovo.respostas||[]).length} ${(bkNovo.respostas||[]).length===1?"questão respondida":"questões respondidas"}, ${bkNovo.erros.length} ${bkNovo.erros.length===1?"erro":"erros"}${bkNovo.plano?" e o plano das semanas":""}. Tudo o que está na cópia entra aqui${bkNovo.plano?" (o plano da cópia substitui o daqui)":""}; se um dia, questão ou erro já existir aqui, fica a versão da cópia. O resto continua como está.<div class="nav"><button class="btn pri" type="button" id="bkok">Restaurar</button><button class="btn" type="button" id="bkno">Cancelar</button></div></div>`;
 });
 $("bkmsg").addEventListener("click",async ev=>{
   const b=ev.target.closest("button");if(!b)return;
@@ -2594,7 +2596,7 @@ $("bkmsg").addEventListener("click",async ev=>{
     it.push(["plano/atual",pl,()=>{aplicarPlano(pl);rasc=null;rascN=null}])}
   let n=0;
   try{for(const [p,v,f] of it){await db.doc(p).set(v);f();if(++n%25===0)$("bkmsg").innerHTML=`<p class="qmsg">Restaurando… ${n} de ${it.length}</p>`}
-    $("bkmsg").innerHTML=`<p class="qmsg"><b>Backup restaurado:</b> ${n} registros.</p>`}
+    $("bkmsg").innerHTML=`<p class="qmsg"><b>Cópia restaurada:</b> ${n} registros.</p>`}
   catch(e){$("bkmsg").innerHTML=`<p class="qmsg">Parou no registro ${n} de ${it.length}: não consegui salvar. Restaure de novo; o que já entrou não se perde.</p>`}
   render();renderQ();renderPlano();bkInfo();
 });
@@ -2794,6 +2796,7 @@ function renderUser(){
   const U=$("user");if(!U)return;const me=perfil();
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(adia("user",renderUser))return;
+  bkInfo();
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
   const G=geral(),E=Object.keys(erros).length,D=Object.values(dias).filter(algoEm).length;
   U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}${espacoBloco()}
@@ -2809,10 +2812,10 @@ function renderUser(){
   <p class="upg">Cor</p>
   <div class="upick" id="ucores">${CORES.map(k=>`<button type="button" class="cor" data-cor="${k}" style="--uc:${k}" aria-pressed="${k===me.cor}" aria-label="Cor ${k}"></button>`).join("")}</div>
   <div class="qh"><h2>Perfis</h2></div>
-  <p class="qmsg">Cada perfil tem a sua semana, questões, caderno de erros, desempenho, plano e backup, sem misturar com os outros. ${NV.u?"Os perfis ficam na sua conta Google e aparecem em todo aparelho em que você entrar com ela.":"Os perfis ficam guardados neste navegador: para usar em outro aparelho, entre com Google acima ou use a aba Backup."}</p>
+  <p class="qmsg">Cada perfil tem a sua semana, questões, caderno de erros, desempenho, plano e cópia de segurança, sem misturar com os outros. ${NV.u?"Os perfis ficam na sua conta Google e aparecem em todo aparelho em que você entrar com ela.":"Os perfis ficam guardados neste navegador: para usar em outro aparelho, entre com Google acima ou use a cópia de segurança, no fim desta aba."}</p>
   <div class="ulist">${PERFIS.map(p=>`<div class="ucard${p.id===PID?" on":""}"><span class="uav m" style="--uc:${esc(p.cor)}">${esc(p.av)}</span><span class="t">${esc(p.nome)}<small>${p.id===PID?"em uso agora":p.id==="p1"?"perfil principal":"outro perfil"}${p.modelo&&MODELOS[p.modelo]?" · plano "+esc(MODELOS[p.modelo].nome).toLowerCase()+(p.editado?" (editado)":""):""}${p.ate?" · prova "+fmtD(pd(p.ate)):""}</small></span>
     ${p.id===PID?"":`<button class="btn" type="button" data-entrar="${esc(p.id)}">Entrar</button>`}${p.id!==PID&&p.id!=="p1"?`<button class="x" type="button" data-apagar="${esc(p.id)}" aria-label="Apagar o perfil ${esc(p.nome)}">×</button>`:""}</div>`).join("")}</div>
-  ${uApagar?`<div class="note"><b>Apagar o perfil ${esc((PERFIS.find(p=>p.id===uApagar)||{}).nome)}?</b> Some tudo dele: semana, questões, erros e plano. Não dá para desfazer; se quiser guardar, entre nele e baixe um backup antes.<div class="nav"><button class="btn pri" type="button" id="uapok">Apagar perfil</button><button class="btn" type="button" id="uapno">Cancelar</button></div></div>`:""}
+  ${uApagar?`<div class="note"><b>Apagar o perfil ${esc((PERFIS.find(p=>p.id===uApagar)||{}).nome)}?</b> Some tudo dele: semana, questões, erros e plano. Não dá para desfazer; se quiser guardar, entre nele e baixe uma cópia de segurança antes.<div class="nav"><button class="btn pri" type="button" id="uapok">Apagar perfil</button><button class="btn" type="button" id="uapno">Cancelar</button></div></div>`:""}
   <div class="unovo"><input id="unovo" placeholder="Nome do novo perfil" maxlength="40" autocomplete="off" aria-label="Nome do novo perfil"><label class="umodl">Data da prova<input type="date" id="unovodata" class="umod" value="${PROVA0}"></label><select id="unovomod" class="umod" aria-label="Plano do novo perfil">${Object.entries(MODELOS).map(([k,m])=>`<option value="${k}">Plano ${esc(m.nome)}</option>`).join("")}</select><button class="btn pri" type="button" id="ucriar">Criar perfil e entrar</button></div>
   <p class="pc" id="unovodesc">${esc(MODELOS.padrao.desc)}</p>
   <div class="qh"><h2>Guia do site</h2></div>
@@ -3735,13 +3738,14 @@ function lembrete(){
 document.addEventListener("click",ev=>{if(ev.target.closest("#t_tr")){renderTreino();renderProva()}});
 /* ---- Abas: na ordem da barra (do mais usado ao menos usado). Ao abrir o site vem sempre "Hoje";
    ao recarregar a página (trocar de perfil, entrar com Google), volta para a aba que estava aberta ---- */
-const ABAS=["hoje","erros","tr","rev","des","cal","plano","bk","user"];
+const ABAS=["hoje","erros","tr","rev","des","cal","plano","user"];
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
 function aba(n,foco){
+  if(n==="bk")n="user"; /* a antiga aba Backup foi para o fim da aba Usuário */
   if(!ABAS.includes(n))n="hoje";
   ABAS.forEach(a=>{$("p_"+a).hidden=a!==n;const t=$("t_"+a);t.setAttribute("aria-selected",a===n);t.tabIndex=a===n?0:-1});
   /* a barra da semana fica dentro de "Sua semana" na aba Hoje e no topo das abas Caderno de erros e Revisão da semana */
-  const W=$("wkbar");W.hidden=["plano","bk","des","user","cal","tr"].includes(n);
+  const W=$("wkbar");W.hidden=["plano","des","user","cal","tr"].includes(n);
   if(n==="hoje"){if(W.parentNode!==$("wkslot"))$("wkslot").appendChild(W)}else if(W.parentNode!==document.querySelector("main").parentNode)document.querySelector("main").before(W);
   document.body.classList.toggle("naHoje",n==="hoje");
   $("uchip").classList.toggle("on",n==="user");
@@ -3859,7 +3863,7 @@ const liberar=()=>{pronto=true;document.querySelector("main").inert=false};
         const nvP=nvIniciar().then(()=>1,e=>{NV.falhou=true;if(nvEspera)st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
         /* sem conta neste navegador não há o que esperar da nuvem: mostra já o que está no aparelho (se houver login a concluir, segue por trás) */
         if(!nvEspera)nvP.then(()=>{if(NV.mud)nvRecarregar();else if(NV.u&&pronto){st("Tudo salvo e sincronizado com a sua conta");renderUser()}});
-        else if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
+        else if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar();else if(pronto)renderUser()})}}
     if(db){rawDb=db;await carregarPerfis();if(PID!=="p1"){const pre="u/"+PID+"/",d=rawDb;db={doc:p=>d.doc(pre+p),collection:c=>d.collection(pre+c)}}}
     renderUser();
     if(!db){clearTimeout(to);st("Só leitura: este navegador não está deixando a página guardar dados. Abra no Chrome ou no Edge.");liberar();initQ();bkInfo();return}
