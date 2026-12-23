@@ -262,6 +262,9 @@ body.naHoje{background:#04131F}
 .com li b,.com .ck b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600}
 .com .ck{padding:14px 18px;background:var(--bluebg);border-radius:var(--rs)}
 .com .ob{padding:14px 18px;background:var(--redbg);border-radius:var(--rs)}
+/* aviso de diretriz que mudou depois da prova */
+.dirz{margin:16px 0 0;max-width:72ch;padding:14px 18px;border-radius:var(--rs);background:light-dark(#fff1d6,#3a2a08);color:light-dark(#4a3000,#ffe3ad);line-height:1.55}
+.dirz b{display:block;margin-bottom:2px}
 /* erros e acerto */
 .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px}
 .two h2{margin-bottom:18px}
@@ -1480,7 +1483,11 @@ function renderPrep(){
 }
 /* erro que vira card (fila do Anki): questão do banco errada ou no chute, ou erro anotado à mão de conteúdo (a ou b); ainda não exportado */
 const doBanco=e=>/^[A-Z0-9]+-\S+-\d+$/.test(e.fonte||"");
-const paraCard=e=>!e.card&&(doBanco(e)||e.ext||e.tipo==="a"||e.tipo==="b");
+/* questões tiradas do banco em 23/12/2026: a resposta mudou com as diretrizes. O que já foi respondido continua contando;
+   o erro antigo fica no caderno marcado como retirada, sem o "o que levar" (regra velha) e sem virar card */
+const RETIRADAS=new Set("ENARE-2020-2021-031 ENARE-2021-2022-098 IAMSPE-2024-067 IAMSPE-2025-077 REVALIDA-2011-012 REVALIDA-2011-020 REVALIDA-2011-027 REVALIDA-2011-046 REVALIDA-2011-082 REVALIDA-2012-025 REVALIDA-2012-042 REVALIDA-2012-098 REVALIDA-2013-020 REVALIDA-2013-021 REVALIDA-2013-072 REVALIDA-2014-009 REVALIDA-2014-032 REVALIDA-2014-037 REVALIDA-2014-039 REVALIDA-2014-048 REVALIDA-2014-092 REVALIDA-2015-016 REVALIDA-2015-047 REVALIDA-2015-076 REVALIDA-2015-105 REVALIDA-2016-034 REVALIDA-2016-076 REVALIDA-2017-077 REVALIDA-2017-080 REVALIDA-2023.2-070 REVALIDA-2024.2-068 SCSP-2018-006 SCSP-2018-011 SCSP-2018-052 SCSP-2020-058 SCSP-2021-060 SCSP-2021-080 SCSP-2022-026 SCSP-2022-057 SCSP-2025-078 SCSP-2026-091 SESPE-2009-052 SESPE-2009-058 SESPE-2009-061 SESPE-2009-084 SESPE-2009-094 SESPE-2010-031 SESPE-2010-051 SESPE-2010-100 SESPE-2013-036 SESPE-2013-055 SESPE-2013-064 SESPE-2013-073 SESPE-2014-023 SESPE-2014-077 SESPE-2015-013 SESPE-2015-084 SESPE-2016-068 SESPE-2016-093 SESPE-2017.1-078 SESPE-2018.1-061 SESPE-2020.1-001 SESPE-2023.1-070 SESPE-2024.1-100 SESPE-2025.2-075 SIRIO-2021-065 SIRIO-2026-012 SMSSP-2024-025 SUSSP-2022-032 SUSSP-2023-021 SUSSP-2023-025 SUSSP-2023-074 SUSSP-2024-066 SUSSP-2025-056 UEPA-2023-082 UEPA-2024-046 UFPR-2020-088".split(" "));
+const retirada=e=>RETIRADAS.has(e.fonte);
+const paraCard=e=>!e.card&&!retirada(e)&&(doBanco(e)||e.ext||e.tipo==="a"||e.tipo==="b");
 /* questão de outro banco (curso de fora): e.ext=1, curso, enun, marc, cert, print (dataURL jpeg pequeno), levar opcional; sempre vira card */
 const cursosX=()=>[...new Set(Object.values(erros).filter(e=>e.ext&&e.curso).sort((a,b)=>b.t-a.t).map(e=>e.curso))];
 const soSite=()=>lsGet(LS+"_desfil")==="site";
@@ -1499,7 +1506,7 @@ function renderErros(){
   /* com o cursor num campo da lista (escrevendo o "o que levar", escolhendo o tipo), redesenhar a lista apagaria o campo
      que acabou de ser clicado: espera o foco sair da lista */
   const fa=document.activeElement;if(fa&&fa!==document.body&&fa.tagName!=="BUTTON"&&$("elist").contains(fa)){errAdiar=true;return}errAdiar=false; /* o × clicado fica com o foco: não é campo, pode redesenhar */
-  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
+  $("elist").innerHTML=l.length?l.map(e=>`<li><div><span class="tag">${esc(e.tipo||"?")}</span>${e.card?'<span class="tag" style="color:var(--blue)">card</span>':""}${e.ext?'<span class="tag ext">outro banco</span>':""}${retirada(e)?'<span class="tag">retirada</span>':""}<span class="t">${esc(e.tema||"sem tema")}</span><div class="m">${esc(nome(e.area))}${e.ext&&e.curso?" · "+esc(e.curso):""}${e.fonte?" · "+esc(e.fonte):""}${retirada(e)?" · saiu do banco: a regra mudou depois da prova":e.levar&&!paraCard(e)?" · "+esc(e.levar):""}</div>${e.ext?xResumo(e):""}${e.tipo?"":`<select data-eid="${esc(e.id)}" data-f="tipo" aria-label="Tipo de erro"><option value="">escolha o tipo de erro</option>${$("e_tipo").innerHTML}</select>`}${paraCard(e)&&!doBanco(e)&&!e.ext?`<input class="lv" data-eid="${esc(e.id)}" data-f="perg" value="${esc(e.perg)}" placeholder="pergunta do card (opcional)" aria-label="Pergunta do card" autocomplete="off">`:""}${paraCard(e)?`<input class="lv" data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" placeholder="${doBanco(e)?"o que levar (opcional): o ponto-chave do comentário já vai no card":e.ext?"o que levar (opcional): sem ele, o card usa a alternativa correta":"o que levar: vira a resposta do card"}" aria-label="O que levar desta questão" autocomplete="off">`:""}</div><button class="x" type="button" data-del="${esc(e.id)}" aria-label="Apagar erro">×</button></li>`).join(""):`<li><div class="m">Nenhum erro anotado nesta semana.</div></li>`;
 }
 /* resumo da questão de outro banco na lista do caderno */
 function xResumo(e){
@@ -1661,7 +1668,8 @@ async function provaNova(url){const m=/\/banco\/([qc])\/([^/]+)\.json$/.exec(url
   try{if(m[1]==="q"){if(EDP[k])await EDP[k];if(!ED[k])return;ED[k]=await leEd(k)}else{if(!(k in COM))return;COM[k]=await carregar("banco/c/"+encodeURIComponent(k)+".json")}}catch(e){return}
   clearTimeout(novaT);novaT=setTimeout(function f(){if(nvDigitando()){novaT=setTimeout(f,2000);return}renderQ();renderSim();renderTreino()},300)}
 const full=id=>{const m=IDM[id];return ED[m.p+"_"+m.e][id]};
-/* gabarito comentado (opcional por edição): banco/c/<PROVA>_<edição>.json = {id:{gab,concorda,certa,erradas:{L:texto},chave,fonte,obs}}; curto:1 = resolução econômica, sem a explicação das erradas; sem arquivo, a questão fica sem comentário */
+/* gabarito comentado (opcional por edição): banco/c/<PROVA>_<edição>.json = {id:{gab,concorda,certa,erradas:{L:texto},chave,fonte,obs,dir}}; curto:1 = resolução econômica, sem a explicação das erradas;
+   dir:{n:1,t} = a regra mudou depois da prova e o gabarito se mantém (as de resposta mudada saíram do banco: RETIRADAS); sem arquivo, a questão fica sem comentário */
 const COM={};
 /* ponto-chave do gabarito comentado: vira o "o que levar" pronto do erro (a pessoa pode trocar ou apagar) */
 const chaveDe=id=>{const m=IDM[id],c=m&&(COM[m.p+"_"+m.e]||{})[id];return c&&c.chave?String(c.chave):""};
@@ -1669,6 +1677,10 @@ async function comentarios(k){if(!(k in COM)){try{COM[k]=await carregar("banco/c
 /* comentário aberto ou fechado pela pessoa: continua assim quando a lista é redesenhada (ao responder a questão seguinte) */
 const COMA={};
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.matches&&d.matches("details.com[data-cid]"))COMA[d.dataset.cid]=d.open},true);
+/* regra que mudou depois da prova: o aviso só aparece depois de responder e fica fora do comentário, sempre à vista */
+const dirDe=id=>{const m=IDM[id],c=m&&(COM[m.p+"_"+m.e]||{})[id];return c&&c.dir&&c.dir.t?c.dir:null};
+const DIRT="A regra mudou depois desta prova, mas o gabarito continua valendo";
+const dirAviso=id=>{const d=dirDe(id);return d?`<p class="dirz"><b>${DIRT}</b>${esc(d.t)}</p>`:""};
 function comentario(id,r){
   const m=IDM[id],c=(COM[m.p+"_"+m.e]||{})[id];if(!c||!c.certa)return "";
   const er=Object.entries(c.erradas||{}).sort((a,b)=>a[0].localeCompare(b[0])).map(([L,t])=>`<li><b>${esc(L)}</b><span>${esc(t)}</span></li>`).join("");
@@ -1803,7 +1815,7 @@ function card(id,r,n,rd){
   }else{
     const e=r.erro&&erros[r.erro],ct=(CONF.find(c=>c[0]===r.confianca)||["",""])[1].toLowerCase();
     fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${r.erro?" Entrou no caderno de erros: escolha o tipo de erro.":""}</small></p>`;
-    fim+=comentario(id,r);
+    fim+=dirAviso(id)+comentario(id,r);
     if(e)fim+=`<div class="ef2"><label>Tipo de erro<select data-eid="${esc(e.id)}" data-f="tipo"><option value="">escolha</option>${$("e_tipo").innerHTML.replace(`value="${e.tipo}"`,`value="${e.tipo}" selected`)}</select></label><label>O que levar desta questão (opcional, já vem com o ponto-chave)<input data-eid="${esc(e.id)}" data-f="levar" value="${esc(e.levar)}" autocomplete="off"></label></div>`;
   }
   const fx=window.FX_last&&window.FX_last.id===id?(window.FX_last.ac?" fx-ok":" fx-no"):"";if(fx)window.FX_last=null;
@@ -1990,7 +2002,8 @@ async function notaAnki(e){
     if(c&&c.certa)extra+=`<b>Por que ${esc(c.gab||q.gabarito)}:</b> ${esc(c.certa)}`;
     if(c&&mk&&mk!==q.gabarito&&c.erradas&&c.erradas[mk])extra+=`${extra?"<br>":""}<b>Por que não ${esc(mk)}:</b> ${esc(c.erradas[mk])}`;
     if(c&&c.concorda===false)extra+=`<div class="div" style="${DIV_CX}">⚠️ <b>Divergência:</b> a literatura diverge do gabarito oficial.${c.obs?" "+esc(c.obs):""} Na prova, o gabarito oficial foi ${esc(q.gabarito)}.</div>`;
-    else if(c&&c.obs)extra+=/^Diretriz atual/.test(c.obs)?`<div class="div" style="${DIV_CX}">📌 ${esc(c.obs)}</div>`:`${extra?"<br>":""}<b>Obs.:</b> ${esc(c.obs)}`;
+    else if(c&&c.obs)extra+=`${extra?"<br>":""}<b>Obs.:</b> ${esc(c.obs)}`;
+    const dz=dirDe(e.fonte);if(dz)extra+=`<div class="div" style="${DIV_CX}">📌 <b>${DIRT}.</b> ${esc(dz.t)}</div>`;
     const chute=r?r.acertou&&r.confianca==="chute":e.tipo==="e";
     const conf={certeza:"com certeza",duvida:"com dúvida",chute:"no chute"}[r&&r.confianca]||(r&&r.confianca?"("+r.confianca+")":"");
     extra+=`<div class="prova" style="${PROVA_CX}">📝 <b>Prova:</b> ${esc(m.p+" "+m.e)}, q. ${m.n}${dataBR(e.data)?" · errei em "+dataBR(e.data):""}${r?` · você marcou ${esc(r.marcada)} ${esc(conf)}${chute?" e acertou":""}`:""}</div>`;
@@ -2194,7 +2207,7 @@ function resumoMd(o){
     "## Por tema","","| Área | Tema | Questões | Acerto |","|---|---|---|---|",...o.T.map(x=>`| ${x.area} | ${md(x.tema)} | ${x.q} | ${pct(x.ac,x.q)} |`),"",
     "## Confiança","","| Marcou com | Semana | Desde o início |","|---|---|---|",...o.calS.map((x,i)=>`| ${x.t} | ${x.q} q · ${pct(x.ac,x.q)} | ${o.calT[i].q} q · ${pct(o.calT[i].ac,o.calT[i].q)} |`),"",
     "## Temas mais fracos (desde o início, mínimo 3 questões)","",...(o.fracos.length?o.fracos.map(x=>`- ${md(x.tema)} (${x.area}): ${x.ac} de ${x.q}`):["- nenhum abaixo de 70%"]),"",
-    "## Erros da semana","",...(o.E.length?o.E.map(e=>`- [${e.tipo||"?"}] ${md(e.tema||"sem tema")} (${e.area})${e.fonte?" · "+md(e.fonte):""}${e.levar?" · levar: "+md(e.levar):""}`):["- nenhum"]),"",
+    "## Erros da semana","",...(o.E.length?o.E.map(e=>`- [${e.tipo||"?"}] ${md(e.tema||"sem tema")} (${e.area})${e.fonte?" · "+md(e.fonte):""}${e.levar&&!retirada(e)?" · levar: "+md(e.levar):""}`):["- nenhum"]),"",
     "## Sugestões","",...sugestoes(o).map(t=>"- "+t),""].join("\n");
 }
 $("revmd").onclick=async()=>{
@@ -2954,10 +2967,10 @@ const PUXA={
 "Gastroenterologia e hepatologia|Nutrição e desnutrição":"ENARE-2020-2021-036 REVALIDA-2023.1-061 REVALIDA-2025.2-078 SESRJ-2026-010 IAMSPE-2027-033 SESPE-2027-024 SESPE-2026.2-039 SESPE-2026.1-037 SESPE-2025.2-026 SESPE-2021.1-029 SUSSP-2027-029 SIRIO-2026-021 SCSP-2025-028 REVALIDA-2017-047 SCSP-2023-018 SCSP-2022-063",
 "Infectologia|Infecções de pele, partes moles e osteomielite":"SESPE-2024.2-004 PUCPR-2027-067 ENARE-2021-2022-039 REVALIDA-2015-070 REVALIDA-2012-105 SESPE-2027-022 SESPE-2023.1-035 SCSP-2026-036 IAMSPE-2026-029 REVALIDA-2024.2-052 REVALIDA-2024.1-057 REVALIDA-2013-074 REVALIDA-2012-090",
 "Neurologia|Epilepsia e estado de mal epiléptico":"SUSSP-2026-CM-033 SESRJ-2026-007 PUCPR-2027-061 SESPE-2024.2-078 ENARE-2023-2024-046 AMPPR-2027-015 SUSSP-2026-044 SCSP-2023-052 REVALIDA-2022.1-038 REVALIDA-2020-030 REVALIDA-2022.1-044 REVALIDA-2015-064",
-"Emergencias clinicas e terapia intensiva|Choque":"SESPE-2021.1-003 SUSSP-2027-011 AMPPR-2026-060 SUSSP-2025-CM-014 SUSSP-2025-CM-015 SESPE-2027-017 SESPE-2026.2-012 SESPE-2026.1-015 SESPE-2023.1-001 UEL-2027-063 PUCPR-2027-068 REVALIDA-2026.1-046 SIRIO-2026-022 IAMSPE-2027-086 IAMSPE-2026-009 SESRJ-2026-021 SESRJ-2026-003 SESRJ-2025-001 SESPE-2019.1-027 SUSSP-2024-001 REVALIDA-2025.2-072 ENARE-2020-2021-031",
+"Emergencias clinicas e terapia intensiva|Choque":"SESPE-2021.1-003 SUSSP-2027-011 AMPPR-2026-060 SUSSP-2025-CM-014 SUSSP-2025-CM-015 SESPE-2027-017 SESPE-2026.2-012 SESPE-2026.1-015 SESPE-2023.1-001 UEL-2027-063 PUCPR-2027-068 REVALIDA-2026.1-046 SIRIO-2026-022 IAMSPE-2027-086 IAMSPE-2026-009 SESRJ-2026-021 SESRJ-2026-003 SESRJ-2025-001 SESPE-2019.1-027 SUSSP-2024-001 REVALIDA-2025.2-072",
 "Emergencias clinicas e terapia intensiva|Rebaixamento de consciência e coma":"ENARE-2022-2023-028 REVALIDA-2024.2-016 SCSP-2022-069 SESPE-2017.1-022 SESPE-2019.1-030 SESPE-2023.1-009 SESPE-2015-035 REVALIDA-2026.1-057 IAMSPE-2026-019 SIRIO-2027-019 ENARE-2021-2022-026 SCSP-2023-018 REVALIDA-2021-017 REVALIDA-2011-026 REVALIDA-2011-061",
 "Trauma|Trauma na criança, na gestante e no idoso":"SIRIO-2027-025 PUCPR-2027-060 SCSP-2025-030 SESPE-2023.2-036 SESPE-2013-065 SESPE-2011-078 REVALIDA-2026.1-043 REVALIDA-2024.1-037 AMPPR-2027-020 AMPPR-2024-008 SUSSP-2025-058 SUSSP-2026-060 SIRIO-2027-045 SCSP-2027-057 SCSP-2023-056 SCSP-2022-037 SCSP-2026-031 IAMSPE-2025-037 IAMSPE-2025-023 REVALIDA-2025.2-074 REVALIDA-2023.2-013 REVALIDA-2017-097 REVALIDA-2016-078 REVALIDA-2015-046 REVALIDA-2012-049",
-"Ortopedia e cirurgia pediatrica|Cirurgia pediátrica: estenose de piloro, invaginação, hérnias e malformações":"SESPE-2011-038 SESPE-2025.1-074 SESPE-2024.2-079 SESPE-2023.2-068 SESPE-2023.1-066 SESPE-2017.1-080 SESPE-2019.2-071 SESPE-2014-069 UEL-2027-027 IAMSPE-2027-051 SCSP-2025-055 AMPPR-2026-009 AMPPR-2025-009 REVALIDA-2026.1-023 REVALIDA-2025.1-072 REVALIDA-2025.1-012 REVALIDA-2024.2-033 REVALIDA-2024.1-013 REVALIDA-2023.2-078 REVALIDA-2023.2-018 REVALIDA-2023.1-073 REVALIDA-2022.2-038 REVALIDA-2022.1-078 REVALIDA-2022.1-077 REVALIDA-2020-088 REVALIDA-2020-075 REVALIDA-2015-082 REVALIDA-2015-068 REVALIDA-2014-036 REVALIDA-2013-022 REVALIDA-2012-098 REVALIDA-2012-060 REVALIDA-2011-084"};
+"Ortopedia e cirurgia pediatrica|Cirurgia pediátrica: estenose de piloro, invaginação, hérnias e malformações":"SESPE-2011-038 SESPE-2025.1-074 SESPE-2024.2-079 SESPE-2023.2-068 SESPE-2023.1-066 SESPE-2017.1-080 SESPE-2019.2-071 SESPE-2014-069 UEL-2027-027 IAMSPE-2027-051 SCSP-2025-055 AMPPR-2026-009 AMPPR-2025-009 REVALIDA-2026.1-023 REVALIDA-2025.1-072 REVALIDA-2025.1-012 REVALIDA-2024.2-033 REVALIDA-2024.1-013 REVALIDA-2023.2-078 REVALIDA-2023.2-018 REVALIDA-2023.1-073 REVALIDA-2022.2-038 REVALIDA-2022.1-078 REVALIDA-2022.1-077 REVALIDA-2020-088 REVALIDA-2020-075 REVALIDA-2015-082 REVALIDA-2015-068 REVALIDA-2014-036 REVALIDA-2013-022 REVALIDA-2012-060 REVALIDA-2011-084"};
 const puxadas=x=>({v:x.v||1,l:[...new Set((Array.isArray(x.n)?x.n:[]).flatMap(n=>(PUXA[n.join("|")]||"").split(" ").filter(Boolean)))]});
 /* nome do tema com acento, para mostrar (no banco e no código o tema fica sem acento) */
 const TEMAN={"Gastroenterologia e hepatologia":"Gastroenterologia e hepatologia","Emergencias clinicas e terapia intensiva":"Emergências clínicas e terapia intensiva","Oncologia clinica":"Oncologia clínica","Otorrinolaringologia e oftalmologia":"Otorrinolaringologia e oftalmologia","Etica e comunicacao":"Ética e comunicação","Abdome agudo":"Abdome agudo","Vias biliares e pancreas":"Vias biliares e pâncreas","Aparelho digestivo e oncologia cirurgica":"Aparelho digestivo e oncologia cirúrgica","Pre e pos-operatorio":"Pré e pós-operatório","Cirurgia de cabeca, pescoco e torax":"Cirurgia de cabeça, pescoço e tórax","Ortopedia e cirurgia pediatrica":"Ortopedia e cirurgia pediátrica","Cirurgia plastica e pele":"Cirurgia plástica e pele","Crescimento, desenvolvimento e puericultura":"Crescimento, desenvolvimento e puericultura","Infectologia pediatrica":"Infectologia pediátrica","Emergencias pediatricas":"Emergências pediátricas","Doencas pediatricas por sistema":"Doenças pediátricas por sistema","Saude da crianca e do adolescente":"Saúde da criança e do adolescente","Pre-natal e gestacao normal":"Pré-natal e gestação normal","Doencas e intercorrencias da gestacao":"Doenças e intercorrências da gestação","Parto e puerperio":"Parto e puerpério","Oncologia ginecologica e mama":"Oncologia ginecológica e mama","Violencia sexual e etica em GO":"Violência sexual e ética em GO","SUS e politicas de saude":"SUS e políticas de saúde","Vigilancia em saude":"Vigilância em saúde","Etica e medicina legal":"Ética e medicina legal","Medicina de familia e comunidade":"Medicina de família e comunidade","Saude do trabalhador":"Saúde do trabalhador","Doencas cronicas e promocao da saude":"Doenças crônicas e promoção da saúde","Saude mental":"Saúde mental"};
@@ -3384,6 +3397,8 @@ $("trlist").addEventListener("click",ev=>{const b=ev.target.closest("button");if
 
 /* ---- Modo prova: cronometrado, sem correção até entregar ---- */
 const PVK=LS+"_prova"+PS(),PVH=LS+"_provas"+PS();
+/* prova guardada no aparelho, sem as questões que saíram do banco depois */
+const lePv=()=>{const st=lsJ(PVK);if(!st)return st;st.ids=st.ids.filter(id=>IDM[id]);Object.keys(st.m).forEach(id=>{if(!IDM[id])delete st.m[id]});return st.ids.length||st.fim?st:null};
 let pvTick=0,pvN=50,pvA="",pvMin=2.4;
 function pvCorte(){return +metas.corte||0}
 function renderPvBox(){
@@ -3401,7 +3416,7 @@ const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.flo
 const plSim=n=>{const K=alvo(),s=semana(mon(pd(K)));return K!==hoje&&!pvA&&s&&s.sim&&!s.av&&(pd(K).getDay()+6)%7===5&&n>=s.sim.n&&!(dias[K]||{}).sim?{pl:K}:{}};
 async function renderProva(){
   const L=$("pvlist"),R=$("pvres");if(!L||!IDX)return;clearInterval(pvTick);
-  const st=lsJ(PVK);
+  const st=lePv();
   if(!st){R.textContent="";L.innerHTML="";renderPvBox();return}
   if(st.fim){renderPvResultado(st);return}
   $("pvbox").innerHTML="";
@@ -3430,7 +3445,7 @@ async function renderProva(){
   };
 }
 function entregar(porTempo){
-  const st=lsJ(PVK);if(!st||st.fim)return;clearInterval(pvTick);
+  const st=lePv();if(!st||st.fim)return;clearInterval(pvTick);
   let ac=0;const ar={};
   /* a nota sai da marcação da prova; questão já respondida em outro lugar (Hoje, Treino) durante a prova não é gravada de novo */
   st.ids.forEach(id=>{const m=IDM[id],q=full(id),L=st.m[id],x=ar[m.a]||(ar[m.a]={q:0,ac:0});x.q++;
@@ -3460,7 +3475,7 @@ async function renderPvResultado(st){
   <div class="pvpos" style="--c:${cor}">${esc(tit)}<small>${esc(txt)}</small></div>
   <table class="tb" style="margin-top:14px"><tr><th>Área</th><th>Questões</th><th>Acertos</th><th>Nota</th></tr>${Object.entries(x.ar).map(([k,v])=>`<tr><td>${esc(nome(k))}</td><td>${v.q}</td><td>${v.ac}</td><td>${pct(v.ac,v.q)}</td></tr>`).join("")}</table>
   <div class="qh"><h3>Correção</h3><span>os erros já foram para o caderno</span></div>
-  ${st.ids.map((id,i)=>resp[id]&&st.m[id]?card(id,resp[id],"Prova "+(i+1)+"/"+st.ids.length):`<article class="qc"><div class="qm">Prova ${i+1}/${st.ids.length} · sem resposta</div><p class="qt">${esc(full(id).enunciado)}</p><p class="res nao">Não marcada: a resposta é ${esc(full(id).gabarito)}</p></article>`).join("")}`;
+  ${st.ids.map((id,i)=>resp[id]&&st.m[id]?card(id,resp[id],"Prova "+(i+1)+"/"+st.ids.length):`<article class="qc"><div class="qm">Prova ${i+1}/${st.ids.length} · sem resposta</div><p class="qt">${esc(full(id).enunciado)}</p><p class="res nao">Não marcada: a resposta é ${esc(full(id).gabarito)}</p>${dirAviso(id)}</article>`).join("")}`;
   L.onclick=null;
 }
 $("pvbox").addEventListener("change",ev=>{const t=ev.target;if(t.id==="pvN")pvN=+t.value;else if(t.id==="pvA")pvA=t.value;else if(t.id==="pvMin"){const v=parseFloat(String(t.value).replace(",","."));pvMin=isNaN(v)?2.4:Math.max(1,Math.min(6,v))}else return;renderPvBox()});
