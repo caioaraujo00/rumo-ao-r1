@@ -648,6 +648,13 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 /* marcar tarefa */
 .chk input.fx-pop{animation:fxPop .4s cubic-bezier(.2,.7,.2,1)}
 .chk input.fx-pop:checked::after{animation:fxDraw .3s .08s ease-out both}
+/* atividade do dia feita: a própria bolinha enche de verde e o check é desenhado dentro dela */
+#p_hoje .chk input:checked{--feito:#16a34a;border-color:var(--feito);background:var(--feito)}
+#p_hoje .chk input:checked::after{border-color:#fff}
+.chk input.fx-feito:checked{animation:fxEnche .7s cubic-bezier(.2,.7,.2,1)}
+.chk input.fx-feito:checked::after{animation:fxRisca .4s .26s ease-out both}
+@keyframes fxEnche{0%{transform:scale(1);background:radial-gradient(closest-side,var(--feito) 96%,transparent) center/0% 0% no-repeat;box-shadow:0 0 0 0 color-mix(in srgb,var(--feito) 60%,transparent)}25%{transform:scale(.85)}45%{background:radial-gradient(closest-side,var(--feito) 96%,transparent) center/150% 150% no-repeat}60%{transform:scale(1.3);box-shadow:0 0 0 7px color-mix(in srgb,var(--feito) 35%,transparent)}100%{transform:scale(1);background:radial-gradient(closest-side,var(--feito) 96%,transparent) center/150% 150% no-repeat;box-shadow:0 0 0 14px transparent}}
+@keyframes fxRisca{0%{clip-path:inset(calc(100% - 3px) 100% 0 0)}35%{clip-path:inset(calc(100% - 3px) 0 0 0)}100%{clip-path:inset(0 0 0 0)}}
 .chk input:checked+span{transition:opacity .3s}
 .ok{display:inline-block}
 .day.fx-done .ok{animation:fxPop .5s cubic-bezier(.2,.7,.2,1)}
@@ -3650,7 +3657,12 @@ if(window.IntersectionObserver){const H=document.querySelector("header.hero");if
 /* marcar tarefa */
 document.addEventListener("change",ev=>{
   const el=ev.target;if(!el.matches||!el.matches(".chk input[type=checkbox]"))return;
-  if(el.checked){replay(el,"fx-pop");const r=el.getBoundingClientRect();confete(r.left+r.width/2,r.top+r.height/2,14,1.6)}
+  /* a aba Hoje é redesenhada ao marcar: a bolinha clicada já saiu da tela, então anima a que ficou no lugar dela */
+  if(!el.checked)return;
+  if(!el.closest("#p_hoje")&&el.isConnected){replay(el,"fx-pop");return}
+  const D=el.dataset,b=el.isConnected?el:document.querySelector(D.k?`#hj input[data-d="${D.d}"][data-k="${D.k}"]`:`#prep input[data-p="${D.p}"]`);
+  if(!b||calm.matches)return;
+  replay(b,"fx-feito");clearTimeout(b._f);b._f=setTimeout(()=>b.classList.remove("fx-feito"),800); /* sem a classe, voltar para a aba não repete a animação */
 });
 /* números do topo e da semana: contam até o valor novo */
 const busy=new WeakSet();
@@ -3683,7 +3695,7 @@ function barras(box,sel){const el=$(box);if(!el)return;
 barras("areas",".bar i");barras("dchart",".sg");barras("tl",".seg i");
 /* dia cumprido */
 new MutationObserver(ms=>{for(const m of ms){const s=m.target;if(!s.id||!s.id.startsWith("s_"))continue;
-  if(s.className==="ok"&&m.oldValue!=="ok"&&m.oldValue!==null){const d=s.closest(".day");replay(d,"fx-done");const r=s.getBoundingClientRect();confete(r.left+r.width/2,r.top,40,2.2)}}
+  if(s.className==="ok"&&m.oldValue!=="ok"&&m.oldValue!==null){replay(s.closest(".day"),"fx-done")}}
 }).observe($("grid"),{subtree:true,attributes:true,attributeFilter:["class"],attributeOldValue:true});
 /* trocar de semana */
 ["prev","next","hoje"].forEach(id=>$(id)&&$(id).addEventListener("click",()=>{const g=$("grid");g.classList.remove("fx-week");void g.offsetWidth;g.classList.add("fx-week");setTimeout(()=>g.classList.remove("fx-week"),900)}));
