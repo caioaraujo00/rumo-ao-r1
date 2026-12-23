@@ -150,6 +150,24 @@ body.naHoje{background:#04131F}
 .hjprox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:18px}
 .hjprox b{font:700 18px "Plus Jakarta Sans",sans-serif}
 .hjfogo{display:flex;align-items:center;gap:10px;margin-top:16px}
+/* dia concluído: aviso com incentivo, logo abaixo das atividades */
+.hjfim{display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px;margin-top:18px;padding:22px;border:1px solid rgb(34 197 94/.55);border-radius:20px;background:rgb(34 197 94/.13);scroll-margin-top:80px}
+.hjck{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#16a34a;color:#fff}
+.hjck svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24}
+.hjfim>div{flex:1 1 300px}
+.hjfim b.tt{display:block;font:800 24px/1.2 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em}
+.hjfim p{margin:6px 0 0;font-size:16px;line-height:1.5}
+.hjfim small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;color:var(--mute);font-size:14px}
+.hjfim small .fogo{font-size:17px}
+.hjfim .btn{min-height:48px}
+.hjfim.toca{animation:fxUp .55s .3s cubic-bezier(.2,.7,.2,1) both}
+.hjfim.toca .hjck,.fimav .hjck{animation:fxPop .55s .5s cubic-bezier(.2,.7,.2,1) both}
+.hjfim.toca .hjck svg,.fimav .hjck svg{animation:hjRisca .45s .75s ease-out both}
+@keyframes hjRisca{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.fimav{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(460px,calc(100vw - 32px));padding:14px 20px 14px 14px;border:1px solid #22c55e;border-radius:20px;background:#0b2f2a;color:#fff;text-align:left;font:500 15px/1.4 Inter,sans-serif;cursor:pointer;box-shadow:0 12px 36px rgb(0 0 0/.4);animation:fimSobe .45s cubic-bezier(.2,.7,.2,1) both}
+.fimav b{display:block;font:700 17px "Plus Jakarta Sans",sans-serif}
+.fimav .hjck{width:42px;height:42px}.fimav .hjck svg{width:24px;height:24px}
+@keyframes fimSobe{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translateX(-50%)}}
 .hjfogo .fogo{font-size:22px}
 .hjfogo p{margin:0;font-size:14.5px;line-height:1.45;color:var(--mute)}.hjfogo p b{color:var(--ink)}
 #hjsem{scroll-margin-top:72px}#qd{scroll-margin-top:40px}
@@ -1366,6 +1384,31 @@ function figs(){
 }
 /* ---- Aba Hoje: o que fazer hoje, em passos numerados (sempre o dia de hoje, qualquer que seja a semana aberta abaixo) ---- */
 const DNL=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
+const CKSVG='<span class="hjck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7.6"/></svg></span>';
+/* frase de incentivo do dia concluído: a mesma o dia todo, sempre com números de verdade */
+function fraseFim(K,v,S,adi){
+  const q=+v.q||0,ac=+v.ac||0,pc=q?Math.round(ac/q*100):0,c=pvCorte()||70,f=Math.round((datasTL()[4]-pd(hoje))/864e5);
+  if(q>=5&&pc>=c)return`Você acertou ${pc}% das questões e bateu a sua meta de ${c}%. Continue nesse ritmo!`;
+  if(!adi&&S.hojeOk&&S.n===1)return"A sua sequência começou. No próximo dia de estudo ela já vira dois.";
+  const L=["Aprovação se constrói em dias como este. Você fez a sua parte.","Constância vale mais do que um dia perfeito, e neste você foi constante.","Mais um dia cumprido. É assim, um de cada vez, que se chega ao R1."];
+  if(f>1)L.push(`Faltam ${f} dias para a prova, e este já está garantido.`);
+  if(q>ac)L.push("O que você errou volta para refazer. Errar agora é melhor do que errar na prova.");
+  if(adi)L.push("Este dia só chegaria mais para a frente, e você já fez. Isso é vantagem.");
+  return L[Math.round(pd(K)/864e5)%L.length];
+}
+/* no momento em que o dia fecha: anima o aviso; se ele estiver fora da tela, mostra um cartão no rodapé que leva até ele */
+let fimAnt=null;
+function festaDia(ch){
+  if(FOGO.anim){setTimeout(()=>festaDia(ch),250);return} /* espera o foguinho grande sair da frente */
+  const F=document.querySelector("#hj .hjfim");if(!F||fimAnt!==ch+"|1")return;
+  F.classList.add("toca");setTimeout(()=>F.classList.remove("toca"),1600);
+  const r=F.getBoundingClientRect();if(r.height&&r.top>60&&r.top+90<innerHeight)return;
+  document.querySelectorAll(".fimav").forEach(x=>x.remove());
+  const o=document.createElement("button");o.type="button";o.className="fimav";
+  o.innerHTML=CKSVG+`<span><b>${F.querySelector(".tt").textContent}</b>${F.querySelector("p").innerHTML}</span>`;
+  o.addEventListener("click",()=>{o.remove();if($("p_hoje").hidden)$("t_hoje").click();const x=document.querySelector("#hj .hjfim");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})});
+  document.body.appendChild(o);setTimeout(()=>o.remove(),7000);
+}
 function renderHoje(){
   const B=$("hj");if(!B)return;
   const ae=document.activeElement,foco=ae&&B.contains(ae)?(ae.dataset.k?'[data-k="'+ae.dataset.k+'"]':ae.dataset.hj?'[data-hj="'+ae.dataset.hj+'"]':null):null;
@@ -1414,7 +1457,11 @@ function renderHoje(){
     :`Conclua os passos para a sequência ir para <b>${dd(S.n+1)}</b>.`}</p></div>`;
   const prox=!tudo?"":px?`<div class="hjprox"><button class="btn pri" type="button" data-hj="prox" data-k="prox">${N&&!antes?"Continuar adiantando":"Adiantar o próximo dia"}: ${esc(ext(pd(px)))}</button></div>`
     :`<p class="hjlivre">Não há mais dias planejados depois deste. Para continuar, monte as próximas semanas na aba Plano.</p>`;
-  B.innerHTML=`<div class="hj">${cab}${av?`<p class="hjav" role="status">${av}</p>`:""}${tot||opt?`<ol class="hjl">${P.map(p=>`<li class="hjp${p.ok?" fz":""}"><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}${opt}</ol>`:""}${prox}${fogo}</div>`;
+  const qf=+v.q||0,cf=+v.ac||0,fim=tot&&tudo?`<div class="hjfim">${CKSVG}<div><b class="tt">${adi?"Dia adiantado concluído!":"Dia concluído!"}</b><p>${esc(fraseFim(K,v,S,adi))}</p>${qf||!adi&&S.hojeOk?`<small>${qf?`<span>${qf} ${qf===1?"questão":"questões"}, ${cf} ${cf===1?"certa":"certas"}</span>`:""}${!adi&&S.hojeOk?`${fgSvg(fl,true)}<span>${dd(S.n)} de sequência</span>`:""}</small>`:""}</div>${px?prox.replace(/^<div class="hjprox">|<\/div>$/g,""):""}</div>${px?"":prox}`:"";
+  B.innerHTML=`<div class="hj">${cab}${av?`<p class="hjav" role="status">${av}</p>`:""}${tot||opt?`<ol class="hjl">${P.map(p=>`<li class="hjp${p.ok?" fz":""}"><div class="hjt"><b>${p.t}</b><small>${p.sub}</small></div><div class="hja">${p.a}</div></li>`).join("")}${opt}</ol>`:""}${fim||prox+fogo}</div>`;
+  if(FOGO.pronto&&(IDX||qErro)){const ch=PS()+K,ja=fimAnt;fimAnt=ch+(fim?"|1":"|0");
+    if(!fim)document.querySelectorAll(".fimav").forEach(x=>x.remove());
+    else if(ja===ch+"|0")requestAnimationFrame(()=>festaDia(ch))}
   if(foco){const x=B.querySelector(foco);if(x)x.focus()}
 }
 $("hj").addEventListener("click",ev=>{
