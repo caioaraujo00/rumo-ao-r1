@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Rumo ao R1">
 <meta name="claude:search" content="Painel de estudo para prova de residência médica. No topo, uma linha do tempo de 2027 até a prova, dividida em quatro fases, com o percentual do caminho já feito e os dias cumpridos. Abaixo, abas: a semana com as tarefas de Anki, questões e caderno de erros para marcar, as questões do dia para responder com correção na hora, o caderno de erros com acerto por área, a revisão da semana, o editor do plano e o backup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="banco/indice.json" as="fetch" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Visual estilo "loja de eletrônicos premium": monocromático, botões em pílula, cartões grandes arredondados, muito respiro.
@@ -758,6 +760,10 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
 @media(max-width:760px){.fases{grid-template-columns:repeat(2,minmax(0,1fr))}.big{text-align:left}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:7.5em minmax(0,1fr) 4.2em}form{grid-template-columns:minmax(0,1fr)}.ef2{grid-template-columns:minmax(0,1fr)}.wkf .w2{grid-column:auto}#st{display:none}}
 @media(max-width:600px){.fase p{display:none}.fase{padding:12px 14px}}
+/* velocidade: semanas do editor do plano fora da tela não são desenhadas; animações contínuas do topo param enquanto ele está fora da tela */
+.wk{content-visibility:auto;contain-intrinsic-size:auto 280px}
+@media(max-width:700px){.wk{contain-intrinsic-size:auto 850px}}
+.hero.longe :is(.hbg path,.fase.on,.now,.fogo,.fogo *){animation-play-state:paused!important}
 </style>
 </head>
 <body>
@@ -1117,7 +1123,7 @@ async function nvBaixar(){ /* traz da nuvem o que mudou desde a última vez; o q
 /* o que chegou da nuvem com a página aberta: atualiza na hora o perfil em uso, sem recarregar; false = precisa recarregar */
 function nvAplicar(paths){
   const pre=PID==="p1"?"":"u/"+PID+"/",meu=PID==="p1"?/^_(simulado|treino|prova|provas)$/:new RegExp("^_(simulado|treino|prova|provas)@"+PID+"$");
-  let ok=true,ex=false,pl=false;
+  let ok=true,ex=false,pl=false;memoLimpa();
   for(const p of paths){
     if(p[0]==="_"){if(meu.test(p))ex=true;continue}
     if(p==="perfis/lista"){const x=nvJ(p,null);if(x&&Array.isArray(x.perfis))PERFIS=x.perfis;if(!PERFIS.some(q=>q.id===PID))ok=false;continue}
@@ -1189,7 +1195,7 @@ const nvRecarregar=()=>{try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}
 async function nvEntrar(){
   const f=await nvCarregar(),pr=new f.au.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
   try{await f.au.signInWithPopup(f.auth,pr)}
-  catch(e){const c=e.code||"";if(/popup-blocked|operation-not-supported/.test(c))return f.au.signInWithRedirect(f.auth,pr);if(/popup-closed|cancelled-popup/.test(c))return;throw e}
+  catch(e){const c=e.code||"";if(/popup-blocked|operation-not-supported/.test(c)){try{sessionStorage.setItem(LS+"_nvred","1")}catch(x){}return f.au.signInWithRedirect(f.auth,pr)}if(/popup-closed|cancelled-popup/.test(c))return;throw e}
   NV.u=f.auth.currentUser;st("Sincronizando…");await nvSync();nvRecarregar();
 }
 async function nvSair(){
@@ -1240,7 +1246,7 @@ async function offGuardar(){ /* pede ao sw.js para guardar o que ainda falta; o 
   }catch(e){OFF.rod=false}
 }
 if(OFF.ok){
-  navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.tipo!=="guardar")return;
+  navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.tipo==="nova"){provaNova(d.url);return}if(d.tipo!=="guardar")return;
     OFF.feitos=d.feitos;OFF.total=d.total;OFF.erro=!!d.erro;OFF.ult=Date.now();if(d.fim)OFF.rod=false;offPinta()});
   /* parou no meio (falha numa prova, ou o celular encerrou o download): continua com a página aberta, sem esperar recarregar */
   setInterval(()=>{if(!navigator.onLine||document.hidden||!IDX)return;if(OFF.rod&&Date.now()-OFF.ult>60000)OFF.rod=false;if(!OFF.rod&&(OFF.erro||OFF.feitos<OFF.total))offGuardar()},30000);
@@ -1456,7 +1462,7 @@ function renderXForm(){
   xTemas();
 }
 function xTemas(){
-  if(!IDX)return;const ar=$("x_area").value;
+  if(!IDX)return;const ar=$("x_area").value;if(xTemas.de===IDX&&xTemas.ar===ar)return;xTemas.de=IDX;xTemas.ar=ar; /* a lista só muda com a área */
   /* os subtemas do banco (mais específicos); sem subtema, o tema */
   const T=[...new Set(IDX.filter(q=>q.a===ar).map(q=>q.s&&q.s!==OUT?q.s:q.t).filter(t=>t&&t!==OUT))].sort((x,y)=>x.localeCompare(y,"pt"));
   $("x_temas").innerHTML=T.map(t=>`<option value="${esc(t)}"></option>`).join("");
@@ -1508,7 +1514,7 @@ function contaAreas(site=soSite()){
 }
 /* matérias (temas do banco) dentro de cada grande área. Mesma conta de contaAreas(): o que sobra do total da área
    são as questões digitadas à mão na semana, que não têm matéria */
-const semAc=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const semAcM=new Map(),semAc=s=>{let v=semAcM.get(s);if(v===undefined){v=String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();semAcM.set(s,v)}return v};
 function contaMaterias(site,t){
   const M={},nomes={},sub={};AREAS.forEach(([k])=>{M[k]={};nomes[k]={};sub[k]={}});
   if(IDX)IDX.forEach(q=>{if(!M[q.a]||q.x||!q.t||q.t===OUT)return;nomes[q.a][semAc(q.t)]=q.t;if(q.s&&q.s!==OUT)sub[q.a][semAc(q.s)]=q.t});
@@ -1533,8 +1539,17 @@ function renderAreas(){
   renderRev();renderDes();if(rawDb)renderUser();renderMetas();if(!$("p_cal").hidden)renderCal();
 }
 
+/* aba fechada não é redesenhada na hora (antes, cada resposta refazia todas): fica anotada e é feita quando o navegador estiver livre,
+   uma por vez, ou na hora em que a aba abrir, o que vier primeiro */
+const ABAP=new Map();let abapT=0,abapJa=false;
+function adia(n,f){if(abapJa||!$("p_"+n).hidden){ABAP.delete(f);return false}ABAP.set(f,n);if(!abapT)abapT=abapAgenda();return true}
+const abapAgenda=()=>window.requestIdleCallback?requestIdleCallback(abapFaz):setTimeout(abapFaz,400);
+function abapRoda(f){ABAP.delete(f);abapJa=true;try{f()}finally{abapJa=false}}
+function abapFaz(){abapT=0;const x=ABAP.keys().next();if(x.done)return;try{abapRoda(x.value)}finally{if(ABAP.size)abapT=abapAgenda()}}
+const abapAbre=n=>[...ABAP].forEach(([f,a])=>{if(a===n)abapRoda(f)});
 const timers={},fila={};
 function save(path,obj){
+  memoLimpa();
   if(!db){st("Não salvo: este navegador não está deixando a página guardar dados.");return}
   clearTimeout(timers[path]);st("Salvando…");
   const grava=async()=>{delete timers[path];delete fila[path];try{await db.doc(path).set(obj);st(modo==="local"?"Salvo neste navegador":"Salvo")}catch(e){st(modo==="local"?"Não consegui salvar: o espaço do navegador pode ter acabado. Baixe um backup na aba Backup.":"Não consegui salvar. Confira a conexão e marque de novo.")}};
@@ -1579,7 +1594,18 @@ const SITE="https://caioaraujo00.github.io/rumo-ao-r1/",DISCO=location.protocol=
 const carregar=p=>fetch(DISCO?SITE+p:p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const semQs=DISCO?"Não consegui abrir as questões. Com o arquivo aberto direto do computador, elas vêm do site e precisam de internet. Confira a conexão e tente de novo, ou use o site: "+SITE:"Não consegui abrir as questões. Confira a conexão e tente de novo.";
 const idxP=carregar("banco/indice.json");idxP.catch(()=>{}); /* o erro é tratado em initQ */
-async function edicao(p,e){const k=p+"_"+e;if(!ED[k])ED[k]=Object.fromEntries((await carregar("banco/q/"+encodeURIComponent(k)+".json")).map(x=>[x.id,x]));return ED[k]}
+const EDP={},leEd=(k,x)=>carregar("banco/q/"+encodeURIComponent(k)+".json"+(x||"")).then(l=>Object.fromEntries(l.map(x=>[x.id,x])));
+async function edicao(p,e){const k=p+"_"+e;if(ED[k])return ED[k];
+  if(!EDP[k])EDP[k]=(async()=>{let E=await leEd(k);
+    /* a cópia guardada no aparelho é mais velha que o índice (falta questão): busca a da rede antes de mostrar */
+    if(!DISCO&&navigator.onLine&&IDX.some(q=>q.p===p&&q.e===e&&!E[q.id]))try{E=await leEd(k,"?rede=1")}catch(x){}
+    return ED[k]=E})().finally(()=>{delete EDP[k]});
+  return EDP[k]}
+/* o sw.js mostrou a cópia guardada e, ao conferir na rede, a prova tinha mudado (gabarito ou comentário corrigido): troca na página também */
+let novaT=0;
+async function provaNova(url){const m=/\/banco\/([qc])\/([^/]+)\.json$/.exec(url||"");if(!m||!IDX)return;const k=decodeURIComponent(m[2]);
+  try{if(m[1]==="q"){if(EDP[k])await EDP[k];if(!ED[k])return;ED[k]=await leEd(k)}else{if(!(k in COM))return;COM[k]=await carregar("banco/c/"+encodeURIComponent(k)+".json")}}catch(e){return}
+  clearTimeout(novaT);novaT=setTimeout(function f(){if(nvDigitando()){novaT=setTimeout(f,2000);return}renderQ();renderSim();renderTreino()},300)}
 const full=id=>{const m=IDM[id];return ED[m.p+"_"+m.e][id]};
 /* gabarito comentado (opcional por edição): banco/c/<PROVA>_<edição>.json = {id:{gab,concorda,certa,erradas:{L:texto},chave,fonte,obs}}; curto:1 = resolução econômica, sem a explicação das erradas; sem arquivo, a questão fica sem comentário */
 const COM={};
@@ -1617,8 +1643,16 @@ const bancoTodo=de=>BANCOS.every(p=>de.includes(p));
    matérias. Dentro do subtema, uma da SES-PE e uma das outras provas, as mais novas primeiro */
 /* respondida antes do dia aberto; as do próprio dia guardam o lugar, para a lista não mudar no meio */
 const jaFoi=id=>{const r=resp[id];return!!r&&!(r.sim?r.data===hoje:diaR(r)===alvo())};
+const cmpE=new Intl.Collator("pt",{numeric:true}).compare;
+let ER=null; /* edição -> posição, da mais nova para a mais antiga: comparar números é muito mais rápido do que comparar os textos a cada par */
+function ordemEd(){if(ER&&ER.de===IDX)return ER.m;const m={};let n=-1,u=null;[...new Set(IDX.map(q=>q.e))].sort((a,b)=>cmpE(b,a)).forEach(e=>{if(u===null||cmpE(u,e))n++;u=e;m[e]=n});ER={de:IDX,m};return m}
+/* contas repetidas no mesmo clique (o cartão Questões, a lista e o editor do plano pedem a mesma fila): guardadas só até o clique terminar,
+   e esquecidas antes disso se algo for gravado (save, plano novo, dados da nuvem) */
+let MEMO=null;
+const memoLimpa=()=>{MEMO=null};
+function memo(k,f){if(!MEMO){MEMO=new Map();queueMicrotask(memoLimpa)}let v=MEMO.get(k);if(v===undefined){v=f();if(MEMO)MEMO.set(k,v)}return v}
 function ordemPool(l){
-  const inc={},G={},K={},rec=(x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n||(x.id<y.id?-1:1);
+  const O=ordemEd(),inc={},G={},K={},rec=(x,y)=>O[x.e]-O[y.e]||x.n-y.n||(x.id<y.id?-1:1);
   IDX.forEach(q=>{if(q.p==="SES-PE"&&q.t!==OUT){const k=q.a+">"+q.t+">"+q.s;inc[k]=(inc[k]||0)+1}});
   l.forEach(q=>{const k=q.a+">"+q.t+">"+q.s;(G[k]||(G[k]=[])).push(q)});
   Object.entries(G).forEach(([k,g])=>{const v={},n={};
@@ -1640,11 +1674,13 @@ function pool(s){
   if(s.mix){const L=AREAS.map(([k])=>pool({area:k,banco:{...b,area:k,tema:undefined}})).map(l=>[...l.filter(q=>!jaFoi(q.id)),...l.filter(q=>jaFoi(q.id))]),out=[];
     /* misturado: uma de cada área por vez, cada área na sua ordem (ver ordemPool) */
     for(let i=0;L.some(l=>i<l.length);i++)L.forEach(l=>{if(i<l.length)out.push(l[i])});return out}
-  const l=IDX.filter(q=>!q.x&&!q.r&&q.a===area&&(!b.tema||q.t===b.tema)&&(tudo||de.some(([p,e])=>q.p===p&&(!e||q.e===e))));
-  if(de.length===1&&de[0][1])return l.sort((x,y)=>x.n-y.n);
-  return ordemPool(l);
+  return[...memo("pool|"+alvo()+"|"+area+"|"+(b.tema||"")+"|"+(tudo?"*":b.de.join(",")),()=>{
+    const l=IDX.filter(q=>q.a===area&&!q.x&&!q.r&&(!b.tema||q.t===b.tema)&&(tudo||de.some(([p,e])=>q.p===p&&(!e||q.e===e))));
+    if(de.length===1&&de[0][1])return l.sort((x,y)=>x.n-y.n);
+    return ordemPool(l)})];
 }
-function doDia(){
+const doDia=()=>memo("dia|"+alvo()+"|"+extra,doDiaConta);
+function doDiaConta(){
   const K=alvo(),s=semana(mon(pd(K))),dow=(pd(K).getDay()+6)%7,c=cfgDia(s,dow);
   if(!c)return{s,dow};
   /* atrasadas: de segunda a sexta, o que faltou nos dias úteis anteriores da semana vem junto hoje */
@@ -1692,9 +1728,9 @@ const menosNovas=(n,redo,fila)=>{const x=fila/(FOLGA*Math.max(1,redo));return Ma
 const certo=u=>!!(u&&u.acertou&&u.confianca==="certeza");
 const degrau=u=>certo(u)?(u.nv==null?1:+u.nv):0;
 function refazer(area,fora){
-  const ja=new Set(fora||[]);
-  const L=Object.values(resp).filter(r=>IDM[r.id]&&!IDM[r.id].x&&!ja.has(r.id)&&(ref[r.id]||!certo(r))).map(r=>{const u=ref[r.id]||r;const g=degrau(u);return{id:r.id,a:r.area,u,g,v:Math.round((pd(hoje)-pd(u.data))/864e5)/DEGRAUS[g]}})
-    .filter(x=>x.g<DEGRAUS.length&&ds(add(pd(x.u.data),DEGRAUS[x.g]))<=hoje).sort((x,y)=>y.v-x.v||(x.a===area?0:1)-(y.a===area?0:1)||x.u.data.localeCompare(y.u.data)||x.u.t-y.u.t);
+  const ja=new Set(fora||[]),hj=pd(hoje),DP={},dp=d=>DP[d]===undefined?DP[d]=Math.round((hj-pd(d))/864e5):DP[d]; /* dias passados desde a data, uma conta por data */
+  const L=Object.values(resp).filter(r=>IDM[r.id]&&!IDM[r.id].x&&!ja.has(r.id)&&(ref[r.id]||!certo(r))).map(r=>{const u=ref[r.id]||r;const g=degrau(u);return{id:r.id,a:r.area,u,g,v:dp(u.data)/DEGRAUS[g]}})
+    .filter(x=>x.g<DEGRAUS.length&&DEGRAUS[x.g]<=dp(x.u.data)).sort((x,y)=>y.v-x.v||(x.a===area?0:1)-(y.a===area?0:1)||x.u.data.localeCompare(y.u.data)||x.u.t-y.u.t);
   const out=[],vis=new Set();
   for(const x of L){const m=IDM[x.id];(m.g?IDX.filter(z=>z.g===m.g&&!z.x&&resp[z.id]).sort((a,b)=>a.n-b.n).map(z=>z.id):[x.id]).forEach(id=>{if(!vis.has(id)&&!ja.has(id)){vis.add(id);out.push(id)}})}
   return out;
@@ -1723,6 +1759,15 @@ function card(id,r,n,rd){
   ${q.ocr?`<p class="qm"><i>Texto lido por OCR: pode ter erro de digitação.</i></p>`:""}
   <div class="alts">${alts}</div>${fim}</article>`;
 }
+/* lista de questões: P = um pedaço de HTML por cartão. Troca só os que mudaram; os outros (com as figuras) ficam como estão na tela */
+function pintaLista(L,P){
+  P=P.filter(Boolean);const V=L._p,igual=V&&L.childElementCount===V.length&&L.firstElementChild===L._f;
+  if(!igual||P.filter((h,i)=>h!==V[i]).length>P.length/2+1)L.innerHTML=P.join("");
+  else{const N=h=>{const t=document.createElement("template");t.innerHTML=h;return t.content},C=[...L.children];
+    P.forEach((h,i)=>{if(i>=C.length)L.appendChild(N(h));else if(h!==V[i])C[i].replaceWith(N(h))});
+    C.slice(P.length).forEach(x=>x.remove())}
+  L._p=L.childElementCount===P.length?P:null;L._f=L.firstElementChild;
+}
 /* as questões não abriram: diz o motivo e deixa tentar de novo, aqui e no cartão "Questões" */
 const qFalha=()=>`<p class="qmsg" role="alert">${esc(semQs)}<br><button class="btn pri" type="button" id="qdenovo">Tentar de novo</button></p>`;
 async function renderQ(){
@@ -1740,12 +1785,12 @@ async function renderQ(){
   /* sem internet e com alguma prova ainda não guardada neste aparelho: mostra as questões que dá, em vez de nenhuma */
   const tem=id=>!!(ED[IDM[id].p+"_"+IDM[id].e]||{})[id],sem=o.lista.filter(id=>!tem(id)).length;
   if(sem&&sem===o.lista.length){L.innerHTML=qFalha();return}
-  let h=(sem?`<p class="qmsg" role="status">${sem===1?"1 questão de hoje ainda não está guardada":sem+" questões de hoje ainda não estão guardadas"} neste aparelho e ${sem===1?"aparece":"aparecem"} quando houver internet. As outras estão abaixo.<br><button class="btn" type="button" id="qdenovo">Tentar de novo</button></p>`:"")
-    +o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id)):"").join("");
+  let h=[sem?`<p class="qmsg" role="status">${sem===1?"1 questão de hoje ainda não está guardada":sem+" questões de hoje ainda não estão guardadas"} neste aparelho e ${sem===1?"aparece":"aparecem"} quando houver internet. As outras estão abaixo.<br><button class="btn" type="button" id="qdenovo">Tentar de novo</button></p>`:"",
+    ...o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id)):"")];
   const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
-  if(!o.lista.length)h=`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`;
-  else if(feitas.length===o.lista.length)h+=`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`;
-  L.innerHTML=h;
+  if(!o.lista.length)h=[`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`];
+  else if(feitas.length===o.lista.length)h.push(`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`);
+  pintaLista(L,h);
 }
 function registrar(id,L,conf,sim,extra){
   const m=IDM[id],q=full(id),t=Date.now()+Math.floor(Math.random()*1000),ac=L===q.gabarito;
@@ -2070,6 +2115,7 @@ function sugestoes(o){
   return L;
 }
 function renderRev(){
+  if(adia("rev",renderRev))return;
   const o=calcRev(cur),fim=add(cur,6);
   $("revsem").textContent=cur.getDate()+" "+MES[cur.getMonth()]+" a "+fim.getDate()+" "+MES[fim.getMonth()];
   if(!o.q&&!o.E.length){$("rev").innerHTML=`<p class="qmsg">Nada registrado nesta semana ainda. A revisão se monta sozinha conforme você responde as questões.</p>`;$("revmd").disabled=true;return}
@@ -2121,7 +2167,7 @@ function limpaPlano(p){
     if(s.novos!=null&&!isNaN(parseInt(s.novos,10)))o.novos=n(s.novos,0,0,100);
     return o})};
 }
-function aplicarPlano(p){const x=limpaPlano(p);if(!x)return false;PLANO.novos=x.novos;PLANO.semanas=x.semanas;return true}
+function aplicarPlano(p){const x=limpaPlano(p);if(!x)return false;memoLimpa();PLANO.novos=x.novos;PLANO.semanas=x.semanas;return true}
 function parseDe(txt){
   const de=[],bad=[];
   String(txt||"").split(/[,;]+/).map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean).forEach(t=>{
@@ -2159,6 +2205,7 @@ function pcInfo(i){
   return bloq;
 }
 function renderPlano(){
+  if(adia("plano",renderPlano))return;
   renderPlMod();renderRot();
   if(!IDX){$("plano").innerHTML='<p class="qmsg">Carregando…</p>';return}
   const d0=ini;$("plini").textContent=(hoje<PLANO.inicio?"começa em ":"começou em ")+d0.getDate()+" "+MES[d0.getMonth()]+" "+d0.getFullYear();
@@ -2345,6 +2392,7 @@ $("tlprova").addEventListener("change",ev=>{
 /* ---- Desempenho por matéria (gráfico) ---- */
 const desAb=new Set(); /* grandes áreas abertas no gráfico (só nesta visita) */
 function renderDes(){
+  if(adia("des",renderDes))return;
   const fa=document.activeElement,foc=fa&&$("dchart").contains(fa)&&fa.dataset.ar;
   const temX=Object.values(erros).some(e=>e.ext),site=temX&&soSite();
   $("dfil").hidden=!temX;$("dfil").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.df==="site")===site));
@@ -2407,7 +2455,7 @@ function montarSim(n){
   const livre=q=>!q.x&&!q.r&&!resp[q.id]&&!usada.has(q.id);
   const P=F.map(f=>{let l=IDX.filter(q=>livre(q)&&q.a===f.a&&q.t===f.t&&(!f.s||q.s===f.s));
     if(l.length<3)l=l.concat(IDX.filter(q=>livre(q)&&q.a===f.a&&q.t===f.t&&!l.includes(q)));
-    return l.sort((x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n)});
+    return l.sort((x,y)=>cmpE(y.e,x.e)||x.n-y.n)});
   const ids=[];let mexeu=true;
   while(ids.length<n&&mexeu){mexeu=false;
     for(const l of P){if(ids.length>=n)break;const q=l.find(livre);if(!q)continue;
@@ -2438,9 +2486,9 @@ async function renderSim(){
   try{const ks=[...new Set(sim.ids.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
   catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';simCarregando=false;return}
   simCarregando=false;
-  let h=sim.ids.map((id,i)=>card(id,resp[id],"Simulado "+(i+1)+"/"+sim.ids.length)).join("");
-  if(feitas.length===sim.ids.length)h+=`<p class="qmsg"><b>Simulado concluído: ${certas} de ${feitas.length} certas (${pct(certas,feitas.length)}).</b> Os erros já foram para o caderno.</p>`;
-  L.innerHTML=h;
+  let h=sim.ids.map((id,i)=>card(id,resp[id],"Simulado "+(i+1)+"/"+sim.ids.length));
+  if(feitas.length===sim.ids.length)h.push(`<p class="qmsg"><b>Simulado concluído: ${certas} de ${feitas.length} certas (${pct(certas,feitas.length)}).</b> Os erros já foram para o caderno.</p>`);
+  pintaLista(L,h);
 }
 $("simbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="simnovo"){lsSetS(SIMK,"null");renderSim();return}
@@ -2474,6 +2522,7 @@ let uApagar=null;
 function renderUser(){
   const U=$("user");if(!U)return;const me=perfil();
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
+  if(adia("user",renderUser))return;
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
   const R=Object.values(resp),ac=R.filter(r=>r.acertou).length,E=Object.keys(erros).length,D=Object.values(dias).filter(v=>v.q||v.anki||v.erros||v.rev).length;
   U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}${espacoBloco()}
@@ -3263,15 +3312,15 @@ async function renderTreino(){
   if(trCarregando)return;trCarregando=true;
   try{await abrirQs(ids)}catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';trCarregando=false;return}
   trCarregando=false;
-  let h=ids.map((id,i)=>card(id,resp[id],"Treino "+(i+1)+"/"+ids.length)).join("");
-  if(feitas.length===ids.length)h+=`<p class="qmsg"><b>Treino concluído: ${certas} de ${ids.length} certas (${pct(certas,ids.length)}).</b></p>`;
-  L.innerHTML=h;
+  let h=ids.map((id,i)=>card(id,resp[id],"Treino "+(i+1)+"/"+ids.length));
+  if(feitas.length===ids.length)h.push(`<p class="qmsg"><b>Treino concluído: ${certas} de ${ids.length} certas (${pct(certas,ids.length)}).</b></p>`);
+  pintaLista(L,h);
 }
 $("trbox").addEventListener("change",ev=>{const t=ev.target;
   if(t.id==="trA"){trA=t.value;trT="";trS=""}else if(t.id==="trT"){trT=t.value;trS=""}else if(t.id==="trS")trS=t.value;else if(t.id==="trN")trN=+t.value;else return;renderTrBox()});
 $("trbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="trfim"){lsSetS(TRK,"null");renderTreino();return}
-  if(b.id==="trgo"){const l=IDX.filter(q=>q.a===trA&&livreQ(q)&&(!trT||q.t===trT)&&(!trS||q.s===trS)).sort((x,y)=>y.e.localeCompare(x.e,"pt",{numeric:true})||x.n-y.n);
+  if(b.id==="trgo"){const l=IDX.filter(q=>q.a===trA&&livreQ(q)&&(!trT||q.t===trT)&&(!trS||q.s===trS)).sort((x,y)=>cmpE(y.e,x.e)||x.n-y.n);
     const ids=comGrupo(l,livreQ).slice(0,trN);if(!ids.length)return;
     lsSetS(TRK,JSON.stringify({ids,rot:[nome(trA),trT,trS].filter(Boolean).join(" › ")}));renderTreino()}
 });
@@ -3423,6 +3472,7 @@ function aba(n,foco){
   document.body.classList.toggle("naHoje",n==="hoje");
   $("uchip").classList.toggle("on",n==="user");
   if(foco)$("t_"+n).focus();
+  abapAbre(n);
   lsSet(LS+"_aba",n);try{sessionStorage.setItem(LS+"_aba",n)}catch(e){}
 }
 $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-aba]");if(b)aba(b.dataset.aba)});
@@ -3529,8 +3579,11 @@ const liberar=()=>{pronto=true;document.querySelector("main").inert=false};
   try{
     if(window.claude&&window.claude.use){db=await window.claude.use("db");modo=db?"claude":""}
     else{db=localDb();modo=db?"local":"";
-      if(db&&FB_CFG){const nvP=nvIniciar().then(()=>1,e=>{NV.falhou=true;st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
-        if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
+      if(db&&FB_CFG){const nvEspera=nvJ("_nvdono",null)||ssGet(LS+"_nvred");try{sessionStorage.removeItem(LS+"_nvred")}catch(e){}
+        const nvP=nvIniciar().then(()=>1,e=>{NV.falhou=true;if(nvEspera)st("Não consegui falar com a nuvem: usando só os dados deste aparelho.");return 1});
+        /* sem conta neste navegador não há o que esperar da nuvem: mostra já o que está no aparelho (se houver login a concluir, segue por trás) */
+        if(!nvEspera)nvP.then(()=>{if(NV.mud)nvRecarregar();else if(NV.u&&pronto){st("Tudo salvo e sincronizado com a sua conta");renderUser()}});
+        else if(!await Promise.race([nvP,new Promise(r=>setTimeout(r,8000,0))]))nvP.then(()=>{if(NV.mud)nvRecarregar()})}}
     if(db){rawDb=db;await carregarPerfis();if(PID!=="p1"){const pre="u/"+PID+"/",d=rawDb;db={doc:p=>d.doc(pre+p),collection:c=>d.collection(pre+c)}}}
     renderUser();
     if(!db){clearTimeout(to);st("Só leitura: este navegador não está deixando a página guardar dados. Abra no Chrome ou no Edge.");liberar();initQ();bkInfo();return}
@@ -3593,6 +3646,7 @@ function flutua(el,txt,tipo,html){
   document.body.appendChild(f);setTimeout(()=>f.remove(),1450);
 }
 window.FX={confete,flutua};
+if(window.IntersectionObserver){const H=document.querySelector("header.hero");if(H)new IntersectionObserver(l=>H.classList.toggle("longe",!l[l.length-1].isIntersecting)).observe(H)}
 /* marcar tarefa */
 document.addEventListener("change",ev=>{
   const el=ev.target;if(!el.matches||!el.matches(".chk input[type=checkbox]"))return;

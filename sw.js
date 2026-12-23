@@ -1,9 +1,11 @@
 /* Rumo ao R1: funciona sem internet.
-   - Arquivos do site (index.html, banco/, ícones): rede primeiro, para as atualizações chegarem na hora;
-     sem internet, ou se a rede demorar mais de 4 s, usa a cópia guardada (e a resposta da rede, quando vier, atualiza a cópia).
+   - Página e índice do banco: rede primeiro, para as atualizações chegarem na hora;
+     sem internet, ou se a rede demorar mais de 2,5 s, usa a cópia guardada (e a resposta da rede, quando vier, atualiza a cópia).
+   - Provas (banco/q e banco/c): cópia guardada na hora e, em seguida, confere na rede; se a prova mudou, troca a cópia
+     e avisa a página, que atualiza a questão e o comentário já abertos.
    - Firebase (SDK) e fontes do Google: cópia guardada primeiro (os endereços têm a versão, não mudam).
    - Login e Firestore não passam por aqui: a página guarda tudo no localStorage e sobe quando a conexão volta.
-   Não precisa mudar a versão a cada publicação: o index.html e o banco já vêm sempre da rede quando há internet. */
+   Não precisa mudar a versão a cada publicação: o index.html e o índice vêm da rede quando há internet, e as provas são conferidas a cada uso. */
 const CACHE = "rr1-v1";
 const BASE = [
   "./", "index.html", "manifest.webmanifest", "favicon.ico", "banco/indice.json",
@@ -39,13 +41,31 @@ async function redePrimeiro(req, chave) {
   try {
     return await Promise.race([
       rede.then(async r => r.status >= 500 && await guardado() || r), /* site fora do ar: usa a cópia guardada */
-      new Promise((_, no) => { tm = setTimeout(() => no(new Error("lenta")), 4000); })
+      new Promise((_, no) => { tm = setTimeout(() => no(new Error("lenta")), 2500); })
     ]);
   } catch (e) {
     const g = await guardado();
     if (g) { rede.catch(() => {}); return g; }
     return rede; /* nada guardado: espera a rede mesmo */
   } finally { clearTimeout(tm); }
+}
+/* provas do banco: responde com a cópia guardada e confere na rede por trás */
+async function provaGuardada(ev, chave) {
+  const c = await caches.open(CACHE), g = await c.match(chave);
+  if (!g) return redePrimeiro(ev.request, chave);
+  const antes = g.clone();
+  ev.waitUntil((async () => {
+    try {
+      const r = await fetch(ev.request);
+      if (!r.ok) return;
+      const et = r.headers.get("etag");
+      if (et && et === antes.headers.get("etag")) return;
+      const nova = r.clone(), mudou = await r.text() !== await antes.text();
+      await c.put(chave, nova);
+      if (mudou) for (const p of await self.clients.matchAll()) p.postMessage({ tipo: "nova", url: chave });
+    } catch (e) {} /* sem internet: fica a cópia */
+  })());
+  return g;
 }
 async function guardadoPrimeiro(req) {
   const c = await caches.open(CACHE);
@@ -70,12 +90,13 @@ self.addEventListener("message", ev => {
   const quem = ev.source;
   ev.waitUntil((async () => {
     const c = await caches.open(CACHE), total = d.grupos.length;
+    const tem = new Set((await c.keys()).map(r => r.url)); /* uma consulta só, em vez de uma por arquivo */
     let feitos = 0, ultimo = 0;
     const avisa = (x = {}) => { if (quem) quem.postMessage({ tipo: "guardar", feitos, total, ...x }); };
     for (const g of d.grupos) {
       try {
         for (const url of g) {
-          if (await c.match(url)) continue;
+          if (tem.has(url)) continue;
           const r = await fetch(url, { cache: "no-cache" });
           if (r.ok) await c.put(url, r);
           else if (r.status !== 404) throw new Error(r.status); /* prova sem comentário: 404, segue */
@@ -98,7 +119,8 @@ self.addEventListener("fetch", ev => {
        (banco/indice.json, um ícone) não pode tomar o lugar da página guardada */
     const pag = u.pathname.endsWith("/") || u.pathname.endsWith("/index.html");
     const chave = pag ? new URL("index.html", self.registration.scope).href : u.origin + u.pathname;
-    ev.respondWith(redePrimeiro(req, chave));
+    const prova = /\/banco\/[qc]\/[^/]+\.json$/.test(u.pathname) && u.searchParams.get("rede") !== "1"; /* ?rede=1: a página pede a da rede */
+    ev.respondWith(prova ? provaGuardada(ev, chave) : redePrimeiro(req, chave));
   } else if (fixo(u)) ev.respondWith(guardadoPrimeiro(req));
   else if (fontesCss(u)) ev.respondWith(guardadoEAtualiza(req));
 });
