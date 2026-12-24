@@ -1436,6 +1436,11 @@ const diaZero=(s,i)=>!!(s&&s.banco&&Array.isArray(s.banco.dia)&&!porDe(s,i));
    respostas, refeitas e erros guardam em data o dia real (a revisão espaçada depende dele) e em pl a data do plano a que pertencem */
 let alvoSel=null;
 const diaR=r=>r.pl||r.data;
+/* todas as refeitas, também as que uma refeita mais nova substituiu (refeitas/<id>.hist): cada uma continua contando no dia em que foi feita.
+   Sem isso, a 2ª refeita fazia a 1ª virar "digitada à mão" no Desempenho. Gravada antes do hist existir: só dá para recuperar a penúltima (sem hora, t) */
+const histRef=r=>r.hist||(r.ant?[resumoRef(r.ant)]:r.vez>2&&r.antes?[{data:r.antes,marcada:r.antesM,acertou:!!r.antesA,confianca:r.antesC}]:[]);
+const resumoRef=r=>({t:r.t,data:r.data,...(r.pl?{pl:r.pl}:{}),marcada:r.marcada,acertou:!!r.acertou,confianca:r.confianca});
+const refs=()=>Object.values(ref).flatMap(r=>[...histRef(r),r]);
 const baseDia=()=>hoje<PLANO.inicio?PLANO.inicio:hoje;
 /* dia livre: domingo e, na semana de AV, também o sábado (nela é só o Anki, que no fim de semana é opcional) */
 const diaLivre=(s,i)=>i===6||i===5&&!!(s&&s.av);
@@ -1476,12 +1481,12 @@ function somaQ(k,ac){const v={...(dias[k]||{}),d:k};v.q=(+v.q||0)+1;v.ac=(+v.ac|
 /* o contador do dia nunca fica abaixo das respostas gravadas (o mesmo dia feito em dois aparelhos sem internet, ou em duas abas) */
 function acertaDias(){
   const n={},soma=r=>{const k=diaR(r);if(!k)return;const x=n[k]||(n[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++};
-  Object.values(resp).forEach(soma);Object.values(ref).forEach(soma);
+  Object.values(resp).forEach(soma);refs().filter(r=>r.t).forEach(soma);
   for(const [k,x] of Object.entries(n)){const v=dias[k]||{};if((+v.q||0)>=x.q&&(+v.ac||0)>=x.ac)continue;
     dias[k]={...v,d:k,q:Math.max(+v.q||0,x.q),ac:Math.max(+v.ac||0,x.ac)};save("dias/"+k,dias[k])}
 }
 /* "Mais questões" pedidas num dia: guardadas neste aparelho, para a lista não encolher ao recarregar. b = respondidas quando pediu; sem nenhuma a mais depois disso, o último pedido não volta */
-const EXK=()=>LS+"_extra"+PS(),feitasDe=k=>[resp,ref].reduce((a,o)=>a+Object.values(o).filter(r=>!r.sim&&diaR(r)===k).length,0);
+const EXK=()=>LS+"_extra"+PS(),feitasDe=k=>[Object.values(resp),refs()].reduce((a,o)=>a+o.filter(r=>!r.sim&&diaR(r)===k).length,0);
 function extraDe(k){const x=(lsJ(EXK())||{})[k];return x?Math.max(0,feitasDe(k)>x.b?x.n:x.n-1):0}
 function extraMais(){const k=alvo();extra++;lsSet(EXK(),JSON.stringify({...(lsJ(EXK())||{}),[k]:{n:extra,b:feitasDe(k)}}))}
 const semDe=k=>{const m=mon(pd(k));return m<ini?new Date(ini):m};
@@ -1828,7 +1833,7 @@ function contaAreas(site=soSite()){
   const t={},rd={};AREAS.forEach(a=>t[a[0]]={q:0,ac:0,e:0});
   Object.values(resp).forEach(r=>{const k=diaR(r),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++;if(t[r.area]){t[r.area].q++;if(r.acertou)t[r.area].ac++}});
   /* refeitas: entram no contador do dia, mas o desempenho por área fica com a primeira resposta */
-  Object.values(ref).forEach(f=>{const k=diaR(f),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
+  refs().forEach(f=>{const k=diaR(f),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
   for(const [d,v] of Object.entries(dias)){const s=semana(mon(pd(d))),x=rd[d]||{q:0,ac:0},mq=Math.max(0,(+v.q||0)-x.q);if(s&&t[s.area]&&mq){t[s.area].q+=mq;t[s.area].ac+=Math.min(mq,Math.max(0,(+v.ac||0)-x.ac))}}
   /* questões de outros bancos (só as anotadas, erros e chutes): contam como questão feita, a não ser no filtro "só o banco do site" */
   Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
@@ -2017,7 +2022,7 @@ function doDiaConta(){
   const por=c.banco.porDia||5,seg=ds(mon(pd(K)));
   /* feitas antes nesta semana: as novas e também as refeitas (elas contam na meta do dia; sem elas, todo dia parecia ter atrasadas) */
   const util=r=>{const d=diaR(r);return d>=seg&&d<K&&(pd(d).getDay()+6)%7<5};
-  const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&util(r)).length+Object.values(ref).filter(util).length:0;
+  const antes=dow<5?Object.values(resp).filter(r=>!r.sim&&util(r)).length+refs().filter(util).length:0;
   let prev=0;for(let j=0;j<dow&&dow<5;j++)prev+=porDe(s,j);
   /* no máximo o dobro do dia, e nunca num dia sem horas (plantão): o resto volta nas semanas seguintes se "Recuperar dias perdidos" estiver ligado */
   const hj=dow<5?porDe(s,dow):c.sab?por:0,atr=dow<5?Math.min(hj,Math.max(0,prev-antes)):0;
@@ -2081,7 +2086,7 @@ const casoH=(id,L,num)=>{const g=casoAntes(id);if(!g.length)return"";
 function card(id,r,n,rd,L=[],dz=false){
   const m=IDM[id],q=full(id),sl=sel[id];
   /* rd: tentativa anterior, quando a questão está sendo refeita */
-  const nota=rd?`<p class="qm refz"><i>Refazendo: você ${rd.acertou?(rd.confianca==="chute"?"acertou no chute":"acertou com dúvida"):"errou"} esta questão em ${esc(dataBR(rd.data))}${rd.marcada?" (marcou "+esc(rd.marcada)+")":""}.</i></p>`:"";
+  const nota=rd?`<p class="qm refz"><i>Refazendo: você ${rd.acertou?"acertou"+({certeza:" com certeza",duvida:" com dúvida",chute:" no chute"}[rd.confianca]||""):"errou"} esta questão em ${esc(dataBR(rd.data))}${rd.marcada?" (marcou "+esc(rd.marcada)+")":""}.</i></p>`:"";
   const alts=Object.entries(q.alternativas).map(([L,t])=>{
     const c=r?(L===q.gabarito?" cor":L===r.marcada?" wr":""):(L===sl?" sel":"");
     return `<button class="alt${c}" type="button" data-q="${esc(id)}" data-l="${esc(L)}"${r?" disabled":""} aria-pressed="${L===(r?r.marcada:sl)}"><b>${esc(L)}</b><span>${esc(t)}</span></button>`}).join("");
@@ -2185,7 +2190,7 @@ function responderRef(id,conf){
   const ant=ref[id]||resp[id];if(!ant||ant.data===hoje)return;
   const t=Date.now(),ac=L===q.gabarito,K=alvo();
   const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?subiu(id,ant):0,ant:null};
-  if(ref[id]){r.ant={...ref[id]};if(r.ant.ant)r.ant.ant=null} /* a refeita que esta substitui, inteira: "Desfazer resposta" devolve */
+  if(ref[id]){r.ant={...ref[id]};if(r.ant.ant)r.ant.ant=null;r.hist=[...histRef(ref[id]),resumoRef(ref[id])]} /* a refeita que esta substitui, inteira: "Desfazer resposta" devolve */
   if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   window.FX_last={id,ac};
   ref[id]=r;save("refeitas/"+id,r);
@@ -2481,7 +2486,7 @@ function calcRev(m){
   R.forEach(r=>{if(A[r.area]){A[r.area].q++;if(r.acertou)A[r.area].ac++}});
   /* digitadas à mão: o que passa das respondidas na página, por dia; contam na área da semana */
   let mq=0,mac=0;
-  const RF=Object.values(ref).filter(na),ant=[...R,...RF].filter(r=>diaR(r)<c).length;
+  const RF=refs().filter(na),ant=[...R,...RF].filter(r=>diaR(r)<c).length;
   for(let i=0;i<7;i++){const d=ds(add(m,i)),v=dias[d];if(!v)continue;const x=[...R.filter(r=>diaR(r)===d),...RF.filter(r=>diaR(r)===d)],xa=x.filter(r=>r.acertou).length,q=Math.max(0,(+v.q||0)-x.length);mq+=q;mac+=Math.min(q,Math.max(0,(+v.ac||0)-xa))}
   if(mq&&s&&A[s.area]){A[s.area].q+=mq;A[s.area].ac+=mac}
   const grupo=L=>{const G={};L.forEach(r=>{const k=r.area+"|"+temaDe(r),x=G[k]||(G[k]={area:r.area,tema:temaDe(r),q:0,ac:0});x.q++;if(r.acertou)x.ac++});return Object.values(G)};
@@ -3024,7 +3029,7 @@ function seqDias(){
   return{n,melhor,hojeOk:estadoDia(hoje).st==="ok"};
 }
 function seqQ(){
-  const L=Object.values(resp).concat(Object.values(ref)).filter(r=>r&&r.t&&r.modo!=="prova").sort((a,b)=>a.t-b.t);
+  const L=Object.values(resp).concat(refs()).filter(r=>r&&r.t&&r.modo!=="prova").sort((a,b)=>a.t-b.t);
   let n=0,melhor=0;
   for(const r of L){if(r.acertou&&r.confianca==="chute")continue;if(r.acertou){n++;if(n>melhor)melhor=n}else n=0}
   return{n,melhor};
@@ -3103,7 +3108,7 @@ function qfogoAtualiza(anima){
 $("fpill").addEventListener("click",()=>{$("t_cal").click();const h=document.querySelector("header.hero");scrollTo({top:h.offsetTop+h.offsetHeight,behavior:"smooth"})});
 function tarefasDia(k){
   const e=estadoDia(k),{s,dow,v}=e,T=[];if(!s||e.st==="livre")return{e,T};
-  const RF=Object.values(ref).filter(r=>diaR(r)===k),R=Object.values(resp).filter(r=>diaR(r)===k).concat(RF),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
+  const RF=refs().filter(r=>diaR(r)===k),R=Object.values(resp).filter(r=>diaR(r)===k).concat(RF),ra=R.filter(r=>r.acertou).length,E=Object.values(erros).filter(x=>diaR(x)===k).length;
   const q=+v.q||0,ac=+v.ac||0;
   if(s.av)T.push([!!v.anki,"Anki Osler","só revisões (semana de AV)"]);
   else if(dow<5&&diaZero(s,dow))T.push([!!v.anki,"Anki Osler","revisões + "+novosDe(s)+" novos · "+(ehDiag(s)?"diagnóstico: questões na "+diasDiag(s):"dia sem questões na sua rotina")]);
