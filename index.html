@@ -1167,11 +1167,12 @@ function comFoco(B,f){
 }
 /* data digitada no teclado: cada número já avisa uma mudança, com a data pela metade (ano 0002, mês 1 a caminho do 12). Só vale ao sair do campo
    ou no Enter; a escolhida no calendário do navegador vale na hora */
-let datDig=null,datPend=false;
+let datDig=null,datPend=false,datCal=false; /* datCal: a pessoa abriu o calendário, a escolha ali vale na hora */
 const datVale=()=>{const el=datDig,p=datPend;datDig=null;datPend=false;if(el&&p&&el.isConnected)el.dispatchEvent(new Event("change",{bubbles:true}))};
-addEventListener("keydown",ev=>{if(ev.target.type!=="date")return;if(ev.key==="Enter")datVale();else if(ev.key!=="Tab"&&ev.key!=="Shift")datDig=ev.target},true);
-addEventListener("pointerdown",ev=>{if(ev.target===datDig){datDig=null;datPend=false}},true);
-addEventListener("change",ev=>{if(datDig&&ev.target===datDig){datPend=true;ev.stopImmediatePropagation()}},true);
+addEventListener("keydown",ev=>{if(ev.target.type!=="date")return;if(ev.key==="Enter")datVale();else if(ev.key===" "||ev.key==="F4"||ev.altKey&&ev.key==="ArrowDown")datCal=true;else if(ev.key!=="Tab"&&ev.key!=="Shift"){datDig=ev.target;datCal=false}},true);
+addEventListener("pointerdown",ev=>{if(ev.target===datDig)datCal=true},true);
+addEventListener("change",ev=>{if(datDig&&ev.target===datDig){if(datCal){datDig=null;datPend=false}else{datPend=true;ev.stopImmediatePropagation()}}},true);
+addEventListener("pagehide",datVale);
 addEventListener("focusout",ev=>{if(ev.target===datDig)datVale()},true);
 /* perfis: o primeiro (p1) usa os dados de sempre; os outros guardam tudo em u/<id>/... */
 let PID=lsGet(LS+"_perfil")||"p1",PERFIS=[],rawDb=null;
@@ -1273,7 +1274,7 @@ function nvAplicar(paths){
 }
 const nvDigitando=()=>{const a=document.activeElement;return !!(a&&(a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|file)$/.test(a.type)))};
 function nvRedesenha(){const r=NV.redes;if(!r)return;NV.redes=null;render();renderQ();if(r.pl){if(!rascSujo){rasc=null;rascN=null} /* plano veio de outro aparelho: o editor mostra o novo */renderPlano()}if(r.ex){renderSim();renderTreino();renderProva()}if(rawDb)renderUser()}
-document.addEventListener("focusout",()=>setTimeout(()=>{if(NV.redes&&!nvDigitando())nvRedesenha()},0));
+document.addEventListener("focusout",()=>{if(NV.redes)depois(()=>{if(NV.redes&&!nvDigitando())nvRedesenha()})});
 /* com a página aberta e à vista: ao voltar para ela e a cada minuto e meio, sobe o pendente e traz o que o outro aparelho marcou */
 async function nvPuxar(){
   if(!navigator.onLine||document.hidden||NV.puxando||!db)return;
@@ -2674,7 +2675,7 @@ $("bkmsg").addEventListener("click",async ev=>{
   catch(e){$("bkmsg").innerHTML=`<p class="qmsg">Parou no registro ${n} de ${it.length}: não consegui salvar. Restaure de novo; o que já entrou não se perde.</p>`}
   /* notas do Modo prova: junta as da cópia com as daqui, sem repetir */
   if(Array.isArray(o.provas)&&o.provas.length){const vis=new Set(),k=x=>[x.data,x.n,x.nota,x.min].join("|");
-    lsSetS(PVH,JSON.stringify([...o.provas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&+x.n>0&&isFinite(x.nota)),...(lsJ(PVH)||[])].filter(x=>!vis.has(k(x))&&vis.add(k(x))).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).slice(-30)))}
+    lsSetS(PVH,JSON.stringify([...o.provas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&+x.n>0&&isFinite(x.nota)).map(x=>({data:x.data,n:+x.n,nota:+x.nota,corte:+x.corte||0,min:+x.min||0})),...(lsJ(PVH)||[])].filter(x=>!vis.has(k(x))&&vis.add(k(x))).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).slice(-30)))}
   acertaDias();alvoSel=null;cur=semDe(alvo());extra=extraDe(alvo()); /* abre onde a cópia parou, como ao recarregar */
   render();cartoes();renderProva();renderPlano();bkInfo();
 });
@@ -2732,9 +2733,9 @@ function renderTL(){
   pi.title=est?"Data estimada: a SES-PE 2026.2 foi no último domingo de julho. Troque quando sair o edital.":"";
 }
 $("tlprova").addEventListener("change",ev=>{
-  const v=ev.target.value;if(!provaOk(v)){renderTL();return}
-  prep.prova=v;save("preparo/itens",{...prep});renderTL();plVelho=true;if(!$("p_cal").hidden)renderCal();
-  depois(()=>{const me=rawDb?perfil():null;
+  const v=ev.target.value;if(!provaOk(v)){depois(renderTL);return}
+  prep.prova=v;save("preparo/itens",{...prep});plVelho=true;
+  depois(()=>{renderTL();if(!$("p_cal").hidden)renderCal();const me=rawDb?perfil():null;
   if(me&&me.adapt&&!me.editado&&IDX&&me.ate!==v)adaptarPlano(v,true).then(()=>{st("Plano ajustado à rotina até a nova data da prova")});
   else if(me&&me.ate&&me.modelo&&MODELOS[me.modelo]&&!me.editado&&me.ate!==v)usarModelo(me.modelo,null,v).then(()=>{st("Plano ajustado até a nova data da prova")});
   else{renderPlMod();renderRot()}});
