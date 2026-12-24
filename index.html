@@ -1148,6 +1148,31 @@ let rot={per:[],h:[2,2,2,2,2,3],qh:10,des:true,rec:true,auto:false,ult:"",etapa:
 const LS="residencia2029:";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* ---- Redesenhar sem atrapalhar quem está mexendo ----
+   Sair de um campo clicando num botão grava o campo antes de o clique terminar: redesenhar nessa hora troca o botão que está sendo apertado, e o clique se perde.
+   depois(f) redesenha só quando o foco já mudou e o dedo ou o mouse soltou. O select fica de fora: a lista dele engole o "soltar" */
+let apertado=false;const aoSoltar=[];
+const soltou=()=>setTimeout(()=>{apertado=false;aoSoltar.splice(0).forEach(f=>f())},0);
+["pointerdown","mousedown"].forEach(t=>addEventListener(t,ev=>{if(!ev.button&&!(ev.target.closest&&ev.target.closest("select")))apertado=true},true));
+["pointerup","mouseup","pointercancel","blur"].forEach(t=>addEventListener(t,ev=>{if(t!=="blur"||ev.target===window)soltou()},true));
+const depois=f=>setTimeout(()=>{if(apertado)aoSoltar.push(f);else f()},0);
+/* redesenha a caixa B e devolve o cursor ao campo em que a pessoa estava */
+function comFoco(B,f){
+  const a=document.activeElement,y=scrollY;let k="";
+  if(a&&a!==B&&B.contains(a)){const at=x=>[...x.attributes].filter(z=>/^data-/.test(z.name)).map(z=>`[${z.name}="${CSS.escape(z.value)}"]`).join("");
+    if(a.id)k="#"+CSS.escape(a.id);else if(at(a)){const p=a.closest("[data-rp],[data-w]");k=(p&&p!==a?at(p)+" ":"")+at(a)}}
+  f();
+  if(k&&!a.isConnected){const z=B.querySelector(k);if(z){z.focus({preventScroll:true});if(z.type==="number")z.select();else if(z.type==="text")try{z.setSelectionRange(a.selectionStart,a.selectionEnd)}catch(e){}}}
+  if(scrollY!==y)scrollTo(0,y);
+}
+/* data digitada no teclado: cada número já avisa uma mudança, com a data pela metade (ano 0002, mês 1 a caminho do 12). Só vale ao sair do campo
+   ou no Enter; a escolhida no calendário do navegador vale na hora */
+let datDig=null,datPend=false;
+const datVale=()=>{const el=datDig,p=datPend;datDig=null;datPend=false;if(el&&p&&el.isConnected)el.dispatchEvent(new Event("change",{bubbles:true}))};
+addEventListener("keydown",ev=>{if(ev.target.type!=="date")return;if(ev.key==="Enter")datVale();else if(ev.key!=="Tab"&&ev.key!=="Shift")datDig=ev.target},true);
+addEventListener("pointerdown",ev=>{if(ev.target===datDig){datDig=null;datPend=false}},true);
+addEventListener("change",ev=>{if(datDig&&ev.target===datDig){datPend=true;ev.stopImmediatePropagation()}},true);
+addEventListener("focusout",ev=>{if(ev.target===datDig)datVale()},true);
 /* perfis: o primeiro (p1) usa os dados de sempre; os outros guardam tudo em u/<id>/... */
 let PID=lsGet(LS+"_perfil")||"p1",PERFIS=[],rawDb=null;
 const PS=()=>PID==="p1"?"":"@"+PID;
@@ -1178,7 +1203,7 @@ function nvPendTira(ps){if(!ps.length)return;const s=new Set(nvJ("_nvpend",[]));
 const nvEhDia=p=>/^(u\/[^/]+\/)?dias\/\d{4}-\d{2}-\d{2}$/.test(p);
 function nvJuntaDia(a,b){
   try{const A=JSON.parse(a)||{},B=JSON.parse(b)||{},o={...B,...A};
-    ["anki","erros","rev"].forEach(k=>{if(A[k]||B[k])o[k]=true});
+    ["anki","teo","erros","rev","sim"].forEach(k=>{if(A[k]||B[k])o[k]=true});
     ["q","ac"].forEach(k=>{if(A[k]!=null||B[k]!=null)o[k]=Math.max(+A[k]||0,+B[k]||0)});
     if(o.ac>o.q)o.ac=o.q;return JSON.stringify(o)}catch(e){return a}
 }
@@ -1306,7 +1331,7 @@ async function nvSair(){
   nvRecarregar();
 }
 /* página aberta de um dia para o outro (aba do celular, PC ligado): ao voltar a ela, ou a cada minuto, troca para o dia novo */
-const diaVirou=()=>{if(!document.hidden&&ds(new Date())!==hoje){nvRecarregar();return true}return false};
+const diaVirou=()=>{if(!document.hidden&&ds(new Date())!==hoje){if(nvDigitando())document.activeElement.blur(); /* grava a lição ou o campo que estava sendo escrito */nvRecarregar();return true}return false};
 setInterval(diaVirou,60000);
 document.addEventListener("visibilitychange",async()=>{
   if(document.hidden){saveJa();if(NV.u&&navigator.onLine)try{await nvEnviar()}catch(e){}return} /* saiu da página: grava e sobe já */
@@ -1654,7 +1679,7 @@ $("elist").addEventListener("click",async ev=>{
     if(XV.delete(D.ver)){renderErros();return}
     const e=erros[D.ver],m=e&&IDM[e.fonte];if(!m)return;
     try{await edicao(m.p,m.e);const q=full(e.fonte),r=respDe(e),A=q.alternativas,al=(t,L)=>L&&A[L]?`<p><b>${t} ${esc(L)}:</b> ${esc(A[L])}</p>`:"";
-      XV.set(e.id,`<div class="ver"><p>${esc(q.enunciado)}</p>${q.imagens.map(s=>s.startsWith("data:image/")?`<img class="xp" src="${esc(s)}" alt="Figura da questão" loading="lazy">`:"").join("")}${r&&!r.acertou?al("Você marcou",r.marcada):""}${al("Certa",q.gabarito)}</div>`)}
+      XV.set(e.id,`<div class="ver">${casoAntes(e.fonte).filter(z=>!z.igual).map(z=>`<p>${esc(z.q.enunciado)}</p>`).join("")}<p>${esc(q.enunciado)}</p>${q.imagens.map(s=>s.startsWith("data:image/")?`<img class="xp" src="${esc(s)}" alt="Figura da questão" loading="lazy">`:"").join("")}${r&&!r.acertou?al("Você marcou",r.marcada):""}${al("Certa",q.gabarito)}</div>`)}
     catch(err){st("Não consegui abrir a questão. Confira a internet.");return}
     renderErros();
   }
@@ -1861,7 +1886,7 @@ function saveJa(){for(const p of Object.keys(fila)){clearTimeout(timers[p]);fila
 addEventListener("pagehide",saveJa);
 document.addEventListener("change",ev=>{
   const el=ev.target;
-  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);setTimeout(()=>{renderErros();renderRev();if(el.closest("#elist")||!el.isConnected)cartoes()},0);return} /* depois do foco ir para o campo clicado */
+  if(el.dataset.eid){const id=el.dataset.eid;if(!erros[id])return;const e={...erros[id],[el.dataset.f]:el.value.trim()};erros[id]=e;save("erros/"+id,e);depois(()=>{renderErros();renderRev();if(el.closest("#elist")||!el.isConnected)cartoes()});return} /* depois do foco ir para o campo clicado */
   if(el.dataset.p){prep[el.dataset.p]=el.checked;save("preparo/itens",{...prep});renderPrep();return}
   const d=el.dataset.d,k=el.dataset.k;if(!d)return;
   const v={...(dias[d]||{}),d};
@@ -1869,7 +1894,8 @@ document.addEventListener("change",ev=>{
   if((k==="ac"||k==="q")&&(v.ac||0)>(v.q||0)){v.ac=v.q||0;const a=$("a_"+d);if(a)a.value=v.ac}
   dias[d]=v;save("dias/"+d,v);
   if(el.type==="checkbox")document.querySelectorAll(`input[type=checkbox][data-d="${d}"][data-k="${k}"]`).forEach(x=>{if(x!==el)x.checked=el.checked});
-  fixaMeta(d);figs();renderAreas();
+  const f=()=>{fixaMeta(d);figs();renderAreas()};
+  if(el.type==="checkbox")f();else depois(()=>comFoco($("p_hoje"),f));
 });
 $("elist").addEventListener("click",async ev=>{
   const id=ev.target.dataset&&ev.target.dataset.del;if(!id)return;
@@ -2033,11 +2059,18 @@ function refazer(area,fora){
   for(const x of L){const m=IDM[x.id];(m.g?IDX.filter(z=>z.g===m.g&&!z.x&&resp[z.id]).sort((a,b)=>a.n-b.n).map(z=>z.id):[x.id]).forEach(id=>{if(!vis.has(id)&&!ja.has(id)){vis.add(id);out.push(id)}})}
   return out;
 }
-function card(id,r,n,rd){
+/* questões do mesmo caso que vêm antes desta. L = lista na tela: se alguma já está acima, basta apontar para ela;
+   se nenhuma está (anulada, já respondida ou questão vista sozinha), o texto do caso vem junto, senão não há como responder */
+const casoAntes=id=>{const m=IDM[id],q=m&&m.g&&full(id);if(!q)return[];
+  return IDX.filter(z=>z.g===m.g&&z.n<m.n&&z.p===m.p&&z.e===m.e).sort((a,b)=>a.n-b.n).map(z=>({id:z.id,n:z.n,q:full(z.id)})).filter(z=>z.q).map(z=>({...z,igual:z.q.enunciado.slice(0,80)===q.enunciado.slice(0,80)}))};
+const figsQ=(q,n)=>q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão${n?" "+n:""}" loading="lazy">`).join("");
+const casoH=(id,L,num)=>{const g=casoAntes(id);if(!g.length)return"";
+  const v=g.find(z=>L.includes(z.id));if(v)return`<p class="qm"><i>Continua o caso da questão ${num?num(v.id):v.n}, logo acima.</i></p>`;
+  return g.filter(z=>!z.igual).map(z=>`<p class="qm"><i>Esta questão continua o caso da questão ${z.n} da mesma prova:</i></p><p class="qt">${esc(z.q.enunciado)}</p>${figsQ(z.q,z.n)}`).join("")};
+function card(id,r,n,rd,L=[]){
   const m=IDM[id],q=full(id),sl=sel[id];
   /* rd: tentativa anterior, quando a questão está sendo refeita */
   const nota=rd?`<p class="qm refz"><i>Refazendo: você ${rd.acertou?(rd.confianca==="chute"?"acertou no chute":"acertou com dúvida"):"errou"} esta questão em ${esc(dataBR(rd.data))}${rd.marcada?" (marcou "+esc(rd.marcada)+")":""}.</i></p>`:"";
-  const g=m.g?IDX.filter(z=>z.g===m.g).sort((a,b)=>a.n-b.n):[];
   const alts=Object.entries(q.alternativas).map(([L,t])=>{
     const c=r?(L===q.gabarito?" cor":L===r.marcada?" wr":""):(L===sl?" sel":"");
     return `<button class="alt${c}" type="button" data-q="${esc(id)}" data-l="${esc(L)}"${r?" disabled":""} aria-pressed="${L===(r?r.marcada:sl)}"><b>${esc(L)}</b><span>${esc(t)}</span></button>`}).join("");
@@ -2052,7 +2085,7 @@ function card(id,r,n,rd){
   }
   const fx=window.FX_last&&window.FX_last.id===id?(window.FX_last.ac?" fx-ok":" fx-no"):"";if(fx)window.FX_last=null;
   return `<article class="qc${fx}"><div class="qm">${n?n+" · ":""}${esc(m.p+" "+m.e)} · questão ${m.n} · ${esc(nome(m.a))}${r?` <i>· ${esc(m.s&&m.s!==OUT?m.t+" > "+m.s:m.t)}</i>`:""}</div>
-  ${nota}${g.length&&g[0].id!==id?`<p class="qm"><i>Continua o caso da questão ${g[0].n}, logo acima.</i></p>`:""}
+  ${nota}${casoH(id,L)}
   <p class="qt">${esc(q.enunciado)}</p>${q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão ${m.n}" loading="lazy">`).join("")}
   ${q.ocr?`<p class="qm"><i>Texto lido por OCR: pode ter erro de digitação.</i></p>`:""}
   <div class="alts">${alts}</div>${fim}</article>`;
@@ -2068,7 +2101,9 @@ function pintaLista(L,P){
 }
 /* as questões não abriram: diz o motivo e deixa tentar de novo, aqui e no cartão "Questões" */
 const qFalha=()=>`<p class="qmsg" role="alert">${esc(semQs)}<br><button class="btn pri" type="button" id="qdenovo">Tentar de novo</button></p>`;
+let qVez=0; /* a lista pedida por último é a que vale: a do dia anterior, que ainda carregava, não passa por cima */
 async function renderQ(){
+  const vez=++qVez;
   const L=$("qlist"),R=$("qres");renderHoje();
   if(qErro){L.innerHTML=qFalha();return}
   if(!IDX)return;
@@ -2079,12 +2114,13 @@ async function renderQ(){
   const feitas=o.lista.filter(resH),certas=feitas.filter(id=>resH(id).acertou).length,nr=o.lista.filter(id=>o.redo.has(id)).length;
   R.textContent=o.lista.length?`${feitas.length} de ${o.lista.length} respondidas · ${certas} certas${nr?" · "+nr+" para refazer":""}${o.atr&&o.lista.length>o.por?" · inclui as de dias anteriores":""}`:"";
   try{const ks=[...new Set(o.lista.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1)).catch(()=>{})}),...ks.map(comentarios)])}
-  catch(e){L.innerHTML=qFalha();return}
+  catch(e){if(vez===qVez)L.innerHTML=qFalha();return}
+  if(vez!==qVez)return;
   /* sem internet e com alguma prova ainda não guardada neste aparelho: mostra as questões que dá, em vez de nenhuma */
   const tem=id=>!!(ED[IDM[id].p+"_"+IDM[id].e]||{})[id],sem=o.lista.filter(id=>!tem(id)).length;
   if(sem&&sem===o.lista.length){L.innerHTML=qFalha();return}
   let h=[sem?`<p class="qmsg" role="status">${sem===1?"1 questão de hoje ainda não está guardada":sem+" questões de hoje ainda não estão guardadas"} neste aparelho e ${sem===1?"aparece":"aparecem"} quando houver internet. As outras estão abaixo.<br><button class="btn" type="button" id="qdenovo">Tentar de novo</button></p>`:"",
-    ...o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id)):"")];
+    ...o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id),o.lista):"")];
   const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
   if(!o.lista.length)h=[`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`];
   else if(feitas.length===o.lista.length)h.push(`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`);
@@ -2227,7 +2263,7 @@ async function notaAnki(e){
     const media=[];
     const imgs=q.imagens.filter(s=>/^data:image\/(png|jpe?g|gif|webp);base64,/.test(s)).map((s,i)=>{const ext=s.slice(11,s.indexOf(";")).replace("jpeg","jpg"),n="rr1_"+tagA(e.fonte)+"_"+(i+1)+"."+ext;media.push({nome:n,data:s});return `<img src="${n}">`}).join("");
     const alts=Object.entries(q.alternativas).map(([L,t])=>`<b>${esc(L)})</b> ${esc(t)}`).join("<br>");
-    const perg=`<b>${esc(m.t||areaN)}.</b> ${esc(q.enunciado).replace(/\n/g,"<br>")}${imgs}${q.imagens.length&&!imgs?`<br><i>(Esta questão tem figura: veja na página Rumo ao R1.)</i>`:""}<br><br>${alts}`;
+    const perg=`<b>${esc(m.t||areaN)}.</b> ${casoAntes(e.fonte).filter(z=>!z.igual).map(z=>esc(z.q.enunciado).replace(/\n/g,"<br>")+"<br><br>").join("")}${esc(q.enunciado).replace(/\n/g,"<br>")}${imgs}${q.imagens.length&&!imgs?`<br><i>(Esta questão tem figura: veja na página Rumo ao R1.)</i>`:""}<br><br>${alts}`;
     let respo=`<b>${esc(q.gabarito)}) ${esc(q.alternativas[q.gabarito])}</b>`;
     const chave=c&&c.chave||"";
     if(chave)respo+=`<br><br><b>Ponto-chave:</b> ${esc(chave)}`;
@@ -2353,11 +2389,13 @@ async function exportarTxt(M){
   ankiIds=F.ids;
   M.innerHTML=`<div class="note"><b>${linhas.length} ${linhas.length>1?"cards":"card"} em ${esc(n)}</b>, na pasta de downloads (o arquivo de texto não leva as figuras).<br>No Anki do PC: <b>Arquivo &gt; Importar</b>, escolha o arquivo e confira se o tipo de nota é “${esc(ANKI_NT)}”.<div class="nav"><button class="btn pri" type="button" id="ankiok">Já importei: tirar da fila</button><button class="btn" type="button" id="ankino">Ainda não</button></div></div>`;
 }
-$("ankiout").onclick=()=>exportarApkg($("ankimsg"));
-$("ankitxt").onclick=()=>exportarTxt($("ankimsg"));
+/* um clique duplo baixava o arquivo duas vezes */
+let baixando=0;const umaVez=f=>{const t=Date.now();if(t-baixando<800)return;baixando=t;return f()};
+$("ankiout").onclick=()=>umaVez(()=>exportarApkg($("ankimsg")));
+$("ankitxt").onclick=()=>umaVez(()=>exportarTxt($("ankimsg")));
 function ankiClick(ev){
   const b=ev.target.closest("button");if(!b)return;const M=ev.currentTarget.querySelector(".ankim")||ev.currentTarget;
-  if(b.id==="ankifb"){const B=$("ankifila");B.innerHTML='<div class="ankim"></div>';exportarApkg(B.firstChild);return}
+  if(b.id==="ankifb"){if(Date.now()-baixando<800)return;baixando=Date.now();const B=$("ankifila");B.innerHTML='<div class="ankim"></div>';exportarApkg(B.firstChild);return}
   if(b.id==="ankino"){M.innerHTML="";renderErros();return}
   if(b.id==="ankidesf"){ankiIds.forEach(id=>{if(erros[id]){const e={...erros[id],card:false};delete e.anki;erros[id]=e;save("erros/"+id,e)}});M.innerHTML=`<p class="qmsg">Devolvidos à fila. Quando quiser, baixe o pacote de novo.</p>`;ankiIds=[];renderErros();return}
   if(b.id!=="ankiok")return;
@@ -2447,11 +2485,11 @@ function resumoMd(o){
     "## Erros da semana","",...(o.E.length?o.E.map(e=>`- [${e.tipo||"?"}] ${md(e.tema||"sem tema")} (${e.area})${e.fonte?" · "+md(e.fonte):""}${e.levar&&!retirada(e)?" · levar: "+md(e.levar):""}`):["- nenhum"]),"",
     "## Sugestões","",...sugestoes(o).map(t=>"- "+t),""].join("\n");
 }
-$("revmd").onclick=async()=>{
+$("revmd").onclick=()=>umaVez(async()=>{
   const o=calcRev(cur),n="residencia-revisao-"+o.c+".md";
   try{await baixar(n,resumoMd(o));$("revmsg").innerHTML=`<p class="qmsg">Resumo baixado: <b>${esc(n)}</b>. Serve de histórico e para mandar a um chat de IA, se quiser uma opinião.</p>`}
   catch(e){$("revmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`}
-};
+});
 
 /* ---- Plano das semanas: editado aqui e salvo em plano/atual; quando existe, substitui o PLANO do código ---- */
 let rasc=null,rascN=null,rascSujo=false; /* rascSujo = há mudança no editor ainda não salva */
@@ -2551,7 +2589,7 @@ $("plano").addEventListener("input",ev=>{
   if(f==="fonte")r.fedit=!!el.value.trim();
   else if(["area","de","tema","av"].includes(f)&&!r.fedit){r.fonte="";const fi=w.querySelector('[data-f="fonte"]');if(fi)fi.value=""}
   sujo();
-  if(f==="area"||f==="sa"||f==="av"){const y=scrollY;renderPlano();scrollTo(0,y)}else pcInfo(i);
+  if(f==="area"||f==="sa"||f==="av"){comFoco($("plano"),renderPlano)}else pcInfo(i);
 });
 $("pladd").onclick=()=>{
   if(!IDX)return;if(!rasc){rasc=PLANO.semanas.map(paraRasc);rascN=PLANO.novos;rascSujo=false}
@@ -2598,7 +2636,7 @@ function bkInfo(){
   $("bkinfo").innerHTML=esc(onde)+(PERFIS.length>1?" A cópia leva só o perfil em uso, <b>"+esc(perfil().nome)+"</b>.":"")+`<br><span${so&&n&&(!u||dd>=7)?' class="alerta" style="font-weight:600"':""}>${esc(ult)}</span>`;
 }
 $("bkout").onclick=async ev=>{if(ev.detail>1)return; /* 2º clique de um clique duplo (também o que começou em "Restaurar", que some e puxa a tela) */
-  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,plano:{novos:PLANO.novos,semanas:PLANO.semanas,ini:PLANO.inicio}};
+  const o={app:"Residencia 2029",versao:1,exportado:new Date().toISOString(),origem:modo,dias:Object.values(dias),erros:Object.values(erros),respostas:Object.values(resp),refeitas:Object.values(ref),preparo:prep,metas,rotina:rot,provas:lsJ(PVH)||[],plano:{novos:PLANO.novos,semanas:PLANO.semanas,ini:PLANO.inicio}};
   const nomeArq="rumo-ao-r1-backup-"+hoje+".json";
   try{await baixar(nomeArq,JSON.stringify(o,null,1))}catch(e){$("bkmsg").innerHTML=`<p class="qmsg">${erroBaixar(e)}</p>`;return}
   lsSet(BKK,new Date().toISOString());bkInfo();
@@ -2634,7 +2672,11 @@ $("bkmsg").addEventListener("click",async ev=>{
   try{for(const [p,v,f] of it){await db.doc(p).set(v);f();if(++n%25===0)$("bkmsg").innerHTML=`<p class="qmsg">Restaurando… ${n} de ${it.length}</p>`}
     $("bkmsg").innerHTML=`<p class="qmsg"><b>Cópia restaurada:</b> ${n} registros.</p>`}
   catch(e){$("bkmsg").innerHTML=`<p class="qmsg">Parou no registro ${n} de ${it.length}: não consegui salvar. Restaure de novo; o que já entrou não se perde.</p>`}
-  render();renderQ();renderPlano();bkInfo();
+  /* notas do Modo prova: junta as da cópia com as daqui, sem repetir */
+  if(Array.isArray(o.provas)&&o.provas.length){const vis=new Set(),k=x=>[x.data,x.n,x.nota,x.min].join("|");
+    lsSetS(PVH,JSON.stringify([...o.provas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&+x.n>0&&isFinite(x.nota)),...(lsJ(PVH)||[])].filter(x=>!vis.has(k(x))&&vis.add(k(x))).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).slice(-30)))}
+  acertaDias();alvoSel=null;cur=semDe(alvo());extra=extraDe(alvo()); /* abre onde a cópia parou, como ao recarregar */
+  render();cartoes();renderProva();renderPlano();bkInfo();
 });
 
 /* ---- Linha do tempo até a prova: fases do cronograma (cronograma.md); a data da prova fica em preparo/itens.prova ---- */
@@ -2692,10 +2734,10 @@ function renderTL(){
 $("tlprova").addEventListener("change",ev=>{
   const v=ev.target.value;if(!provaOk(v)){renderTL();return}
   prep.prova=v;save("preparo/itens",{...prep});renderTL();plVelho=true;if(!$("p_cal").hidden)renderCal();
-  const me=rawDb?perfil():null;
+  depois(()=>{const me=rawDb?perfil():null;
   if(me&&me.adapt&&!me.editado&&IDX&&me.ate!==v)adaptarPlano(v,true).then(()=>{st("Plano ajustado à rotina até a nova data da prova")});
   else if(me&&me.ate&&me.modelo&&MODELOS[me.modelo]&&!me.editado&&me.ate!==v)usarModelo(me.modelo,null,v).then(()=>{st("Plano ajustado até a nova data da prova")});
-  else{renderPlMod();renderRot()}
+  else{renderPlMod();renderRot()}});
 });
 
 /* ---- Desempenho por matéria (gráfico) ---- */
@@ -2772,8 +2814,9 @@ function montarSim(n){
   if(!ids.length)return{vazio:true,F};
   return{ids,temas:F.map(f=>(f.s||f.t)+" ("+nome(f.a)+")"),criado:hoje};
 }
-let simCarregando=false;
+let simVez=0;
 async function renderSim(){
+  const vez=++simVez;
   const B=$("simbox"),L=$("simlist"),R=$("simres");if(!B)return;
   if(!IDX){B.innerHTML='<p class="qmsg">Carregando o banco de questões…</p>';return}
   let sim=null;try{sim=JSON.parse(lsGet(SIMK)||"null")}catch(e){}
@@ -2791,11 +2834,10 @@ async function renderSim(){
   R.textContent=`${feitas.length} de ${sim.ids.length} respondidas · ${certas} certas`;
   B.innerHTML=`<p class="qmsg">Simulado montado em ${esc(sim.criado.split("-").reverse().join("/"))} com: <b>${sim.temas.map(esc).join(", ")}</b>.</p>
     <div class="simcfg"><button class="btn" type="button" id="simnovo">Montar outro simulado</button></div>`;
-  if(simCarregando)return;simCarregando=true;
   try{const ks=[...new Set(sim.ids.map(id=>IDM[id].p+"_"+IDM[id].e))];await Promise.all([...ks.map(k=>{const i=k.indexOf("_");return edicao(k.slice(0,i),k.slice(i+1))}),...ks.map(comentarios)])}
-  catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';simCarregando=false;return}
-  simCarregando=false;
-  let h=sim.ids.map((id,i)=>card(id,resp[id],"Simulado "+(i+1)+"/"+sim.ids.length));
+  catch(e){if(vez===simVez)L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
+  if(vez!==simVez)return;
+  let h=sim.ids.map((id,i)=>card(id,resp[id],"Simulado "+(i+1)+"/"+sim.ids.length,null,sim.ids));
   if(feitas.length===sim.ids.length)h.push(`<p class="qmsg"><b>Simulado concluído: ${certas} de ${feitas.length} certas (${pct(certas,feitas.length)}).</b> Os erros já foram para o caderno.</p>`);
   pintaLista(L,h);
 }
@@ -2827,13 +2869,14 @@ async function carregarPerfis(){
 const perfil=()=>PERFIS.find(p=>p.id===PID)||{id:"p1",nome:"Meu perfil",av:"🩺",cor:CORES[0]};
 async function salvarPerfis(){if(!rawDb)return;try{await rawDb.doc("perfis/lista").set({perfis:PERFIS});st("Perfil salvo")}catch(e){st("Não consegui salvar o perfil.")}}
 function trocarPerfil(id){lsSet(LS+"_perfil",id);try{sessionStorage.setItem(LS+"semIntro","1")}catch(e){}location.reload()}
-let uApagar=null;
+let uApagar=null,uCriando=false;
 function renderUser(){
   const U=$("user");if(!U)return;const me=perfil();
   const c=$("uchip");c.hidden=!rawDb;$("uchipav").textContent=me.av;$("uchipav").style.setProperty("--uc",me.cor);$("uchipn").textContent=me.nome;
   if(adia("user",renderUser))return;
   bkInfo();
   if(!rawDb){U.innerHTML='<h2>Usuário</h2><p class="qmsg">Este navegador não está deixando a página guardar dados, então não dá para criar perfis aqui.</p>';return}
+  const novo=["unovo","unovodata","unovomod"].map(k=>[k,$(k)&&$(k).value]).filter(x=>x[1]!=null);
   const G=geral(),E=Object.keys(erros).length,D=Object.values(dias).filter(algoEm).length;
   U.innerHTML=`<div class="qh"><h2>Usuário</h2><span>${PERFIS.length} ${PERFIS.length===1?"perfil":"perfis"} ${NV.u?"na sua conta":"neste aparelho"}</span></div>${nvBloco()}${offBloco()}${espacoBloco()}
   <div class="uhero" style="margin-top:16px"><span class="uav g" style="--uc:${esc(me.cor)}">${esc(me.av)}</span>
@@ -2857,6 +2900,7 @@ function renderUser(){
   <div class="qh"><h2>Guia do site</h2></div>
   <p class="qmsg">Os 3 passos que aparecem no primeiro acesso.</p>
   <div class="nav"><button class="btn" type="button" id="uguia">Ver o guia</button></div>`;
+  novo.forEach(([k,v])=>{$(k).value=v});if(novo.length)$("unovodesc").textContent=MODELOS[$("unovomod").value].desc;
 }
 async function apagarPerfil(id){
   const pre="u/"+id+"/";
@@ -2868,7 +2912,7 @@ async function apagarPerfil(id){
   PERFIS=PERFIS.filter(p=>p.id!==id);await salvarPerfis();
 }
 $("uchip").addEventListener("click",()=>aba("user"));
-$("user").addEventListener("change",ev=>{if(ev.target.id!=="unome")return;const v=ev.target.value.trim();if(!v)return renderUser();perfil().nome=v;salvarPerfis();renderUser()});
+$("user").addEventListener("change",ev=>{if(ev.target.id!=="unome")return;const v=ev.target.value.trim();if(v){perfil().nome=v;salvarPerfis()}depois(()=>comFoco($("user"),renderUser))});
 $("user").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const me=perfil();
   if(b.id==="nventrar"||b.id==="nvsair"){b.disabled=true;try{await (b.id==="nventrar"?nvEntrar():nvSair())}catch(e){st("Não consegui "+(b.id==="nventrar"?"entrar":"sair")+": "+(e.code||e.message))}b.disabled=false;return}
   if(b.dataset.av){me.av=b.dataset.av;await salvarPerfis();renderUser();return}
@@ -2877,7 +2921,7 @@ $("user").addEventListener("click",async ev=>{const b=ev.target.closest("button"
   if(b.dataset.apagar){uApagar=b.dataset.apagar;renderUser();return}
   if(b.id==="uapno"){uApagar=null;renderUser();return}
   if(b.id==="uapok"&&uApagar){const id=uApagar;uApagar=null;b.disabled=true;await apagarPerfil(id);renderUser();return}
-  if(b.id==="ucriar"){const n=$("unovo").value.trim();if(!n){$("unovo").focus();return}
+  if(b.id==="ucriar"){if(uCriando)return;const n=$("unovo").value.trim();if(!n){$("unovo").focus();return}uCriando=true;
     const id="p"+Date.now().toString(36),mod=$("unovomod").value||"padrao";PERFIS.push({id,nome:n,av:AVS[PERFIS.length%AVS.length],cor:CORES[PERFIS.length%CORES.length],modelo:mod});
     const dt=provaOk($("unovodata").value)?$("unovodata").value:PROVA0;PERFIS[PERFIS.length-1].ate=dt;
     b.disabled=true;const pre="u/"+id+"/";await usarModelo(mod,{doc:x=>rawDb.doc(pre+x)},dt);
@@ -3769,14 +3813,16 @@ function renderRot(){
 }
 $("plrot").addEventListener("change",ev=>{
   const el=ev.target,w=el.closest("[data-rp]");
-  if(w){const p=rot.per[+w.dataset.rp],f=el.dataset.rf;if(!p||!f)return;p[f]=el.value;if(f==="area")p.tema="";
+  if(w){const p=rot.per[+w.dataset.rp],f=el.dataset.rf;if(!p||!f)return;
+    if(el.type==="date"&&el.value&&!/^20[2-9]\d-/.test(el.value)){el.value=p[f];return} /* ano digitado pela metade */
+    p[f]=el.value;if(f==="area")p.tema="";
     if((f==="de"||f==="ate")&&p.de&&p.ate&&p.ate<p.de){if(f==="de")p.ate=p.de;else p.de=p.ate}}
   else if(el.dataset.rh!=null){const v=parseFloat(el.value);rot.h[+el.dataset.rh]=isNaN(v)?0:Math.max(0,Math.min(16,Math.round(v*2)/2))}
   else if(el.id==="rtetapa"){rot.etapa=el.value;rot.etapaDe=el.value?ds(rotSeg()):"";renderTL()}
   else if(el.id==="rtqh"){const v=parseInt(el.value,10);rot.qh=isNaN(v)?10:Math.max(2,Math.min(40,v))}
   else if(el.id==="rtdes")rot.des=el.checked;else if(el.id==="rtrec")rot.rec=el.checked;else if(el.id==="rtauto")rot.auto=el.checked;
   else return;
-  rotMsg="";salvarRot();const y=scrollY;renderRot();scrollTo(0,y);
+  rotMsg="";salvarRot();depois(()=>comFoco($("plrot"),renderRot));
 });
 $("plrot").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="rtadd"){const u=rot.per[rot.per.length-1],de=u&&u.ate?ds(add(pd(u.ate),1)):ds(rotSeg());
@@ -3814,23 +3860,23 @@ function renderTrBox(){
   <label>Questões<select id="trN">${[5,10,20,30].map(n=>`<option${n===trN?" selected":""}>${n}</option>`).join("")}</select></label>
   <div class="acts"><button class="btn pri" type="button" id="trgo"${disp?"":" disabled"}>Começar treino</button><span>${disp} ${disp===1?"questão disponível":"questões disponíveis"}</span></div></div>`;
 }
-let trCarregando=false;
+let trVez=0;
 async function renderTreino(){
+  const vez=++trVez;
   const L=$("trlist"),R=$("trres");if(!L)return;if(!IDX){return}
   const st=lsJ(TRK);
   if(!st||!st.ids||!st.ids.length){R.textContent="";L.innerHTML="";renderTrBox();return}
   $("trbox").innerHTML=`<p class="qmsg">Treino de <b>${esc(st.rot)}</b>.</p><div class="simcfg"><button class="btn" type="button" id="trfim">Encerrar e escolher outro assunto</button></div>`;
   const ids=st.ids.filter(id=>IDM[id]),feitas=ids.filter(id=>resp[id]),certas=feitas.filter(id=>resp[id].acertou).length;
   R.textContent=`${feitas.length} de ${ids.length} respondidas · ${certas} certas`;
-  if(trCarregando)return;trCarregando=true;
-  try{await abrirQs(ids)}catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';trCarregando=false;return}
-  trCarregando=false;
-  let h=ids.map((id,i)=>card(id,resp[id],"Treino "+(i+1)+"/"+ids.length));
+  try{await abrirQs(ids)}catch(e){if(vez===trVez)L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
+  if(vez!==trVez)return;
+  let h=ids.map((id,i)=>card(id,resp[id],"Treino "+(i+1)+"/"+ids.length,null,ids));
   if(feitas.length===ids.length)h.push(`<p class="qmsg"><b>Treino concluído: ${certas} de ${ids.length} certas (${pct(certas,ids.length)}).</b></p>`);
   pintaLista(L,h);
 }
 $("trbox").addEventListener("change",ev=>{const t=ev.target;
-  if(t.id==="trA"){trA=t.value;trT="";trS=""}else if(t.id==="trT"){trT=t.value;trS=""}else if(t.id==="trS")trS=t.value;else if(t.id==="trN")trN=+t.value;else return;renderTrBox()});
+  if(t.id==="trA"){trA=t.value;trT="";trS=""}else if(t.id==="trT"){trT=t.value;trS=""}else if(t.id==="trS")trS=t.value;else if(t.id==="trN")trN=+t.value;else return;comFoco($("trbox"),renderTrBox)});
 $("trbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="trfim"){lsSetS(TRK,"null");renderTreino();return}
   if(b.id==="trgo"){const l=IDX.filter(q=>q.a===trA&&livreQ(q)&&(!trT||q.t===trT)&&(!trS||q.s===trS)).sort((x,y)=>cmpE(y.e,x.e)||x.n-y.n);
@@ -3860,19 +3906,22 @@ function renderPvBox(){
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
 /* prova que cumpre o simulado de um sábado adiantado: guarda a data do plano */
 const plSim=n=>{const K=alvo(),s=semana(mon(pd(K)));return K!==hoje&&!pvA&&s&&s.sim&&!s.av&&(pd(K).getDay()+6)%7===5&&n>=s.sim.n&&!(dias[K]||{}).sim?{pl:K}:{}};
+let pvVez=0;
 async function renderProva(){
+  const vez=++pvVez;
   const L=$("pvlist"),R=$("pvres");if(!L||!IDX)return;clearInterval(pvTick);
   const st=lePv();
   if(!st){R.textContent="";L.innerHTML="";renderPvBox();return}
   if(st.fim){renderPvResultado(st);return}
   $("pvbox").innerHTML="";
-  try{await abrirQs(st.ids)}catch(e){L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
+  try{await abrirQs(st.ids)}catch(e){if(vez===pvVez)L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
+  if(vez!==pvVez)return;
   const ids=st.ids;
   L.innerHTML=`<div class="pvbar" id="pvbar"><span>Tempo restante <b id="pvt">–</b></span><div class="bar"><i id="pvbi" style="width:0"></i></div><span id="pvc"></span><button class="btn" type="button" id="pvent">Entregar prova</button></div>
   <div class="pvnum" id="pvnum">${ids.map((id,i)=>`<a href="#pv_${i}" data-i="${i}" class="${st.m[id]?"r":""}">${i+1}</a>`).join("")}</div>
   <div id="pvconf"></div>
   ${ids.map((id,i)=>{const m=IDM[id],q=full(id);return `<article class="qc" id="pv_${i}"><div class="qm">Questão ${i+1} de ${ids.length} · ${esc(nome(m.a))}</div>
-    <p class="qt">${esc(q.enunciado)}</p>${q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão" loading="lazy">`).join("")}
+    ${casoH(id,ids,z=>ids.indexOf(z)+1)}<p class="qt">${esc(q.enunciado)}</p>${q.imagens.map(src=>`<img class="qi" src="${src.startsWith("data:image/")?esc(src):""}" alt="Figura da questão" loading="lazy">`).join("")}
     <div class="alts">${Object.entries(q.alternativas).map(([Lt,t])=>`<button class="alt${st.m[id]===Lt?" sel":""}" type="button" data-pq="${esc(id)}" data-l="${esc(Lt)}" aria-pressed="${st.m[id]===Lt}"><b>${esc(Lt)}</b><span>${esc(t)}</span></button>`).join("")}</div></article>`}).join("")}`;
   const conta=()=>{const n=Object.keys(st.m).length;$("pvc").textContent=n+" de "+ids.length+" marcadas";$("pvbi").style.width=n/ids.length*100+"%";R.textContent="em andamento"};
   conta();
@@ -3916,15 +3965,16 @@ async function renderPvResultado(st){
   const L=$("pvlist"),R=$("pvres"),x=st.res;R.textContent=`nota ${x.nota}%`;
   const [cor,tit,txt]=posicao(x.nota,x.corte);
   $("pvbox").innerHTML=`<div class="simcfg"><button class="btn pri" type="button" id="pvnova">Fazer outra prova</button></div>`;
-  try{await abrirQs(st.ids)}catch(e){}
+  const vez=pvVez;try{await abrirQs(st.ids)}catch(e){}
+  if(vez!==pvVez)return;
   L.innerHTML=`<div class="pvres"><div class="fig"><b>${x.nota}%</b><span>sua nota</span></div><div class="fig"><b>${x.ac}/${x.n}</b><span>acertos</span></div><div class="fig"><b>${x.min} min</b><span>tempo usado${x.porTempo?" (acabou o tempo)":""}</span></div><div class="fig"><b>${x.corte?x.corte+"%":"–"}</b><span>nota de corte</span></div></div>
   <div class="pvpos" style="--c:${cor}">${esc(tit)}<small>${esc(txt)}</small></div>
   <table class="tb" style="margin-top:14px"><tr><th>Área</th><th>Questões</th><th>Acertos</th><th>Nota</th></tr>${Object.entries(x.ar).map(([k,v])=>`<tr><td>${esc(nome(k))}</td><td>${v.q}</td><td>${v.ac}</td><td>${pct(v.ac,v.q)}</td></tr>`).join("")}</table>
   <div class="qh"><h3>Correção</h3><span>os erros já foram para o caderno</span></div>
-  ${st.ids.map((id,i)=>resp[id]&&st.m[id]?card(id,resp[id],"Prova "+(i+1)+"/"+st.ids.length):`<article class="qc"><div class="qm">Prova ${i+1}/${st.ids.length} · sem resposta</div><p class="qt">${esc(full(id).enunciado)}</p><p class="res nao">Não marcada: a resposta é ${esc(full(id).gabarito)}</p>${dirAviso(id)}</article>`).join("")}`;
+  ${st.ids.map((id,i)=>resp[id]&&st.m[id]?card(id,resp[id],"Prova "+(i+1)+"/"+st.ids.length,null,st.ids):`<article class="qc"><div class="qm">Prova ${i+1}/${st.ids.length} · sem resposta</div>${casoH(id,st.ids)}<p class="qt">${esc(full(id).enunciado)}</p><p class="res nao">Não marcada: a resposta é ${esc(full(id).gabarito)}</p>${dirAviso(id)}</article>`).join("")}`;
   L.onclick=null;
 }
-$("pvbox").addEventListener("change",ev=>{const t=ev.target;if(t.id==="pvN")pvN=+t.value;else if(t.id==="pvA")pvA=t.value;else if(t.id==="pvMin"){const v=parseFloat(String(t.value).replace(",","."));pvMin=isNaN(v)?2.4:Math.max(1,Math.min(6,v))}else return;renderPvBox()});
+$("pvbox").addEventListener("change",ev=>{const t=ev.target;if(t.id==="pvN")pvN=+t.value;else if(t.id==="pvA")pvA=t.value;else if(t.id==="pvMin"){const v=parseFloat(String(t.value).replace(",","."));pvMin=isNaN(v)?2.4:Math.max(1,Math.min(6,v))}else return;depois(()=>{if(!lePv())comFoco($("pvbox"),renderPvBox)})}); /* o clique pode ter começado a prova */
 $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.id==="pvnova"){lsSetS(PVK,"null");renderProva();return}
   if(b.id!=="pvgo")return;
@@ -3946,11 +3996,13 @@ function renderMetas(){
   const pa=q?Math.round(ac/q*100):0,ger=geral().p;
   const it=(t,v,m,suf,txt)=>{const p=m?Math.min(100,Math.round(v/m*100)):0;return `<div class="it${v>=m&&m?" ok":""}"><div>${t}<span>${txt||v+suf+" de "+m+suf}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`};
   const dif=ger===null||!metas.corte?"":ger-metas.corte;
+  const dig=mtEdit&&$("mq")?["mq","md","ma","mc","mh"].map(k=>[k,$(k).value]):[];
   B.innerHTML=`<div class="mt">
   ${mtEdit?`<div class="mtform"><label>Questões por semana<input id="mq" type="number" min="0" value="${metas.qSem??""}" placeholder="a do plano: ${metaSem(s)||100}"></label><label>Dias cumpridos por semana<input id="md" type="number" min="0" max="6" value="${metas.dias}"></label><label>Meta de acerto (%)<input id="ma" type="number" min="0" max="100" value="${metas.acerto}"></label><label>Nota de corte da prova (%)<input id="mc" type="number" min="0" max="100" value="${metas.corte}"></label><label>Lembrete diário<input id="mh" type="time" value="${esc(metas.hora||"")}"></label>
     <div class="acts"><button class="btn pri" type="button" id="mtsave">Salvar metas</button><button class="btn" type="button" id="mtnot">${metas.notif?"Desligar avisos do navegador":"Ligar avisos do navegador"}</button></div></div>`:""}
   <div class="mtg"${mtEdit?' style="margin-top:20px"':""}>${s&&s.av?it("Questões",q,0,"",q+" (semana de AV, sem meta)"):it("Questões",q,metas.qSem??(metaSem(s)||100),"")}${it("Dias cumpridos",ok,s&&s.av?Math.min(5,metas.dias):metas.dias,"")}${it("Acerto",pa,metas.acerto,"%",q?pa+"% (meta "+metas.acerto+"%)":"sem questões ainda")}</div>
   <div class="mtp">${metas.corte?`<p class="corte">Nota de corte: <b>${metas.corte}%</b> · seu acerto geral: <b>${ger===null?"–":ger+"%"}</b>${dif===""?"":` · <b class="${dif>=0?"up":"dn"}">${dif>=0?"▲ "+dif+" acima":"▼ "+(-dif)+" abaixo"}</b>`}${metas.hora?` · lembrete às ${esc(metas.hora)}`:""}</p>`:"<span></span>"}<button class="lk" type="button" id="mted">${mtEdit?"Fechar":"Editar metas"}</button></div></div>`;
+  dig.forEach(([k,v])=>{$(k).value=v});
 }
 async function salvarMetas(){if(!db)return;try{await db.doc("metas/atual").set(metas);st("Metas salvas")}catch(e){st("Não consegui salvar as metas.")}}
 $("metas").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;
