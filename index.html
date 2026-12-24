@@ -250,6 +250,8 @@ body.naHoje{background:#04131F}
 .conf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
 .conf>span{font-size:14px;color:var(--mute);margin-right:4px;font-weight:600}
 .res{margin:18px 0 0;font-weight:700;font-size:17px}
+.resl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:0 20px}.resl .res{flex:1 1 230px}.resl .lk{margin-top:8px}
+.resl,.dzc{max-width:72ch}.dzc{margin-top:12px}
 .res.sim{color:var(--blue)}.res.nao{color:var(--red)}
 .res small{display:block;font-weight:400;color:var(--mute);font-size:14px}
 .ef2{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:10px;margin-top:12px;max-width:72ch}
@@ -1205,7 +1207,10 @@ const nvEhDia=p=>/^(u\/[^/]+\/)?dias\/\d{4}-\d{2}-\d{2}$/.test(p);
 function nvJuntaDia(a,b){
   try{const A=JSON.parse(a)||{},B=JSON.parse(b)||{},o={...B,...A};
     ["anki","teo","erros","rev","sim"].forEach(k=>{if(A[k]||B[k])o[k]=true});
-    ["q","ac"].forEach(k=>{if(A[k]!=null||B[k]!=null)o[k]=Math.max(+A[k]||0,+B[k]||0)});
+    /* des = respostas desfeitas nesse dia ({questão@hora: 1 se era certa}): junta as dos dois e desconta, senão o maior número traria de volta a que foi desfeita */
+    if(A.des||B.des)o.des={...B.des,...A.des};
+    const nd=(x,k)=>k==="q"?Object.keys(x||{}).length:Object.values(x||{}).filter(Boolean).length;
+    ["q","ac"].forEach(k=>{if(A[k]!=null||B[k]!=null)o[k]=Math.max(0,Math.max((+A[k]||0)+nd(A.des,k),(+B[k]||0)+nd(B.des,k))-nd(o.des,k))});
     if(o.ac>o.q)o.ac=o.q;return JSON.stringify(o)}catch(e){return a}
 }
 let nvFila=null;
@@ -1467,7 +1472,7 @@ const plDe=k=>k===hoje?{}:{pl:k};
 /* soma uma questão respondida ao dia do plano (ou a hoje) */
 function somaQ(k,ac){const v={...(dias[k]||{}),d:k};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[k]=v;save("dias/"+k,v);
   const qi=$("q_"+k),ai=$("a_"+k);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
-  saveJa()} /* resposta de questão não espera os 500 ms: fica gravada no próprio clique */
+  DZ.t=performance.now();saveJa()} /* resposta de questão não espera os 500 ms: fica gravada no próprio clique */
 /* o contador do dia nunca fica abaixo das respostas gravadas (o mesmo dia feito em dois aparelhos sem internet, ou em duas abas) */
 function acertaDias(){
   const n={},soma=r=>{const k=diaR(r);if(!k)return;const x=n[k]||(n[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++};
@@ -2029,6 +2034,10 @@ function doDiaConta(){
   /* um caso com várias questões vale como uma na conta: assim a lista do dia é a mesma antes e depois de responder parte dele */
   novasHoje.forEach(id=>{const g=IDM[id].g;if(g)IDX.filter(z=>z.g===g&&!z.x&&!usada(z.id)).sort((a,b)=>a.n-b.n).forEach(z=>lista.push(z.id))});
   refHoje.forEach(id=>{const g=IDM[id].g;if(g)IDX.filter(z=>z.g===g&&!z.x&&resp[z.id]&&!lista.includes(z.id)).sort((a,b)=>a.n-b.n).forEach(z=>{lista.push(z.id);redo.add(z.id)})});
+  /* desfeitas agora há pouco: continuam na lista, mesmo que a ordem do banco tenha mudado no meio do dia */
+  if(DZ.k===K)DZ.ids.forEach(id=>{const m=IDM[id];if(!m||m.x||lista.includes(id))return;
+    if(!resp[id])(m.g?IDX.filter(z=>z.g===m.g&&!z.x&&!usada(z.id)).sort((a,b)=>a.n-b.n):[m]).forEach(z=>lista.push(z.id));
+    else if(refazer(null).includes(id)){lista.push(id);redo.add(id)}});
   const poeNovas=lim=>{let n=conta(lista.filter(id=>!redo.has(id)));for(const q of P){if(n>=lim||conta(lista)>=meta)break;if(usada(q.id))continue;
     (q.g?IDX.filter(z=>z.g===q.g&&!z.x).sort((a,b)=>a.n-b.n):[q]).forEach(z=>{if(!usada(z.id))lista.push(z.id)});n++}};
   poeNovas(cota);
@@ -2037,6 +2046,7 @@ function doDiaConta(){
   /* no começo, antes de existir errada para refazer (ou sem banco repartido), novas completam a meta; depois, a cota de novas é respeitada para o banco durar até a prova */
   const lim=ds(add(pd(hoje),-REFAZER)),comeco=!Object.values(resp).some(r=>r.data<=lim);
   if(nv==null||comeco)poeNovas(meta);
+  if(DZ.k===K){const o=new Map(DZ.l.map((id,i)=>[id,i]));lista.sort((a,b)=>(o.has(a)?o.get(a):1e6)-(o.has(b)?o.get(b):1e6))}
   return{s,c,por,dow,atr,lista,redo,resta:P.filter(q=>!usada(q.id)).length,refResta:R.filter(id=>!lista.includes(id)).length};
 }
 /* questões para refazer, em degraus (revisão espaçada): errou, chutou ou acertou com dúvida volta em 7 dias (degrau 0);
@@ -2068,7 +2078,7 @@ const figsQ=(q,n)=>q.imagens.map(src=>`<img class="qi" src="${src.startsWith("da
 const casoH=(id,L,num)=>{const g=casoAntes(id);if(!g.length)return"";
   const v=g.find(z=>L.includes(z.id));if(v)return`<p class="qm"><i>Continua o caso da questão ${num?num(v.id):v.n}, logo acima.</i></p>`;
   return g.filter(z=>!z.igual).map(z=>`<p class="qm"><i>Esta questão continua o caso da questão ${z.n} da mesma prova:</i></p><p class="qt">${esc(z.q.enunciado)}</p>${figsQ(z.q,z.n)}`).join("")};
-function card(id,r,n,rd,L=[]){
+function card(id,r,n,rd,L=[],dz=false){
   const m=IDM[id],q=full(id),sl=sel[id];
   /* rd: tentativa anterior, quando a questão está sendo refeita */
   const nota=rd?`<p class="qm refz"><i>Refazendo: você ${rd.acertou?(rd.confianca==="chute"?"acertou no chute":"acertou com dúvida"):"errou"} esta questão em ${esc(dataBR(rd.data))}${rd.marcada?" (marcou "+esc(rd.marcada)+")":""}.</i></p>`:"";
@@ -2080,7 +2090,8 @@ function card(id,r,n,rd,L=[]){
     fim=`<div class="conf"><span>Responder com:</span>${CONF.map(([k,t])=>`<button class="btn${k==="certeza"?" pri":""}" type="button" data-conf="${k}" data-q="${esc(id)}"${rd?' data-rd="1"':""}${sl?"":" disabled"}>${t}</button>`).join("")}</div>`;
   }else{
     const e=r.erro&&erros[r.erro],ct=(CONF.find(c=>c[0]===r.confianca)||["",""])[1].toLowerCase();
-    fim=`<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${e?" Já está no caderno de erros.":r.erro?" Você tirou este erro do caderno.":""}</small></p>`;
+    fim=`${dz?'<div class="resl">':""}<p class="res ${r.acertou?"sim":"nao"}">${r.acertou?"Acertou":"Errou: a resposta é "+esc(q.gabarito)} <small>Você marcou ${esc(r.marcada)} com ${esc(ct)}.${e?" Já está no caderno de erros.":r.erro?" Você tirou este erro do caderno.":""}</small></p>`;
+    if(dz)fim+=(DZ.conf===id?"":`<button class="lk" type="button" data-dz="${esc(id)}">Desfazer resposta</button>`)+"</div>"+(DZ.conf===id?dzConf(id,r):"");
     fim+=dirAviso(id)+comentario(id,r);
     if(e)fim+=`<div class="pq"><b>${r.acertou?"Entrou no caderno como chute. Se quiser, diga o motivo:":"Por que errou?"}</b>${tipsH(e)}${lvH(e)}</div>`;
   }
@@ -2121,7 +2132,7 @@ async function renderQ(){
   const tem=id=>!!(ED[IDM[id].p+"_"+IDM[id].e]||{})[id],sem=o.lista.filter(id=>!tem(id)).length;
   if(sem&&sem===o.lista.length){L.innerHTML=qFalha();return}
   let h=[sem?`<p class="qmsg" role="status">${sem===1?"1 questão de hoje ainda não está guardada":sem+" questões de hoje ainda não estão guardadas"} neste aparelho e ${sem===1?"aparece":"aparecem"} quando houver internet. As outras estão abaixo.<br><button class="btn" type="button" id="qdenovo">Tentar de novo</button></p>`:"",
-    ...o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id),o.lista):"")];
+    ...o.lista.map((id,i)=>tem(id)?card(id,resH(id),(i+1)+"/"+o.lista.length,antes(id),o.lista,podeDz(resH(id))):"")];
   const mais=o.resta||o.refResta?`<button class="btn" type="button" id="qmais">${o.lista.length?"Mais "+o.por+" questões":"Fazer "+o.por+" mesmo assim"}</button>`:"";
   if(!o.lista.length)h=[`<p class="qmsg">${o.dow===5?"Sábado: hoje é dia de revisar o caderno de erros. Sem questões programadas para hoje.":o.dow===6?"Domingo livre. Sem questões programadas para hoje.":diaZero(o.s,o.dow)&&ehDiag(o.s)?"Semana de diagnóstico: hoje é só o Anki. As questões são na "+diasDiag(o.s)+".":diaZero(o.s,o.dow)?"Dia sem questões na sua rotina (plantão ou prova): hoje é só o Anki.":!o.resta&&!o.refResta?"Acabaram as questões novas desta área no banco, e não há questões erradas para refazer hoje. Use o tempo para a teoria ou faça questões de outra área na aba Treino.":"Hoje não há questões novas na sua parte do banco nem questões para refazer: use o tempo para a teoria. Se quiser questões mesmo assim:"}<br>${mais}</p>`];
   else if(feitas.length===o.lista.length)h.push(`<p class="qmsg"><b>Questões de hoje feitas: ${certas} de ${feitas.length} certas.</b>${o.resta||o.refResta?" Se quiser, faça mais.":" Acabaram as questões novas desta área e as erradas para refazer."}<br>${mais}</p>`);
@@ -2153,6 +2164,9 @@ $("qlist").addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
   if(b.id==="qdenovo"){nvRecarregar();return}
   if(b.id==="qmais"){extraMais();renderQ();return}
+  if(b.dataset.dz){desfazer(b.dataset.dz);return}
+  if(b.dataset.dzok){desfazer(b.dataset.dzok,true);return}
+  if(b.dataset.dzno){const z=b.dataset.dzno;DZ.conf="";renderQ().then(()=>{const x=$("qlist").querySelector(`[data-dz="${CSS.escape(z)}"]`);if(x)x.focus({preventScroll:true})});return}
   const id=b.dataset.q;if(!id)return;
   if(b.dataset.l&&!b.disabled){sel[id]=b.dataset.l;const c=b.closest(".qc");
     c.querySelectorAll(".alt").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});
@@ -2170,12 +2184,49 @@ function responderRef(id,conf){
   const m=IDM[id],q=full(id),L=sel[id];if(!L)return;
   const ant=ref[id]||resp[id];if(!ant||ant.data===hoje)return;
   const t=Date.now(),ac=L===q.gabarito,K=alvo();
-  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?subiu(id,ant):0};
+  const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?subiu(id,ant):0,ant:null};
+  if(ref[id]){r.ant={...ref[id]};if(r.ant.ant)r.ant.ant=null} /* a refeita que esta substitui, inteira: "Desfazer resposta" devolve */
   if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
   window.FX_last={id,ac};
   ref[id]=r;save("refeitas/"+id,r);
   somaQ(K,ac);
   fixaMeta(K);figs();renderAreas();renderQ();qfogoAtualiza(true);
+}
+/* ---- Desfazer resposta (aba Hoje) ----
+   Vale para o que foi respondido hoje na lista do dia. Tira a resposta (ou devolve a refeita anterior), o erro que ela pôs no caderno e a conta do dia;
+   o resto (sequências, desempenho, revisão, calendário, fila para refazer) é calculado a partir desses dados. A desfeita fica anotada em dias/<dia>.des.
+   DZ: k = dia da lista, l = ordem da lista na tela, ids = desfeitas nesta visita, conf = questão esperando confirmação, t = hora da última resposta */
+const DZ={k:"",l:[],ids:[],conf:"",t:-1e4};
+/* refeita gravada antes deste botão existir não tem "ant": não dá para devolver a anterior */
+const podeDz=r=>!!r&&r.data===hoje&&!r.sim&&(r.vez==null||r.ant!==undefined);
+const dzLicao=(e,id)=>!!(e&&(e.perg||e.levar&&e.levar!==chaveDe(id)));
+const dzConf=(id,r)=>{const e=erros[r.erro];return`<div class="note dzc" role="alert"><b>Desfazer esta resposta?</b> ${dzLicao(e,id)?"O que você escreveu no caderno sobre ela será apagado. ":""}${e&&e.card?"O card dela já foi para o Anki: o site não consegue tirar de lá, apague no próprio Anki.":""}<div class="nav"><button class="btn pri" type="button" data-dzok="${esc(id)}">Desfazer</button><button class="btn" type="button" data-dzno="${esc(id)}">Cancelar</button></div></div>`};
+/* apaga um registro, sem deixar uma gravação que ainda esperava trazer ele de volta */
+async function apaga(p){
+  memoLimpa();plVelho=true;clearTimeout(timers[p]);delete timers[p];delete fila[p];
+  if(db)try{await db.doc(p).delete()}catch(e){st("Não consegui apagar. Confira a conexão e tente de novo.")}
+}
+async function desfazer(id,sim){
+  const rf=ref[id]&&ref[id].data===hoje,r=rf?ref[id]:resp[id];
+  if(!podeDz(r)||performance.now()-DZ.t<600)return; /* o 2º toque de um toque duplo em "Certeza" cai em cima deste botão */
+  const e=r.erro&&erros[r.erro],K=diaR(r),L=$("qlist"),cartao=()=>{const a=L.querySelector(`.alt[data-q="${CSS.escape(id)}"]`);return a&&a.closest(".qc")};
+  if(!sim&&e&&(e.card||dzLicao(e,id))){DZ.conf=id;await renderQ();const b=L.querySelector("[data-dzok]");if(b)b.focus({preventScroll:true});return}
+  const c0=cartao(),y0=c0&&c0.getBoundingClientRect().top,volta=()=>{const c=cartao();if(!c||y0==null)return;const d=c.getBoundingClientRect().top-y0;if(Math.abs(d)>1)scrollBy({top:d,behavior:"instant"})};
+  const ordem=doDia().lista||[];if(DZ.k!==K){DZ.k=K;DZ.ids=[]}DZ.l=[...ordem];if(!DZ.ids.includes(id))DZ.ids.push(id);DZ.conf="";
+  delete sel[id];window.FX_last=null;
+  if(e){delete erros[e.id];XV.delete(e.id);LVA.delete(e.id);if(errAb===e.id)errAb="";if(N.ed===e.id){notaLimpa();notaMsg("")}apaga("erros/"+e.id)}
+  if(rf&&r.ant){ref[id]=r.ant;save("refeitas/"+id,r.ant)}
+  else if(rf){delete ref[id];apaga("refeitas/"+id)}
+  else{delete resp[id];apaga("respostas/"+id)}
+  const v={...(dias[K]||{}),d:K},q=Math.max(0,(+v.q||0)-1),ac=Math.min(q,Math.max(0,(+v.ac||0)-(r.acertou?1:0)));
+  if(q){v.q=q;v.ac=ac}else{delete v.q;delete v.ac}
+  v.des={...v.des,[id+"@"+r.t]:r.acertou?1:0};if(!algoEm(v))delete v.m;
+  dias[K]=v;save("dias/"+K,v);
+  const qi=$("q_"+K),ai=$("a_"+K);if(qi)qi.value=v.q??"";if(ai)ai.value=v.ac??"";
+  saveJa();
+  fixaMeta(K);errPtr=false;renderErros();figs();renderAreas();renderSim();renderTreino();qfogoAtualiza(false);
+  volta();await renderQ();volta();
+  const c=cartao(),a=c&&c.querySelector(".alt");if(a)a.focus({preventScroll:true});
 }
 /* questão repetida em outra prova: no indice.json, a mais antiga traz d = id da mais recente, que é a que fica. A antiga continua no banco,
    mas não é sorteada (conta como fora de uso, x); se já foi respondida, segue valendo e voltando para refazer, e aí a recente é que não vem como nova */
