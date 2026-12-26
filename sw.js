@@ -95,11 +95,11 @@ self.addEventListener("message", ev => {
     const avisa = (x = {}) => { if (quem) quem.postMessage({ tipo: "guardar", feitos, total, ...x }); };
     for (const g of d.grupos) {
       try {
-        for (const url of g) {
+        for (const [indice,url] of g.entries()) {
           if (tem.has(url)) continue;
           const r = await fetch(url, { cache: "no-cache" });
           if (r.ok) await c.put(url, r);
-          else if (r.status !== 404) throw new Error(r.status); /* prova sem comentário: 404, segue */
+          else if (indice === 0 || r.status !== 404) throw new Error(r.status); /* só o comentário é opcional */
         }
       } catch (e) { avisa({ erro: true, fim: true }); return; }
       feitos++;
