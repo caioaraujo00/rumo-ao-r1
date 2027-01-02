@@ -1152,7 +1152,7 @@ details.pas>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;
     <div class="dtop"><div class="dleg"><span><i style="--c:var(--dac)"></i>Acertos</span><span><i style="--c:var(--der)"></i>Erros</span><span>Toque numa grande área para ver as matérias</span></div><button class="btn" type="button" id="dtodas">Abrir todas</button></div>
     <div class="dchart" id="dchart"></div>
   </div>
-  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada área e matéria. Desde o início: questões respondidas aqui e as digitadas à mão na semana<span id="dfilt"></span>.</span></div>
+  <div class="dfoot da" style="--d:1.9s;--y:12px"><button class="btn" type="button" id="dtabbtn" aria-expanded="false" aria-controls="dtable">Ver em tabela</button><span>Meta: 70% de acerto em cada área e matéria. Desde o início: questões respondidas aqui<span id="dfilt"></span>.</span></div>
   <div id="dtable" hidden></div>
   </div>
   <div class="qh"><h2>Simulado extra: pontos fracos<span class="qfogo off" data-qf aria-live="polite"></span></h2><span id="simres"></span></div>
@@ -1599,7 +1599,11 @@ if(OFF.ok){
 }
 const semIdx=m=>Math.round((m-ini)/6048e5);
 const semana=m=>m<ini?semanaInicial(m):PLANO.semanas[semIdx(m)]||null;
-function st(t){$("st").textContent=t}
+const falhasResposta=new Set();
+function st(t){
+  $("st").textContent=falhasResposta.size&&/^(Salvo|Tudo salvo|Perfil salvo|Salvando)/.test(t)
+    ?"Resposta não salva. Confira o espaço e confirme novamente.":t;
+}
 
 let diaAb=null; /* dia aberto na faixa da semana */
 function render(){
@@ -1690,9 +1694,31 @@ function alvo(){
 }
 const plDe=k=>k===hoje?{}:{pl:k};
 /* soma uma questão respondida ao dia do plano (ou a hoje) */
-function somaQ(k,ac){const v={...(dias[k]||{}),d:k};v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(ac?1:0);dias[k]=v;save("dias/"+k,v);
+function confirmarResposta(k,r,colecao){
+  const v={...(dias[k]||{}),d:k};
+  v.q=(+v.q||0)+1;v.ac=(+v.ac||0)+(r.acertou?1:0);
+  const m=IDM[r.id],e=r.erro?{id:r.erro,t:r.t,data:hoje,...plDe(k),area:m.a,tipo:r.acertou?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:r.id,levar:chaveDe(r.id),card:false}:null;
+  const lote=[[colecao+"/"+r.id,r],["dias/"+k,v]];
+  if(e)lote.push(["erros/"+e.id,e]);
+  if(modo==="local"||!db){
+    saveJa();
+    const pre=LS+(PID==="p1"?"":"u/"+PID+"/");
+    if(!db||!gravaLote(lote.map(([p,x])=>[pre+p,x]))){
+      const aviso="Resposta não salva. Confira o espaço do navegador e tente confirmar novamente.";
+      falhasResposta.add(r.id);st(aviso);
+      for(const b of document.querySelectorAll('[data-conf][data-q="'+CSS.escape(r.id)+'"]')){
+        const c=b.closest(".qc");if(c&&!c.querySelector(".falhaResp"))c.insertAdjacentHTML("beforeend",'<p class="alerta falhaResp" role="alert">'+aviso+'</p>');
+      }
+      return false;
+    }
+    falhasResposta.delete(r.id);memoLimpa();plVelho=true;st("Salvo neste navegador");
+  }else{for(const [p,x] of lote)save(p,x);saveJa()}
+  dias[k]=v;(colecao==="respostas"?resp:ref)[r.id]=r;
+  if(e){erros[e.id]=e;renderErros()}
+  window.FX_last={id:r.id,ac:r.acertou};
   const qi=$("q_"+k),ai=$("a_"+k);if(qi)qi.value=v.q;if(ai)ai.value=v.ac;
-  DZ.t=performance.now();saveJa()} /* resposta de questão não espera os 500 ms: fica gravada no próprio clique */
+  DZ.t=performance.now();return true;
+}
 /* o contador do dia nunca fica abaixo das respostas gravadas (o mesmo dia feito em dois aparelhos sem internet, ou em duas abas) */
 function minimoDia(k){
   let q=0,ac=0;
@@ -2082,7 +2108,7 @@ function contaAreas(site=soSite()){
   Object.values(resp).forEach(r=>{const k=diaR(r),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(r.acertou)x.ac++;if(t[r.area]){t[r.area].q++;if(r.acertou)t[r.area].ac++}});
   /* refeitas: entram no contador do dia, mas o desempenho por área fica com a primeira resposta */
   refs().forEach(f=>{const k=diaR(f),x=rd[k]||(rd[k]={q:0,ac:0});x.q++;if(f.acertou)x.ac++});
-  for(const [d,v] of Object.entries(dias)){const s=semana(mon(pd(d))),x=rd[d]||{q:0,ac:0},mq=Math.max(0,(+v.q||0)-x.q);if(s&&t[s.area]&&mq){t[s.area].q+=mq;t[s.area].ac+=Math.min(mq,Math.max(0,(+v.ac||0)-x.ac))}}
+  if(!site)for(const [d,v] of Object.entries(dias)){const s=semana(mon(pd(d))),x=rd[d]||{q:0,ac:0},mq=Math.max(0,(+v.q||0)-x.q);if(s&&t[s.area]&&mq){t[s.area].q+=mq;t[s.area].ac+=Math.min(mq,Math.max(0,(+v.ac||0)-x.ac))}}
   /* questões de outros bancos (só as anotadas, erros e chutes): contam como questão feita, a não ser no filtro "só o banco do site" */
   Object.values(erros).forEach(e=>{const x=t[e.area];if(!x)return;if(e.ext){if(site)return;x.q++;if(e.tipo==="e")x.ac++}x.e++});
   return t;
@@ -2152,7 +2178,7 @@ document.addEventListener("change",ev=>{
   if(el.type==="checkbox")v[k]=el.checked;else{const n=parseInt(el.value,10);v[k]=isNaN(n)||n<0?0:n}
   if(k==="ac"||k==="q"){
     const min=minimoDia(d);
-    v.q=Math.max(+v.q||0,min.q);v.ac=Math.min(v.q,Math.max(+v.ac||0,min.ac));
+    v.q=Math.max(+v.q||0,min.q);v.ac=Math.min(v.q-min.q+min.ac,Math.max(+v.ac||0,min.ac));
     const q=$("q_"+d),a=$("a_"+d);if(q)q.value=v.q;if(a)a.value=v.ac;
     if(min.q){el.title="As questões respondidas no site já estão incluídas. Para removê-las, use Desfazer resposta."}
   }
@@ -2431,10 +2457,7 @@ function responder(id,conf,sim){
   const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,tema:m.t,subtema:m.s,prova:m.p+" "+m.e,numero:m.n};
   if(!ac||conf==="chute")r.erro="e"+t;
   if(sim)r.sim=true;
-  window.FX_last={id,ac};
-  if(r.erro){const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
-  resp[id]=r;save("respostas/"+id,r);
-  somaQ(K,ac);
+  if(!confirmarResposta(K,r,"respostas"))return;
   fixaMeta(K);figs();renderAreas();renderQ();if(sim){renderSim();renderTreino()}qfogoAtualiza(true);
 }
 let maisT=-1e4;
@@ -2464,10 +2487,8 @@ function responderRef(id,conf){
   const t=Date.now(),ac=aceita(q,L),K=alvo();
   const r={id,t,data:hoje,...plDe(K),marcada:L,correta:q.gabarito,acertou:ac,confianca:conf,area:m.a,vez:(ref[id]&&ref[id].vez||1)+1,antes:ant.data,antesM:ant.marcada||"",antesA:!!ant.acertou,antesC:ant.confianca||"",nv:ac&&conf==="certeza"?subiu(id,ant):0,ant:null};
   if(ref[id]){r.ant={...ref[id]};if(r.ant.ant)r.ant.ant=null;r.hist=[...histRef(ref[id]),resumoRef(ref[id])]} /* a refeita que esta substitui, inteira: "Desfazer resposta" devolve */
-  if(!ac||conf==="chute"){r.erro="e"+t;const e={id:r.erro,t,data:hoje,...plDe(K),area:m.a,tipo:ac?"e":"",tema:m.s&&m.s!==OUT?m.s:m.t,fonte:id,levar:chaveDe(id),card:false};erros[e.id]=e;save("erros/"+e.id,e);renderErros()}
-  window.FX_last={id,ac};
-  ref[id]=r;save("refeitas/"+id,r);
-  somaQ(K,ac);
+  if(!ac||conf==="chute")r.erro="e"+t;
+  if(!confirmarResposta(K,r,"refeitas"))return;
   fixaMeta(K);figs();renderAreas();renderQ();qfogoAtualiza(true);
 }
 /* ---- Desfazer resposta (aba Hoje) ----
@@ -3136,7 +3157,7 @@ function validaCopia(o){
     for(const v of o[k]){
       if(!obj(v))falha(k);
       if(k==="dias"){
-        if(!dt(v.d)||["q","ac","m"].some(f=>v[f]!=null&&!num(v[f])))falha(k);
+        if(!dt(v.d)||["q","ac","m"].some(f=>v[f]!=null&&(!num(v[f])||!Number.isSafeInteger(v[f])))||(v.ac??0)>(v.q??0))falha("dias ("+String(v.d)+")");
       }else if(k==="provas"){
         if(!dt(v.data)||!num(v.n)||!v.n||!num(v.nota)||v.nota>100)falha(k);
       }else{
@@ -3184,6 +3205,7 @@ $("bkmsg").addEventListener("click",async ev=>{
   if(b.id!=="bkok"||!bkNovo)return;
   if(!db){$("bkmsg").innerHTML=`<p class="qmsg">Não dá para restaurar: esta página não está conseguindo salvar dados neste navegador.</p>`;return}
   if(pvPendente){$("bkmsg").textContent="Salve a prova pendente antes de restaurar uma cópia.";return}
+  if(bkNovo.sessoes?.prova&&pvEspera){$("bkmsg").textContent="Feche a outra aba da prova antes de restaurar.";return}
   saveJa();
   const o=bkNovo;bkNovo=null;b.disabled=true;
   const it=[...o.dias.filter(v=>v&&v.d).map(v=>["dias/"+v.d,v,()=>{dias[v.d]=v}]),
@@ -3203,8 +3225,27 @@ $("bkmsg").addEventListener("click",async ev=>{
     if(o.sessoes?.[nome])sessoes.push([chave,o.sessoes[nome]]);
   }
   /* Notas do Modo prova, sem repetir. */
-  if(Array.isArray(o.provas)&&o.provas.length){const vis=new Set(),k=x=>[x.data,x.n,x.nota,x.min,x.inicio||0,x.oficial?.p,x.oficial?.e].join("|");
-    sessoes.push([PVH,[...o.provas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)&&+x.n>0&&isFinite(x.nota)).map(x=>({data:x.data,n:+x.n,nota:+x.nota,corte:+x.corte||0,min:+x.min||0,...(pvBancaOk(x.oficial)?{oficial:{p:x.oficial.p,e:x.oficial.e},inicio:+x.inicio||0}:{})})),...(lsJ(PVH)||[])].filter(x=>!vis.has(k(x))&&vis.add(k(x))).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).slice(-30)])}
+  if(Array.isArray(o.provas)&&o.provas.length){
+    const hist=[...(lsJ(PVH)||[])],vistos=new Set(hist.filter(x=>x.inicio).map(x=>x.inicio));
+    const chave=x=>[x.data,x.n,x.nota,x.min||0,x.oficial?.p,x.oficial?.e].join("|");
+    const antigos=new Map();
+    for(const x of hist)if(!x.inicio)antigos.set(chave(x),(antigos.get(chave(x))||0)+1);
+    const novos=[];
+    for(const x of o.provas){
+      const item={data:x.data,n:x.n,nota:x.nota,corte:+x.corte||0,min:+x.min||0,
+        ...(pvBancaOk(x.oficial)?{oficial:{p:x.oficial.p,e:x.oficial.e}}:{}),
+        ...(Number.isSafeInteger(x.inicio)&&x.inicio>0?{inicio:x.inicio}:{})};
+      if(item.inicio){
+        if(vistos.has(item.inicio))continue;
+        vistos.add(item.inicio);
+      }else{
+        const k=chave(item),n=antigos.get(k)||0;
+        if(n){antigos.set(k,n-1);continue}
+      }
+      novos.push(item);
+    }
+    sessoes.push([PVH,[...novos,...hist].sort((a,b)=>a.data.localeCompare(b.data)||(a.inicio||0)-(b.inicio||0)).slice(-30)]);
+  }
   try{
     if(modo==="local"){
       const pre=LS+(PID==="p1"?"":"u/"+PID+"/");
@@ -3288,9 +3329,9 @@ const desAb=new Set(); /* grandes áreas abertas no gráfico (só nesta visita) 
 function renderDes(){
   if(adia("des",renderDes))return;
   const fa=document.activeElement,foc=fa&&$("dchart").contains(fa)&&fa.dataset.ar;
-  const temX=Object.values(erros).some(e=>e.ext),site=temX&&soSite();
-  $("dfil").hidden=!temX;$("dfil").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.df==="site")===site));
-  $("dfilt").textContent=temX?(site?" (sem as questões de outros bancos)":" e, em Tudo, as questões de outros bancos anotadas no caderno (só erros e chutes, por isso puxam o acerto para baixo)"):"";
+  const site=soSite();
+  $("dfil").hidden=false;$("dfil").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.df==="site")===site));
+  $("dfilt").textContent=site?" (sem lançamentos manuais nem questões externas)":" e lançamentos manuais e externos (erros e chutes do caderno)";
   const t=contaAreas(site),L=AREAS.map(([k,n])=>({k,n,q:t[k].q,ac:t[k].ac,er:t[k].q-t[k].ac})),MT=contaMaterias(site,t);
   const tq=L.reduce((a,x)=>a+x.q,0),ta=L.reduce((a,x)=>a+x.ac,0),te=tq-ta,pg=tq?Math.round(ta/tq*100):0;
   const escala=l=>{const mx=Math.max(1,...l.map(x=>x.q)),st=[1,2,5,10,20,25,50,100,200,250,500,1000].find(v=>mx/v<=5)||Math.ceil(mx/5),top=Math.ceil(mx/st)*st,tk=[];for(let v=0;v<=top;v+=st)tk.push(v);return{top,tk}};
@@ -4492,7 +4533,15 @@ function avisaPv(){
   st("Prova não salva. Mantenha esta aba aberta.");
 }
 function guardaPv(s){
-  if(!gravaLote([[PVK,s]])){pvPendente=s;avisaPv();return false}
+  const salvo=lsJ(PVK);
+  if(salvo?.ini!==s.ini||salvo.fim||(salvo.revLocal||0)!==(s.revLocal||0)){
+    if(!pvPendente)queueMicrotask(()=>renderProva());
+    st("A prova mudou em outra aba. Confira a última marcação.");
+    return false;
+  }
+  const revLocal=(s.revLocal||0)+1;
+  if(!gravaLote([[PVK,{...s,revLocal}]])){pvPendente=s;avisaPv();return false}
+  s.revLocal=revLocal;
   if(pvPendente&&$("pvconf"))$("pvconf").textContent="";
   pvPendente=null;return true;
 }
@@ -4598,7 +4647,7 @@ function pvNavegar(st,conta){
   }
   function persistir(){
     const atual=lsJ(PVK);
-    if(atual?.ini!==st.ini||atual.fim)return;
+    if(atual?.ini!==st.ini||atual.fim||(navigator.locks&&!pvLiberar)||JSON.stringify(atual.m)!==JSON.stringify(st.m))return;
     tempo();guardaPv(st);
   }
   pvTempo={persistir,tempo};
@@ -4682,15 +4731,41 @@ function renderPvBox(){
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
 /* prova que cumpre o simulado de um sábado adiantado: guarda a data do plano */
 const plSim=(n,ed=false)=>{const K=alvo(),s=semana(mon(pd(K)));return K!==hoje&&(ed||!pvA)&&s&&s.sim&&!s.av&&(pd(K).getDay()+6)%7===5&&n>=s.sim.n&&!(dias[K]||{}).sim?{pl:K}:{}};
-let pvVez=0;
+let pvVez=0,pvLiberar=null,pvEspera=null;
+function pvSoltar(){
+  pvEspera?.abort();pvEspera=null;
+  pvLiberar?.();pvLiberar=null;
+}
+function pvPodeEditar(){
+  if(!navigator.locks||pvLiberar)return true;
+  if(!pvEspera){
+    const pedido=pvEspera=new AbortController();
+    navigator.locks.request(PVK,{signal:pedido.signal},async()=>{
+      if(pedido!==pvEspera)return;
+      pvEspera=null;
+      const fim=new Promise(resolve=>pvLiberar=resolve);
+      renderProva();
+      await fim;
+    }).catch(e=>{if(e.name!=="AbortError"){pvEspera=null;st("Não consegui reservar a prova. Recarregue esta aba.")}});
+  }
+  return false;
+}
+addEventListener("pagehide",pvSoltar);
+addEventListener("pageshow",e=>{if(e.persisted)renderProva()});
 async function renderProva(){
   const vez=++pvVez;
-  pvTempo?.persistir();pvTempo=null;
+  pvTempo=null;
   const L=$("pvlist"),R=$("pvres");if(!L||!IDX)return;clearInterval(pvTick);
   const st=lePv();
+  if(!st||st.fim)pvSoltar();
   if(!st){R.textContent="";L.onclick=null;L.innerHTML="";renderPvBox();return}
   if(st.oficial){pvOf=true;pvBanca=st.oficial.p;pvEd=st.oficial.e}
   if(st.fim){renderPvResultado(st);return}
+  if(!pvPodeEditar()){
+    $("pvbox").innerHTML="";L.onclick=null;R.textContent="Somente leitura";
+    L.innerHTML='<div class="note" role="status" id="pvEspera">A edição fica em uma aba por vez. Feche a outra aba da prova para continuar aqui. O relógio continua contando. <b id="pvc">'+Object.keys(st.m).length+' de '+st.ids.length+' marcadas</b></div>';
+    return;
+  }
   $("pvbox").innerHTML="";
   try{await abrirQs(st.ids)}catch(e){if(vez===pvVez)L.innerHTML='<p class="qmsg">Não consegui abrir as questões. Recarregue a página.</p>';return}
   if(vez!==pvVez)return;
@@ -4732,7 +4807,7 @@ function entregar(porTempo){
   const st=lePv();if(!st||st.fim)return;clearInterval(pvTick);
   const K=st.pl||hoje,lote={erros:{},respostas:{},dia:{...(dias[K]||{}),d:K}};
   const pendente=()=>{pvPendente=st;avisaPv();if(porTempo)$("pvlist").querySelectorAll("[data-pq]").forEach(b=>b.disabled=true)};
-  if(!guardaPv(st)){pendente();return}
+  if(!guardaPv(st)){if(pvPendente)pendente();return}
   saveJa();
   let ac=0;const ar={},blocos=Array.from({length:4},()=>({n:0,ac:0}));let branco=0;
   /* a nota sai da marcação da prova; questão já respondida em outro lugar (Hoje, Treino) durante a prova não é gravada de novo */
@@ -4745,7 +4820,7 @@ function entregar(porTempo){
     if(L){if(!resp[id]&&(!st.oficial||!pvVista(m)))registrar(id,L,"certeza",true,{modo:"prova",...(st.pl?{pl:st.pl}:{})},lote);if(aceita(q,L)){ac++;x.ac++}}});
   const n=st.oficial?blocos.reduce((s,b)=>s+b.n,0):st.ids.length,nota=Math.round(ac/n*100),min=Math.round(Math.min(st.dur,(Date.now()-st.ini)/1000)/60);
   const fim={...st,fim:Date.now(),res:{ac,n,nota,ar,min,porTempo:!!porTempo,corte:pvCorte(),...(st.oficial?{blocos,branco}:{})}};
-  const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min,...(st.oficial?{oficial:st.oficial,inicio:st.ini}:{})});
+  const H=lsJ(PVH)||[];H.push({data:hoje,n,nota,corte:pvCorte(),min,inicio:st.ini,...(st.oficial?{oficial:st.oficial}:{})});
   const sw=semana(mon(pd(K))),dw=(pd(K).getDay()+6)%7;
   if(sw&&sw.sim&&!sw.av&&dw===5&&!st.area&&st.ids.length>=sw.sim.n)lote.dia.sim=true;
   const docs=[...Object.entries(lote.erros).map(([id,e])=>["erros/"+id,e]),
@@ -4803,7 +4878,7 @@ $("pvbox").addEventListener("click",ev=>{const b=ev.target.closest("button");if(
   if(b.id==="pvoutra"){if(lsSetS(PVK,"null")){pvOf=true;renderProva()}return}
   if(b.id==="pvgo"&&pvOf){pvComecaEd();return}
   if(b.id==="pvnova"){if(lsSetS(PVK,"null")){pvOf=false;renderProva()}return}
-  if(b.id!=="pvgo")return;
+  if(b.id!=="pvgo"||lePv())return;
   const ok=q=>!q.x&&!resp[q.id]&&(!pvA||q.a===pvA);
   const sorteia=l=>l.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   let ids=[];const porArea=pvA?[[pvA,pvN]]:AREAS.map(([k],i)=>[k,Math.floor(pvN/5)+(i<pvN%5?1:0)]);
